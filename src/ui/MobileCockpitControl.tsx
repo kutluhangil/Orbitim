@@ -1,6 +1,7 @@
-import { Activity, Compass, Languages, Moon, Orbit, PanelTopClose, Route, SlidersHorizontal, Sun, Waypoints } from 'lucide-react';
+import { Activity, Camera, Compass, Languages, Moon, Orbit, PanelTopClose, Route, SlidersHorizontal, Sun, Waypoints } from 'lucide-react';
 import { type KeyboardEvent, useState } from 'react';
-import { type ExperienceMode, useViewSettings } from '../scene/viewSettings';
+import { type ExperienceMode, type RenderQuality, useViewSettings } from '../scene/viewSettings';
+import { useCaptureFrame } from '../scene/captureFrame';
 import { useSimTime } from '../scene/useSimTime';
 import { ShareLink } from './ShareLink';
 import { useLanguage, useTranslation } from './i18n';
@@ -25,6 +26,10 @@ export function MobileCockpitControl({ onOpenAtlas, onOpenDataHealth, onOpenJour
   const toggleFigures = useViewSettings((state) => state.toggleFigures);
   const theme = useViewSettings((state) => state.theme);
   const toggleTheme = useViewSettings((state) => state.toggleTheme);
+  const renderQuality = useViewSettings((state) => state.renderQuality);
+  const setRenderQuality = useViewSettings((state) => state.setRenderQuality);
+  const captureBusy = useCaptureFrame((state) => state.busy);
+  const requestCapture = useCaptureFrame((state) => state.requestCapture);
   const language = useLanguage((state) => state.language);
   const setLanguage = useLanguage((state) => state.setLanguage);
   const { t } = useTranslation();
@@ -54,7 +59,7 @@ export function MobileCockpitControl({ onOpenAtlas, onOpenDataHealth, onOpenJour
         aria-label={open ? t('closeCockpit') : t('openCockpit')}
         aria-expanded={open}
         aria-controls="mobile-cockpit"
-        className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/75 text-sky-100 shadow-lg shadow-black/35 backdrop-blur-xl transition-colors hover:border-sky-300/45"
+        className="apple-glass-pill pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border text-white/90 transition-colors hover:text-white"
       >
         {open ? <PanelTopClose className="h-4 w-4" /> : <SlidersHorizontal className="h-4 w-4" />}
       </button>
@@ -65,7 +70,7 @@ export function MobileCockpitControl({ onOpenAtlas, onOpenDataHealth, onOpenJour
           role="group"
           aria-label={t('cockpit')}
           onKeyDown={closeOnEscape}
-          className="pointer-events-auto absolute right-0 top-14 w-[min(22rem,calc(100vw-1.5rem))] rounded-2xl border border-white/12 bg-black/85 p-2.5 shadow-2xl shadow-black/55 backdrop-blur-2xl"
+          className="apple-glass pointer-events-auto absolute right-0 top-14 w-[min(22rem,calc(100vw-1.5rem))] rounded-[24px] border p-3"
         >
           <div role="radiogroup" aria-label={t('experienceMode')} className="grid grid-cols-3 gap-1.5">
             {(['explore', 'scientific', 'now'] as const).map((id) => {
@@ -185,6 +190,42 @@ export function MobileCockpitControl({ onOpenAtlas, onOpenDataHealth, onOpenJour
               })}
             </div>
             <ShareLink />
+          </div>
+
+          <div className="mt-2 flex items-center justify-between gap-2 border-t border-white/10 pt-2">
+            <div role="group" aria-label={t('renderQuality')} className="grid flex-1 grid-cols-3 gap-1">
+              {([
+                ['auto', 'qualityAuto'],
+                ['4k', 'quality4k'],
+                ['8k', 'quality8k']
+              ] as const satisfies ReadonlyArray<readonly [RenderQuality, 'qualityAuto' | 'quality4k' | 'quality8k']>).map(([quality, labelKey]) => {
+                const active = renderQuality === quality;
+                return (
+                  <button
+                    key={quality}
+                    type="button"
+                    onClick={() => setRenderQuality(quality)}
+                    aria-pressed={active}
+                    className={`min-h-9 rounded-lg text-[9px] uppercase tracking-[0.12em] transition-colors ${
+                      active
+                        ? 'bg-sky-300/18 text-sky-100'
+                        : 'border border-white/10 bg-white/[0.035] text-white/50 hover:text-white/85'
+                    }`}
+                  >
+                    {t(labelKey)}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              disabled={captureBusy}
+              onClick={() => requestCapture(renderQuality === '4k' ? '4k' : '8k')}
+              className="flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-white/10 bg-white/[0.035] px-2.5 text-[9px] uppercase tracking-[0.12em] text-white/75 transition-colors hover:border-sky-300/40 hover:text-sky-100 disabled:opacity-50"
+            >
+              <Camera className="h-3.5 w-3.5" aria-hidden />
+              <span>{captureBusy ? t('capturingFrame') : renderQuality === '4k' ? t('capture4k') : t('capture8k')}</span>
+            </button>
           </div>
 
           <p className="mt-2 px-1 text-[10px] leading-4 text-white/38">{t('cockpitHint')}</p>

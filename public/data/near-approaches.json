@@ -1,0 +1,50 @@
+{
+  "approaches": [
+    {
+      "at": "2026-Nov-14 07:16",
+      "distanceAu": 0.010558206903424,
+      "velocityKmS": 14.9763748727029,
+      "diameterKm": null,
+      "name": "(2026 VV15)"
+    },
+    {
+      "at": "2026-Nov-14 13:24",
+      "distanceAu": 0.0297255404770689,
+      "velocityKmS": 13.9905702298777,
+      "diameterKm": null,
+      "name": "(2026 VS11)"
+    },
+    {
+      "at": "2026-Nov-14 17:58",
+      "distanceAu": 0.0244833789168842,
+      "velocityKmS": 7.44085215125045,
+      "diameterKm": null,
+      "name": "(2026 VF7)"
+    },
+    {
+      "at": "2026-Nov-14 23:24",
+      "distanceAu": 0.00921911108019568,
+      "velocityKmS": 6.28119067224384,
+      "diameterKm": null,
+      "name": "(2026 VV8)"
+    },
+    {
+      "at": "2026-Nov-15 19:57",
+      "distanceAu": 0.0206668080977635,
+      "velocityKmS": 8.59424923577915,
+      "diameterKm": null,
+      "name": "(2026 VK13)"
+    },
+    {
+      "at": "2026-Nov-16 05:26",
+      "distanceAu": 0.0131392541619584,
+      "velocityKmS": 6.06068543422993,
+      "diameterKm": null,
+      "name": "(2026 VW15)"
+    }
+  ],
+  "count": 6,
+  "source": "NASA/JPL SBDB Close Approach Data API",
+  "version": "1.5",
+  "fetchedAt": "2026-11-14T19:41:46.425Z"
+}

@@ -40,7 +40,7 @@ export const BODY_FACTS: Record<BodyId, BodyFacts> = {
     yearLength: '88.0 days',
     moons: 0,
     atmosphere: 'Trace exosphere: oxygen, sodium, hydrogen',
-    activeMissions: ['BepiColombo (arrival phase; orbit insertion Nov 2026)']
+    activeMissions: ['BepiColombo (Mercury orbit insertion November 2026)']
   },
   venus: {
     tagline: 'Runaway greenhouse, hot enough to melt lead, spinning backwards.',

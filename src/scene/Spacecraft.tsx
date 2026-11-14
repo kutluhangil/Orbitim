@@ -1,9 +1,11 @@
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Html, Line } from '@react-three/drei';
 import { SPACECRAFT, spacecraftOrbit, spacecraftPosition, type Spacecraft as Craft } from '../data/spacecraft';
+import { getHeliocentric } from '../lib/ephemeris/positions';
 import { heliocentricToScene } from '../lib/scale';
+import { sceneRadiusOf } from './bodyPositions';
 import { useFlight } from '../flight/useFlight';
 import { useSimTime } from './useSimTime';
 import { useViewSettings } from './viewSettings';
@@ -63,9 +65,26 @@ function CraftMarker({ craft }: { craft: Craft }) {
   const { t } = useTranslation();
   const [labelOffsetX, labelOffsetY] = LABEL_OFFSETS[craft.id] ?? [0, -18];
 
+  const interactive = phase === 'overview' && selectedId !== craft.id;
+
   const inspect = () => {
     select(craft.id);
     returnToOverview();
+  };
+
+  const onCraftClick = (event: ThreeEvent<MouseEvent>) => {
+    if (event.delta > 4) return;
+    event.stopPropagation();
+    inspect();
+  };
+
+  const onCraftOver = (event: ThreeEvent<PointerEvent>) => {
+    event.stopPropagation();
+    document.body.style.cursor = 'pointer';
+  };
+
+  const onCraftOut = () => {
+    document.body.style.cursor = '';
   };
 
   const orbitPoints = useMemo(() => {
@@ -91,8 +110,32 @@ function CraftMarker({ craft }: { craft: Craft }) {
 
   useFrame(() => {
     if (!group.current) return;
-    const position = spacecraftPosition(craft, useSimTime.getState().date, live);
-    const [x, y, z] = heliocentricToScene(position);
+    const date = useSimTime.getState().date;
+    const position = spacecraftPosition(craft, date, live);
+    let [x, y, z] = heliocentricToScene(position);
+
+    // Earth is rendered at an exaggerated scene radius (2.2), which swallows the
+    // real Sun-Earth L2 offset (~0.35 compressed units). Clear Lagrange craft
+    // outward along the same radial bearing so JWST never overlaps Earth's disc
+    // or intercepts clicks aimed at Earth.
+    if (craft.model.kind === 'lagrange') {
+      const [ex, ey, ez] = heliocentricToScene(getHeliocentric('earth', date));
+      const dx = x - ex;
+      const dy = y - ey;
+      const dz = z - ez;
+      const sep = Math.hypot(dx, dy, dz);
+      const minSep = sceneRadiusOf('earth') + 2.4;
+      if (sep < minSep) {
+        const dirLen = sep > 1e-5 ? sep : Math.hypot(ex, ey, ez) || 1;
+        const ux = (sep > 1e-5 ? dx : ex) / dirLen;
+        const uy = (sep > 1e-5 ? dy : ey) / dirLen;
+        const uz = (sep > 1e-5 ? dz : ez) / dirLen;
+        x = ex + ux * minSep;
+        y = ey + uy * minSep;
+        z = ez + uz * minSep;
+      }
+    }
+
     group.current.position.set(x, y, z);
     writeSpacecraftPosition(craft.id, group.current.position);
     if (distance.current) {
@@ -109,22 +152,16 @@ function CraftMarker({ craft }: { craft: Craft }) {
 
       <group
         ref={group}
-        onClick={(event) => {
-          event.stopPropagation();
-          inspect();
-        }}
-        onPointerOver={(event) => {
-          event.stopPropagation();
-          document.body.style.cursor = 'pointer';
-        }}
-        onPointerOut={() => {
-          document.body.style.cursor = '';
-        }}
+        onClick={interactive ? onCraftClick : undefined}
+        onPointerOver={interactive ? onCraftOver : undefined}
+        onPointerOut={interactive ? onCraftOut : undefined}
       >
-        <mesh>
-          <sphereGeometry args={[3.2, 16, 12]} />
-          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-        </mesh>
+        {interactive && (
+          <mesh>
+            <sphereGeometry args={[1.15, 16, 12]} />
+            <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+          </mesh>
+        )}
 
         <Suspense fallback={null}>
           <DeepSpaceCraftModel

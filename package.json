@@ -1,5 +1,5 @@
 {
-  "name": "temp-vite",
+  "name": "orbitim",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -8,6 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
+    "sync:snapshots": "node scripts/sync-snapshots.mjs",
+    "test:unit": "node --import ./tests/unit/ts-loader.mjs --test tests/unit/*.test.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {

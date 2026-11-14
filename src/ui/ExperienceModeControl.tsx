@@ -3,9 +3,7 @@ import { useSimTime } from '../scene/useSimTime';
 import { useTranslation } from './i18n';
 
 /**
- * The mode control changes the density of proof around the same scene, rather
- * than introducing a second dashboard. Scientific mode gives the terminator
- * room to read; Now is reserved for time-stamped observation layers.
+ * Centered Apple Liquid Glass segmented switcher for observation depth.
  */
 export function ExperienceModeControl() {
   const mode = useViewSettings((state) => state.mode);
@@ -31,7 +29,7 @@ export function ExperienceModeControl() {
     <div
       role="radiogroup"
       aria-label={t('experienceMode')}
-      className="pointer-events-auto fixed left-[calc(50%+0.75rem)] top-[4.75rem] z-30 hidden -translate-x-1/2 rounded-full border border-white/10 bg-black/70 p-1 shadow-lg shadow-black/30 backdrop-blur-xl md:flex xl:left-1/2"
+      className="apple-glass-pill pointer-events-auto fixed left-1/2 top-[4.4rem] z-30 hidden -translate-x-1/2 rounded-full border p-1 md:flex xl:top-5"
     >
       {modes.map((item) => {
         const selected = mode === item.id;
@@ -43,10 +41,10 @@ export function ExperienceModeControl() {
             aria-checked={selected}
             title={item.description}
             onClick={() => select(item.id)}
-            className={`min-h-9 rounded-full px-3 text-[9px] uppercase tracking-[0.16em] transition-colors sm:px-3.5 ${
+            className={`min-h-8 rounded-full px-4 text-[11px] font-medium tracking-wide transition-all ${
               selected
-                ? 'bg-sky-300/15 text-sky-100'
-                : 'text-white/45 hover:text-white/80'
+                ? 'bg-white/[0.18] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]'
+                : 'text-white/55 hover:text-white/90'
             }`}
           >
             {item.label}

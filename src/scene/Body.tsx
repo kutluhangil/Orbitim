@@ -20,7 +20,9 @@ import { SunGlow } from './SunGlow';
 import { SunSurface } from './SunSurface';
 import { SolarProminences } from './SolarProminences';
 import { EnceladusPlume } from './EnceladusPlume';
-import { Atmosphere, ATMOSPHERES } from './Atmosphere';
+import { Atmosphere } from './Atmosphere';
+import { ATMOSPHERES } from './atmospheres';
+import { useViewSettings, type RenderQuality } from './viewSettings';
 import { SurfaceSites } from './SurfaceSites';
 import { NasaMoonModel } from './NasaMoonModel';
 import { getExploration } from '../data/missions';
@@ -32,8 +34,12 @@ interface BodyProps {
   onSelect: (id: BodyId) => void;
 }
 
-/** Segment count scales with level of detail so far bodies stay cheap. */
-const SEGMENTS = { far: 48, near: 192 } as const;
+/** Segment count scales with level of detail and quality preset. */
+const SEGMENTS: Record<RenderQuality, { far: number; near: number }> = {
+  auto: { far: 48, near: 192 },
+  '4k': { far: 64, near: 320 },
+  '8k': { far: 96, near: 384 }
+};
 
 /**
  * Specular response by surface class. Regolith stays almost fully diffuse,
@@ -76,7 +82,10 @@ export function Body({ id, registry, onSelect }: BodyProps) {
 
   const phase = useFlight((s) => s.phase);
   const target = useFlight((s) => s.target);
+  const renderQuality = useViewSettings((s) => s.renderQuality);
+  const venusRadar = useViewSettings((s) => s.venusRadar);
   const lod = lodFor(id, phase, target);
+  const segments = SEGMENTS[renderQuality][lod];
   // NASA GLB assets are the close-inspection representation. Keeping each one
   // mounted in the overview eagerly parses every high-poly source model before
   // a visitor has chosen a moon, which competes with the live ephemeris and
@@ -132,7 +141,7 @@ export function Body({ id, registry, onSelect }: BodyProps) {
       ? ([1, record.polarRadiusKm / record.radiusKm, 1] as const)
       : undefined;
   const isStar = record.kind === 'star';
-  const atmosphere = ATMOSPHERES[id];
+  const atmosphere = id === 'venus' && venusRadar ? undefined : ATMOSPHERES[id];
   const worldPosition = registry.get(id)!;
   const sites = getExploration(id)?.sites ?? [];
 
@@ -172,12 +181,12 @@ export function Body({ id, registry, onSelect }: BodyProps) {
           <NasaMoonModel url={nasaModelUrl} radius={radius} />
         ) : (
           <mesh scale={shapeScale}>
-            <sphereGeometry args={[radius, SEGMENTS[lod], SEGMENTS[lod] / 2]} />
+            <sphereGeometry args={[radius, segments, segments / 2]} />
             {isStar ? (
               <SunSurface map={textures.map} />
             ) : (
               <meshStandardMaterial
-                key={`${textures.map?.uuid ?? 'flat'}-${textures.emissiveMap?.uuid ?? 'none'}-${textures.roughnessMap?.uuid ?? 'rough'}-${textures.heightMap?.uuid ?? 'flat'}`}
+                key={`${id}-${surfaceMaterial.customProgramCacheKey()}-${Boolean(textures.map)}-${Boolean(textures.emissiveMap)}-${Boolean(textures.roughnessMap)}-${Boolean(textures.heightMap)}`}
                 map={textures.map ?? undefined}
                 /* The registry colour is the fallback for a body with neither a
                    published map nor a generated surface; anything that supplies its
@@ -235,8 +244,8 @@ export function Body({ id, registry, onSelect }: BodyProps) {
           <sphereGeometry
             args={[
               radius * (1 + EARTH_CLOUD_BASE_ALTITUDE_RATIO),
-              SEGMENTS[lod],
-              SEGMENTS[lod] / 2
+              segments,
+              segments / 2
             ]}
           />
           {/* The grayscale plate is density, not colour. Feeding it to both the

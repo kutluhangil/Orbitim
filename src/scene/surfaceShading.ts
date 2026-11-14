@@ -44,6 +44,28 @@ const ZONAL_DRIFT: Partial<Record<BodyId, number>> = {
   neptune: 0.0042
 };
 
+/**
+ * Luminance-derived screen-space micro-relief strength for rocky and icy
+ * worlds, so craters, scarps and tectonic ridges catch low-angle terminator
+ * sunlight cleanly in 4K/8K close-ups without inventing unseen topography.
+ */
+const SOLID_RELIEF_STRENGTH: Partial<Record<BodyId, number>> = {
+  mercury: 0.42,
+  moon: 0.46,
+  mars: 0.34,
+  earth: 0.24,
+  ceres: 0.44,
+  pluto: 0.36,
+  charon: 0.4,
+  io: 0.28,
+  europa: 0.38,
+  ganymede: 0.36,
+  callisto: 0.42,
+  enceladus: 0.38,
+  rhea: 0.4,
+  iapetus: 0.36
+};
+
 const VARYINGS = /* glsl */ `
   varying vec3 vOrbitimWorld;
   varying vec3 vOrbitimNormal;
@@ -267,6 +289,8 @@ export function useBodyShading(
   // so the program never has to recompile when the texture arrives.
   const hasCloudShadow = !!getTextureSet(id)?.cloudMap;
   const hasRingShadow = !!getBodyRecord(id).rings;
+  const reliefStrength = SOLID_RELIEF_STRENGTH[id] ?? 0;
+  const hasRelief = reliefStrength > 0 && !!getTextureSet(id);
 
   const uniforms = useMemo(
     () => ({
@@ -278,6 +302,8 @@ export function useBodyShading(
       uUmbraFloor: { value: CINEMATIC_UMBRA_FLOOR },
       uDriftHours: { value: 0 },
       uZonalRate: { value: ZONAL_DRIFT[id] ?? 0 },
+      uReliefStrength: { value: reliefStrength },
+      uReliefRoughnessMask: { value: id === 'earth' ? 1.0 : 0.0 },
       uAerialColor: { value: new THREE.Color(atmosphereColor ?? '#000000') },
       uCloudShadow: { value: NO_CLOUD as THREE.Texture },
       // Cloud shell altitude in scene units: the horizontal throw of a shadow is
@@ -296,7 +322,7 @@ export function useBodyShading(
       uRingMap: { value: NO_CLOUD as THREE.Texture },
       uHasRingMap: { value: false }
     }),
-    [id, casters, atmosphereColor]
+    [id, casters, atmosphereColor, reliefStrength]
   );
 
   // The cloud map is shared with the shell and only resident at the near level,
@@ -439,6 +465,26 @@ export function useBodyShading(
       }
     `;
 
+    const RELIEF_DECLARATIONS = /* glsl */ `
+      uniform float uReliefStrength;
+      uniform float uReliefRoughnessMask;
+    `;
+    const RELIEF_NORMAL_FRAGMENT = /* glsl */ `
+      {
+        vec3 dpx = dFdx( vViewPosition );
+        vec3 dpy = dFdy( vViewPosition );
+        float orbitimLum = dot( diffuseColor.rgb, vec3( 0.299, 0.587, 0.114 ) );
+        vec3 r1 = cross( dpy, normal );
+        vec3 r2 = cross( normal, dpx );
+        float det = dot( dpx, r1 );
+        if ( abs( det ) > 1e-8 ) {
+          vec3 grad = ( r1 * dFdx( orbitimLum ) + r2 * dFdy( orbitimLum ) ) / det;
+          float mask = uReliefRoughnessMask > 0.5 ? smoothstep( 0.45, 0.85, roughnessFactor ) : 1.0;
+          normal = normalize( normal - grad * ( uReliefStrength * mask ) );
+        }
+      }
+    `;
+
     return {
       surface: {
         onBeforeCompile: (shader) => {
@@ -450,7 +496,7 @@ export function useBodyShading(
                 hasAerial ? AERIAL_DECLARATIONS : ''
               }\n${hasCloudShadow ? CLOUD_DECLARATIONS : ''}\n${
                 hasRingShadow ? RING_DECLARATIONS : ''
-              }\nvoid main() {`
+              }\n${hasRelief ? RELIEF_DECLARATIONS : ''}\nvoid main() {`
             )
             .replace('#include <map_fragment>', drifts ? DRIFT_MAP_FRAGMENT : '#include <map_fragment>')
             // Eclipse shadows scale the albedo rather than the light itself:
@@ -468,6 +514,11 @@ export function useBodyShading(
                ${hasCloudShadow ? CLOUD_FRAGMENT : ''}
                ${hasAerial ? AERIAL_FRAGMENT : ''}`
             )
+            .replace(
+              '#include <normal_fragment_maps>',
+              `#include <normal_fragment_maps>
+               ${hasRelief ? RELIEF_NORMAL_FRAGMENT : ''}`
+            )
             // City lights belong to the night side. Left unmasked they burn
             // through the daylit hemisphere, which is the single most common
             // giveaway of a textured Earth.
@@ -483,7 +534,7 @@ export function useBodyShading(
         customProgramCacheKey: () =>
           `orbitim-surface${drifts ? '-drift' : ''}${hasAerial ? '-aerial' : ''}${
             hasCloudShadow ? '-cloudshadow' : ''
-          }${hasRingShadow ? '-ringshadow' : ''}`
+          }${hasRingShadow ? '-ringshadow' : ''}${hasRelief ? '-relief' : ''}`
       },
 
       clouds: {
@@ -504,5 +555,5 @@ export function useBodyShading(
         customProgramCacheKey: () => 'orbitim-clouds'
       }
     };
-  }, [uniforms, drifts, hasAerial, hasCloudShadow, hasRingShadow]);
+  }, [uniforms, drifts, hasAerial, hasCloudShadow, hasRingShadow, hasRelief]);
 }

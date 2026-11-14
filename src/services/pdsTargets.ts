@@ -1,4 +1,4 @@
-import { readApiJson } from './readApiJson';
+import { fetchStaticSnapshot } from './staticData';
 
 export interface PdsTargetRecord {
   id: string;
@@ -29,8 +29,6 @@ interface PdsPayload {
   sourceUrl?: unknown;
   fetchedAt?: unknown;
   coverage?: unknown;
-  error?: unknown;
-  detail?: unknown;
 }
 
 function parseUrl(value: unknown, field: string): string {
@@ -56,16 +54,29 @@ function isRecord(value: unknown): value is PdsTargetRecord {
     && typeof record.version === 'string' && typeof record.updatedAt === 'string' && typeof record.labelUrl === 'string';
 }
 
-/** Looks up a PDS target context record; PDS product coverage is explicitly partial. */
+/** Looks up a PDS target context record from the synced snapshot index; coverage is explicitly partial. */
 export async function lookupPdsTarget(target: string, signal?: AbortSignal): Promise<PdsTargetSnapshot> {
-  const query = new URLSearchParams({ target });
-  const response = await fetch(`/api/pds-targets?${query}`, { signal });
-  const payload = await readApiJson<PdsPayload>(response, 'NASA PDS target endpoint');
-  if (!response.ok) throw new Error(`${String(payload.error ?? 'NASA PDS target lookup failed.')}${payload.detail ? ` ${String(payload.detail)}` : ''}`);
+  const snapshotMap = await fetchStaticSnapshot<Record<string, PdsPayload>>('pds-targets.json', signal);
+  const normalized = target.trim().toLowerCase();
+  const payload = snapshotMap[normalized];
+
+  if (!payload) {
+    return {
+      records: [],
+      total: 0,
+      target: target.trim(),
+      limit: 12,
+      source: 'NASA PDS API · target context metadata',
+      sourceUrl: 'https://nasa-pds.github.io/pds-api/guides/search.html',
+      fetchedAt: new Date(),
+      coverage: 'partial'
+    };
+  }
+
   if (!Array.isArray(payload.records) || !payload.records.every(isRecord) || typeof payload.total !== 'number' || !Number.isSafeInteger(payload.total)
     || typeof payload.target !== 'string' || typeof payload.limit !== 'number' || !Number.isSafeInteger(payload.limit)
     || payload.source !== 'NASA PDS API · target context metadata' || payload.coverage !== 'partial') {
-    throw new Error('NASA PDS response did not have the expected shape.');
+    throw new Error('NASA PDS snapshot did not have the expected shape.');
   }
 
   return {

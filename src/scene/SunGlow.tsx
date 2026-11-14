@@ -1,120 +1,127 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSolarActivity } from './solarActivity';
 
-/**
- * Radial falloff sprite for the Sun's corona. A camera-facing gradient reads as
- * light spilling past the limb from every angle, where the previous shell of
- * geometry read as a hard-edged ring around the disc.
- */
-function createGlowTexture(): THREE.Texture {
-  const size = 256;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
+const CORONA_VERTEX = /* glsl */ `
+  varying vec2 vUv;
 
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('2D canvas context unavailable for the Sun glow texture');
-
-  const gradient = context.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  gradient.addColorStop(0, 'rgba(255,248,220,0.92)');
-  gradient.addColorStop(0.14, 'rgba(255,218,138,0.68)');
-  gradient.addColorStop(0.3, 'rgba(255,166,61,0.22)');
-  gradient.addColorStop(0.58, 'rgba(255,116,35,0.045)');
-  gradient.addColorStop(1, 'rgba(255,110,30,0)');
-
-  context.fillStyle = gradient;
-  context.fillRect(0, 0, size, size);
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
 
 /**
- * A separate, hollow corona avoids painting a flat white disc over the
- * photosphere. Its energy begins just beyond the limb and remains readable
- * even when the camera is close enough to fill the frame with the Sun.
+ * Continuous HDR analytic corona & radial plasma streamers. Replaces banded 8-bit
+ * canvas rings with smooth floating-point exponential falloff and gentle living
+ * streamer motion synced to solar activity.
  */
-function createCoronaTexture(): THREE.Texture {
-  const size = 256;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
+const CORONA_FRAGMENT = /* glsl */ `
+  uniform float uTime;
+  uniform float uActivity;
+  uniform float uFarFade;
 
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('2D canvas context unavailable for the Sun corona texture');
+  varying vec2 vUv;
 
-  const gradient = context.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  gradient.addColorStop(0, 'rgba(255,210,128,0)');
-  gradient.addColorStop(0.16, 'rgba(255,210,128,0)');
-  gradient.addColorStop(0.25, 'rgba(255,222,152,0.03)');
-  gradient.addColorStop(0.36, 'rgba(255,188,87,0.18)');
-  gradient.addColorStop(0.52, 'rgba(255,142,48,0.075)');
-  gradient.addColorStop(0.77, 'rgba(255,121,37,0.012)');
-  gradient.addColorStop(1, 'rgba(255,110,30,0)');
+  float hash12(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+  }
 
-  context.fillStyle = gradient;
-  context.fillRect(0, 0, size, size);
+  float vnoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x),
+      mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), f.x),
+      f.y
+    );
+  }
 
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
+  void main() {
+    vec2 p = vUv * 2.0 - 1.0;
+    float r = length(p);
+    if (r >= 1.0) discard;
 
-/** Two stacked sprites: a tight photosphere bloom and a wide corona. */
+    // Seamless circular noise along the corona azimuth.
+    vec2 dir = p / max(r, 1e-4);
+    float t = uTime * 0.12;
+    float s1 = vnoise(dir * 3.8 + vec2(t, -t * 0.6));
+    float s2 = vnoise(dir * 8.5 + vec2(-t * 1.4, t * 0.9));
+    float rays = 0.72 + 0.42 * s1 + 0.28 * s2;
+
+    // Smooth boundary taper prevents any visible quad edge or outer halo ring.
+    float edgeFade = smoothstep(1.0, 0.62, r);
+    float pulse = 1.0 + sin(uTime * 0.35) * (0.04 + uActivity * 0.05);
+
+    // Three seamless radial energy regimes: fiery inner limb, warm middle, soft outer veil.
+    float innerLimb = exp(-r * 8.2) * 1.65;
+    float midCorona = exp(-r * 3.5) * 0.62 * mix(0.85, 1.25, rays);
+    float outerVeil = exp(-r * 1.75) * 0.14 * rays * uFarFade;
+
+    float intensity = (innerLimb + midCorona + outerVeil) * edgeFade * pulse * (1.0 + uActivity * 0.35);
+
+    vec3 hotCore = vec3(1.0, 0.94, 0.76);
+    vec3 goldCorona = vec3(1.0, 0.62, 0.2);
+    vec3 amberOuter = vec3(0.95, 0.38, 0.1);
+
+    vec3 col = mix(goldCorona, hotCore, exp(-r * 6.5));
+    col = mix(amberOuter, col, exp(-r * 2.4));
+
+    gl_FragColor = vec4(col * intensity, clamp(intensity, 0.0, 1.0));
+  }
+`;
+
+/** Live billboarded HDR solar corona with radial plasma streamers. */
 export function SunGlow({ radius }: { radius: number }) {
-  const glowTexture = useMemo(createGlowTexture, []);
-  const coronaTexture = useMemo(createCoronaTexture, []);
   const activity = useSolarActivity((state) => state.level);
-  const corona = useRef<THREE.Sprite>(null);
-  const inner = useRef<THREE.SpriteMaterial>(null);
+  const meshRef = useRef<THREE.Mesh>(null);
   const scratch = useMemo(() => new THREE.Vector3(), []);
   const response = useRef(0);
 
-  // The corona is not static: it swells and settles with activity. Two
-  // incommensurate periods keep the beat from reading as a loop.
+  const material = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: CORONA_VERTEX,
+        fragmentShader: CORONA_FRAGMENT,
+        uniforms: {
+          uTime: { value: 0 },
+          uActivity: { value: 0 },
+          uFarFade: { value: 1 }
+        },
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false
+      }),
+    []
+  );
+
+  useEffect(() => () => material.dispose(), [material]);
+
   useFrame(({ clock, camera }, delta) => {
     const t = clock.elapsedTime;
-    response.current = THREE.MathUtils.damp(response.current, activity, 1.25, delta);
-    const pulseAmplitude = 0.025 + response.current * 0.055;
-    const pulse = 1 + Math.sin(t * 0.21) * pulseAmplitude + Math.sin(t * 0.07 + 1.7) * pulseAmplitude * 0.65;
-    if (corona.current) {
-      corona.current.scale.set(radius * 11.5 * pulse, radius * 11.5 * pulse, 1);
-      // The hollow corona is restrained at overview scale, but never removed
-      // entirely on approach: the solar limb still emits past the frame edge.
-      const distance = camera.position.distanceTo(corona.current.getWorldPosition(scratch));
-      const material = corona.current.material as THREE.SpriteMaterial;
-      const farField = THREE.MathUtils.smoothstep(distance / radius, 2.2, 8.5);
-      material.opacity = (0.28 + response.current * 0.18) * (0.42 + farField * 0.58);
+    response.current = THREE.MathUtils.damp(response.current, activity, 1.4, delta);
+
+    if (meshRef.current) {
+      meshRef.current.quaternion.copy(camera.quaternion);
+      const distance = camera.position.distanceTo(meshRef.current.getWorldPosition(scratch));
+      const farField = THREE.MathUtils.smoothstep(distance / radius, 2.2, 8.0);
+      material.uniforms.uFarFade.value = 0.45 + farField * 0.55;
     }
-    if (inner.current) inner.current.opacity = 1.04 + response.current * 0.16 + Math.sin(t * 0.33) * pulseAmplitude;
+
+    material.uniforms.uTime.value = t;
+    material.uniforms.uActivity.value = response.current;
   });
 
+  const quadSize = radius * 9.5;
+
   return (
-    <>
-      <sprite scale={[radius * 4.2, radius * 4.2, 1]}>
-        <spriteMaterial
-          ref={inner}
-          map={glowTexture}
-          blending={THREE.AdditiveBlending}
-          transparent
-          opacity={1.04}
-          depthWrite={false}
-          toneMapped={false}
-        />
-      </sprite>
-      <sprite ref={corona} scale={[radius * 11.5, radius * 11.5, 1]}>
-        <spriteMaterial
-          map={coronaTexture}
-          blending={THREE.AdditiveBlending}
-          transparent
-          opacity={0.28}
-          depthWrite={false}
-          toneMapped={false}
-        />
-      </sprite>
-    </>
+    <mesh ref={meshRef} material={material} renderOrder={2}>
+      <planeGeometry args={[quadSize, quadSize]} />
+    </mesh>
   );
 }

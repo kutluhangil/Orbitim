@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { propagate } from 'satellite.js';
 import type { SatelliteData } from '../services/tle';
+import { assetUrl } from '../lib/assets';
 import { getSpinAxis } from '../lib/ephemeris/rotation';
 import { useFlight } from '../flight/useFlight';
 import { useSimTime } from './useSimTime';
@@ -117,6 +118,33 @@ export function SatelliteLayer({ registry }: SatelliteLayerProps) {
   );
 }
 
+const spriteLoader = new THREE.TextureLoader();
+const spriteCache = new Map<string, THREE.Texture>();
+
+function useSatelliteSprite(glyph: string): THREE.Texture | null {
+  const url = assetUrl(`/sprites/sat-${glyph}.webp`);
+  const [texture, setTexture] = useState<THREE.Texture | null>(() => spriteCache.get(url) ?? null);
+
+  useEffect(() => {
+    const cached = spriteCache.get(url);
+    if (cached) {
+      setTexture(cached);
+      return;
+    }
+    let live = true;
+    spriteLoader.load(url, (loaded) => {
+      loaded.colorSpace = THREE.SRGBColorSpace;
+      spriteCache.set(url, loaded);
+      if (live) setTexture(loaded);
+    });
+    return () => {
+      live = false;
+    };
+  }, [url]);
+
+  return texture;
+}
+
 /**
  * One constellation. Element sets are fetched once per group and propagated
  * every frame into a single points buffer, so adding a group costs one draw
@@ -124,6 +152,7 @@ export function SatelliteLayer({ registry }: SatelliteLayerProps) {
  */
 function SatelliteGroupPoints({ groupId }: { groupId: string }) {
   const definition = getSatelliteGroup(groupId);
+  const sprite = useSatelliteSprite(definition.glyph);
   const load = useSatelliteGroups((s) => s.load);
   const satellites = useSatelliteGroups((s) => s.sets[groupId]) as SatelliteData[] | undefined;
   const points = useRef<THREE.Points>(null);
@@ -213,12 +242,11 @@ function SatelliteGroupPoints({ groupId }: { groupId: string }) {
       </bufferGeometry>
       <pointsMaterial
         color={definition.color}
-        // The distant trackables are photons in a telescope, not spacecraft
-        // icons: each real TLE becomes one small, colour-coded luminous point.
-        size={0.018}
+        map={sprite ?? undefined}
+        size={groupId === 'stations' ? 0.038 : 0.024}
         sizeAttenuation
         transparent
-        opacity={0.9}
+        opacity={0.92}
         depthWrite={false}
         blending={THREE.AdditiveBlending}
         toneMapped={false}

@@ -26,21 +26,19 @@ export function BodyRail() {
   const { language, t } = useTranslation();
   const [moonDockFor, setMoonDockFor] = useState<BodyId | null>(null);
 
-  const surface = light
-    ? 'border-slate-300/70 bg-white/78 shadow-slate-500/10'
-    : 'border-white/12 bg-black/68 shadow-black/45';
+  const surface = light ? 'apple-glass-light' : 'apple-glass-pill';
   const idle = light
-    ? 'text-slate-500 hover:bg-slate-900/6 hover:text-slate-900'
-    : 'text-white/48 hover:bg-white/8 hover:text-white';
+    ? 'text-slate-600 hover:bg-slate-900/6 hover:text-slate-900'
+    : 'text-white/55 hover:bg-white/[0.09] hover:text-white';
   const active = light
-    ? 'bg-sky-500/12 text-sky-700 ring-sky-500/30'
-    : 'bg-sky-300/12 text-sky-100 ring-sky-200/25';
+    ? 'bg-sky-500/15 text-sky-700 ring-sky-500/35'
+    : 'bg-white/[0.16] text-white ring-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]';
   const tooltip = light
-    ? 'border-slate-300/70 bg-white/92 text-slate-700 shadow-slate-500/20'
-    : 'border-white/12 bg-black/88 text-white/80 shadow-black/50';
+    ? 'apple-glass-light text-slate-800'
+    : 'apple-glass-pill text-white/90';
   const moonDock = light
-    ? 'border-slate-300/75 bg-white/94 text-slate-700 shadow-slate-500/25'
-    : 'border-white/15 bg-black/92 text-white shadow-black/60';
+    ? 'apple-glass-light text-slate-800'
+    : 'apple-glass text-white';
 
   const closeWhenFocusLeaves = (event: FocusEvent<HTMLLIElement>) => {
     if (!event.currentTarget.contains(event.relatedTarget)) setMoonDockFor(null);
@@ -56,7 +54,7 @@ export function BodyRail() {
   return (
     <nav
       aria-label={t('solarSystem')}
-      className={`pointer-events-auto fixed bottom-[calc(var(--time-bar)+0.5rem)] left-1/2 z-30 w-[calc(100vw-1.5rem)] max-w-[43rem] -translate-x-1/2 rounded-[1.35rem] border shadow-2xl backdrop-blur-xl md:bottom-[5.5rem] md:rounded-full ${surface}`}
+      className={`pointer-events-auto fixed bottom-[calc(var(--time-bar)+0.5rem)] left-1/2 z-30 w-[calc(100vw-1.5rem)] max-w-[43rem] -translate-x-1/2 rounded-[22px] border md:bottom-[4.75rem] md:rounded-full ${surface}`}
     >
       <ul className="flex snap-x snap-mandatory items-center gap-1 overflow-x-auto px-1.5 py-1.5 [scrollbar-width:none] md:justify-center md:overflow-visible">
         <li className="snap-start">

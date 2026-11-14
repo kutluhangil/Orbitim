@@ -1,4 +1,4 @@
-import { readApiJson } from './readApiJson';
+import { fetchStaticSnapshot, readJsonResponse } from './staticData';
 
 export interface NaturalEvent {
   id: string;
@@ -19,25 +19,20 @@ export interface NaturalEventsSnapshot {
   fetchedAt: Date;
 }
 
-interface EventPayload {
-  id?: unknown;
-  title?: unknown;
-  categories?: unknown;
-  observedAt?: unknown;
-  geometryType?: unknown;
-  position?: unknown;
+interface RawEonetGeometry {
+  type?: unknown;
+  date?: unknown;
+  coordinates?: unknown;
   magnitudeValue?: unknown;
   magnitudeUnit?: unknown;
-  sourceUrl?: unknown;
 }
 
-interface EonetPayload {
-  source?: unknown;
-  sourceUrl?: unknown;
-  events?: unknown;
-  fetchedAt?: unknown;
-  error?: unknown;
-  detail?: unknown;
+interface RawEonetEvent {
+  id?: unknown;
+  title?: unknown;
+  categories?: { title?: unknown }[];
+  geometry?: RawEonetGeometry[];
+  sources?: { url?: unknown }[];
 }
 
 function parseDate(value: unknown, field: string): Date {
@@ -56,62 +51,87 @@ function parseUrl(value: unknown, field: string): string {
   }
 }
 
-function parsePosition(value: unknown, eventId: string): NaturalEvent['position'] {
-  if (value === null) return null;
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new Error(`NASA EONET event ${eventId} has an invalid point position.`);
+function normalizeUpstreamEvent(raw: RawEonetEvent): NaturalEvent {
+  const id = String(raw.id ?? '');
+  const title = String(raw.title ?? '');
+  const categories = (raw.categories ?? []).map((c) => String(c.title ?? '')).filter(Boolean);
+  const geometries = Array.isArray(raw.geometry) ? raw.geometry : [];
+  if (!id || !title || categories.length === 0 || geometries.length === 0) {
+    throw new Error(`NASA EONET event ${id || '(unnamed)'} is incomplete.`);
   }
-  const position = value as { longitude?: unknown; latitude?: unknown };
-  if (typeof position.longitude !== 'number' || typeof position.latitude !== 'number') {
-    throw new Error(`NASA EONET event ${eventId} is missing point longitude or latitude.`);
-  }
-  return { longitude: position.longitude, latitude: position.latitude };
-}
+  const latest = geometries
+    .map((g) => {
+      const coords = g.type === 'Point' && Array.isArray(g.coordinates) && g.coordinates.length >= 2
+        ? { longitude: Number(g.coordinates[0]), latitude: Number(g.coordinates[1]) }
+        : null;
+      return {
+        observedAt: parseDate(g.date, `${id} geometry date`),
+        geometryType: String(g.type ?? 'Point'),
+        position: coords && Number.isFinite(coords.longitude) && Number.isFinite(coords.latitude) ? coords : null,
+        magnitudeValue: typeof g.magnitudeValue === 'number' && Number.isFinite(g.magnitudeValue) ? g.magnitudeValue : null,
+        magnitudeUnit: typeof g.magnitudeUnit === 'string' && g.magnitudeUnit.length > 0 ? g.magnitudeUnit : null
+      };
+    })
+    .reduce((best, item) => (item.observedAt > best.observedAt ? item : best));
 
-function parseEvent(value: unknown): NaturalEvent {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('NASA EONET response contains an invalid event.');
-  const event = value as EventPayload;
-  if (typeof event.id !== 'string' || event.id.length === 0) throw new Error('NASA EONET response contains an event without id.');
-  if (typeof event.title !== 'string' || event.title.length === 0) throw new Error(`NASA EONET event ${event.id} is missing title.`);
-  if (!Array.isArray(event.categories) || event.categories.some((category) => typeof category !== 'string' || category.length === 0)) {
-    throw new Error(`NASA EONET event ${event.id} contains invalid categories.`);
-  }
-  if (typeof event.geometryType !== 'string' || event.geometryType.length === 0) throw new Error(`NASA EONET event ${event.id} is missing geometry type.`);
-  if (event.magnitudeValue !== null && typeof event.magnitudeValue !== 'number') {
-    throw new Error(`NASA EONET event ${event.id} contains an invalid magnitude value.`);
-  }
-  if (event.magnitudeUnit !== null && typeof event.magnitudeUnit !== 'string') {
-    throw new Error(`NASA EONET event ${event.id} contains an invalid magnitude unit.`);
-  }
-  if (event.sourceUrl !== null && typeof event.sourceUrl !== 'string') {
-    throw new Error(`NASA EONET event ${event.id} contains an invalid source URL.`);
-  }
+  const src = Array.isArray(raw.sources)
+    ? raw.sources.find((s) => typeof s.url === 'string' && s.url.length > 0)?.url ?? null
+    : null;
 
   return {
-    id: event.id,
-    title: event.title,
-    categories: event.categories,
-    observedAt: parseDate(event.observedAt, `${event.id} observedAt`),
-    geometryType: event.geometryType,
-    position: parsePosition(event.position, event.id),
-    magnitudeValue: event.magnitudeValue ?? null,
-    magnitudeUnit: event.magnitudeUnit ?? null,
-    sourceUrl: event.sourceUrl === null ? null : parseUrl(event.sourceUrl, `${event.id} sourceUrl`)
+    id,
+    title,
+    categories,
+    observedAt: latest.observedAt,
+    geometryType: latest.geometryType,
+    position: latest.position,
+    magnitudeValue: latest.magnitudeValue,
+    magnitudeUnit: latest.magnitudeUnit,
+    sourceUrl: typeof src === 'string' ? parseUrl(src, `${id} sourceUrl`) : null
   };
 }
 
-/** Fetches EONET's bounded open-event catalogue; its geometries are not satellite imagery or incident boundaries. */
+/** Fetches live open events directly from NASA EONET v3 (CORS-enabled), falling back cleanly to the synced snapshot. */
 export async function fetchNaturalEvents(signal?: AbortSignal): Promise<NaturalEventsSnapshot> {
-  const response = await fetch('/api/earth-events', { signal });
-  const payload = await readApiJson<EonetPayload>(response, 'NASA EONET endpoint');
-  if (!response.ok) throw new Error(`${String(payload.error ?? 'NASA EONET request failed.')}${payload.detail ? ` ${String(payload.detail)}` : ''}`);
-  if (payload.source !== 'NASA EONET · open natural events') throw new Error('NASA EONET response has an unexpected source label.');
-  if (!Array.isArray(payload.events)) throw new Error('NASA EONET response is missing events.');
-
-  return {
-    source: payload.source,
-    sourceUrl: parseUrl(payload.sourceUrl, 'sourceUrl'),
-    events: payload.events.map(parseEvent),
-    fetchedAt: parseDate(payload.fetchedAt, 'fetchedAt')
-  };
+  try {
+    const response = await fetch('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=100', { signal });
+    const payload = await readJsonResponse<{ events?: RawEonetEvent[] }>(response, 'NASA EONET');
+    if (!Array.isArray(payload.events)) throw new Error('NASA EONET response missing events array.');
+    return {
+      source: 'NASA EONET · open natural events',
+      sourceUrl: 'https://eonet.gsfc.nasa.gov/docs/v3',
+      events: payload.events
+        .map(normalizeUpstreamEvent)
+        .sort((a, b) => b.observedAt.getTime() - a.observedAt.getTime()),
+      fetchedAt: new Date()
+    };
+  } catch (cause) {
+    if (cause instanceof DOMException && cause.name === 'AbortError') throw cause;
+    const payload = await fetchStaticSnapshot<{ source?: unknown; sourceUrl?: unknown; events?: unknown[]; fetchedAt?: unknown }>(
+      'earth-events.json',
+      signal
+    );
+    if (payload.source !== 'NASA EONET · open natural events' || !Array.isArray(payload.events)) {
+      throw new Error('NASA EONET snapshot did not have the expected shape.');
+    }
+    return {
+      source: payload.source,
+      sourceUrl: parseUrl(payload.sourceUrl, 'sourceUrl'),
+      events: payload.events.map((raw) => {
+        const event = raw as Record<string, unknown>;
+        return {
+          id: String(event.id),
+          title: String(event.title),
+          categories: Array.isArray(event.categories) ? event.categories.map(String) : [],
+          observedAt: parseDate(event.observedAt, `${String(event.id)} observedAt`),
+          geometryType: String(event.geometryType),
+          position: (event.position as NaturalEvent['position']) ?? null,
+          magnitudeValue: typeof event.magnitudeValue === 'number' ? event.magnitudeValue : null,
+          magnitudeUnit: typeof event.magnitudeUnit === 'string' ? event.magnitudeUnit : null,
+          sourceUrl: typeof event.sourceUrl === 'string' ? parseUrl(event.sourceUrl, `${String(event.id)} sourceUrl`) : null
+        };
+      }),
+      fetchedAt: parseDate(payload.fetchedAt, 'fetchedAt')
+    };
+  }
 }

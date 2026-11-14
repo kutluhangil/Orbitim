@@ -65,8 +65,8 @@ export function EventsPanel() {
   if (target !== null) return null;
 
   const surface = light
-    ? 'border-slate-300/60 bg-white/70 text-slate-700'
-    : 'border-white/10 bg-black/70 text-white';
+    ? 'apple-glass-light text-slate-700'
+    : 'apple-glass text-white';
   const muted = light ? 'text-slate-500' : 'text-white/45';
 
   const loadApproaches = async () => {
@@ -98,7 +98,7 @@ export function EventsPanel() {
 
   return (
     <aside
-      className={`pointer-events-auto fixed inset-x-0 bottom-[var(--system-dock)] z-10 hidden max-h-[46dvh] overflow-y-auto rounded-t-2xl border-t px-4 pb-5 pt-4 backdrop-blur-xl [@media(min-height:560px)]:block md:inset-x-auto md:bottom-auto md:right-6 md:top-1/2 md:max-h-[80vh] md:w-[20rem] md:-translate-y-1/2 md:rounded-2xl md:border md:p-6 ${surface}`}
+      className={`apple-scroll pointer-events-auto fixed inset-x-0 bottom-[var(--system-dock)] z-10 hidden max-h-[46dvh] overflow-y-auto rounded-t-[26px] border-t px-4 pb-5 pt-4 [@media(min-height:560px)]:block md:inset-x-auto md:bottom-auto md:right-5 md:top-[5rem] md:max-h-[calc(100dvh-10.25rem)] md:w-[20.5rem] md:translate-y-0 md:rounded-[26px] md:border md:p-5 ${surface}`}
     >
       <header className="flex items-start justify-between gap-3">
         <h2 className={`text-[10px] uppercase tracking-[0.28em] ${light ? 'text-sky-600/80' : 'text-sky-300/70'}`}>

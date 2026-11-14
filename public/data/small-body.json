@@ -1,0 +1,522 @@
+{
+  "apophis": {
+    "kind": "resolved",
+    "matches": [],
+    "record": {
+      "name": "99942 Apophis (2004 MN4)",
+      "designation": "99942",
+      "kind": "an",
+      "orbitClass": "Aten",
+      "neo": true,
+      "pha": true,
+      "diameterKm": 0.34,
+      "absoluteMagnitude": 19.09,
+      "albedo": 0.35,
+      "rotationHours": 30.56,
+      "perihelionAu": 0.746,
+      "aphelionAu": 1.1,
+      "semiMajorAu": 0.922,
+      "eccentricity": 0.191,
+      "inclinationDeg": 3.34,
+      "earthMoidAu": 0.000108,
+      "conditionCode": "0",
+      "lastObserved": "2022-04-09",
+      "earthApproaches": [
+        {
+          "at": "1905-Dec-26 05:03",
+          "distanceAu": 0.27621,
+          "velocityKmS": 14.16,
+          "uncertainty": null
+        },
+        {
+          "at": "1906-Sep-12 20:32",
+          "distanceAu": 0.25182,
+          "velocityKmS": 7.72,
+          "uncertainty": null
+        },
+        {
+          "at": "1907-Apr-13 01:12",
+          "distanceAu": 0.02861,
+          "velocityKmS": 5.1,
+          "uncertainty": null
+        },
+        {
+          "at": "1914-Nov-06 19:56",
+          "distanceAu": 0.16311,
+          "velocityKmS": 4.12,
+          "uncertainty": null
+        },
+        {
+          "at": "1915-Jan-28 21:09",
+          "distanceAu": 0.12213,
+          "velocityKmS": 4.5,
+          "uncertainty": null
+        },
+        {
+          "at": "1915-Jun-29 18:37",
+          "distanceAu": 0.22786,
+          "velocityKmS": 6.14,
+          "uncertainty": null
+        },
+        {
+          "at": "1916-Apr-03 20:32",
+          "distanceAu": 0.36822,
+          "velocityKmS": 17.04,
+          "uncertainty": null
+        },
+        {
+          "at": "1922-Dec-19 04:32",
+          "distanceAu": 0.11535,
+          "velocityKmS": 8.98,
+          "uncertainty": null
+        },
+        {
+          "at": "1923-Aug-17 11:04",
+          "distanceAu": 0.26362,
+          "velocityKmS": 8.07,
+          "uncertainty": null
+        },
+        {
+          "at": "1924-Apr-13 06:41",
+          "distanceAu": 0.10786,
+          "velocityKmS": 9.07,
+          "uncertainty": null
+        },
+        {
+          "at": "1930-Dec-30 00:09",
+          "distanceAu": 0.37801,
+          "velocityKmS": 17.39,
+          "uncertainty": null
+        },
+        {
+          "at": "1931-Oct-04 17:25",
+          "distanceAu": 0.22229,
+          "velocityKmS": 6.58,
+          "uncertainty": null
+        }
+      ],
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=99942&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+    },
+    "query": "Apophis",
+    "source": "NASA/JPL Small-Body Database (SBDB) API",
+    "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
+    "fetchedAt": "2026-11-14T19:42:12.634Z"
+  },
+  "433 eros": {
+    "kind": "resolved",
+    "matches": [],
+    "record": {
+      "name": "433 Eros (A898 PA)",
+      "designation": "433",
+      "kind": "an",
+      "orbitClass": "Amor",
+      "neo": true,
+      "pha": false,
+      "diameterKm": 16.84,
+      "absoluteMagnitude": 10.4,
+      "albedo": 0.25,
+      "rotationHours": 5.27,
+      "perihelionAu": 1.13,
+      "aphelionAu": 1.78,
+      "semiMajorAu": 1.46,
+      "eccentricity": 0.223,
+      "inclinationDeg": 10.8,
+      "earthMoidAu": 0.149,
+      "conditionCode": "0",
+      "lastObserved": "2021-05-13",
+      "earthApproaches": [
+        {
+          "at": "1900-Dec-27 01:30",
+          "distanceAu": 0.31493,
+          "velocityKmS": 5.58,
+          "uncertainty": null
+        },
+        {
+          "at": "1907-Nov-05 03:31",
+          "distanceAu": 0.47149,
+          "velocityKmS": 4.39,
+          "uncertainty": null
+        },
+        {
+          "at": "1917-Apr-20 21:19",
+          "distanceAu": 0.49926,
+          "velocityKmS": 4.82,
+          "uncertainty": null
+        },
+        {
+          "at": "1924-Mar-05 22:13",
+          "distanceAu": 0.35979,
+          "velocityKmS": 4.6,
+          "uncertainty": null
+        },
+        {
+          "at": "1931-Jan-30 04:07",
+          "distanceAu": 0.17407,
+          "velocityKmS": 5.92,
+          "uncertainty": null
+        },
+        {
+          "at": "1938-Jan-13 22:04",
+          "distanceAu": 0.21501,
+          "velocityKmS": 6.08,
+          "uncertainty": null
+        },
+        {
+          "at": "1944-Nov-27 01:41",
+          "distanceAu": 0.40301,
+          "velocityKmS": 3.63,
+          "uncertainty": null
+        },
+        {
+          "at": "1961-Apr-04 09:08",
+          "distanceAu": 0.44249,
+          "velocityKmS": 3.71,
+          "uncertainty": null
+        },
+        {
+          "at": "1968-Feb-11 13:46",
+          "distanceAu": 0.26627,
+          "velocityKmS": 6.07,
+          "uncertainty": null
+        },
+        {
+          "at": "1975-Jan-23 07:39",
+          "distanceAu": 0.15113,
+          "velocityKmS": 5.83,
+          "uncertainty": null
+        },
+        {
+          "at": "1981-Dec-29 08:05",
+          "distanceAu": 0.30849,
+          "velocityKmS": 5.67,
+          "uncertainty": null
+        },
+        {
+          "at": "1988-Nov-06 14:56",
+          "distanceAu": 0.46764,
+          "velocityKmS": 4.31,
+          "uncertainty": null
+        }
+      ],
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=433&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+    },
+    "query": "433 Eros",
+    "source": "NASA/JPL Small-Body Database (SBDB) API",
+    "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
+    "fetchedAt": "2026-11-14T19:42:13.425Z"
+  },
+  "bennu": {
+    "kind": "resolved",
+    "matches": [],
+    "record": {
+      "name": "101955 Bennu (1999 RQ36)",
+      "designation": "101955",
+      "kind": "an",
+      "orbitClass": "Apollo",
+      "neo": true,
+      "pha": true,
+      "diameterKm": 0.48444,
+      "absoluteMagnitude": 20.21,
+      "albedo": 0.044,
+      "rotationHours": 4.296061,
+      "perihelionAu": 0.897,
+      "aphelionAu": 1.36,
+      "semiMajorAu": 1.13,
+      "eccentricity": 0.204,
+      "inclinationDeg": 6.03,
+      "earthMoidAu": 0.00322,
+      "conditionCode": "0",
+      "lastObserved": "2020-10-03",
+      "earthApproaches": [
+        {
+          "at": "1900-Jun-15 03:08",
+          "distanceAu": 0.36503,
+          "velocityKmS": 6.49,
+          "uncertainty": null
+        },
+        {
+          "at": "1901-Feb-17 12:52",
+          "distanceAu": 0.30873,
+          "velocityKmS": 14.36,
+          "uncertainty": null
+        },
+        {
+          "at": "1905-Aug-31 15:09",
+          "distanceAu": 0.35414,
+          "velocityKmS": 15.86,
+          "uncertainty": null
+        },
+        {
+          "at": "1906-May-10 00:54",
+          "distanceAu": 0.36293,
+          "velocityKmS": 6.87,
+          "uncertainty": null
+        },
+        {
+          "at": "1911-Sep-22 21:18",
+          "distanceAu": 0.01418,
+          "velocityKmS": 6.35,
+          "uncertainty": null
+        },
+        {
+          "at": "1912-Apr-02 22:40",
+          "distanceAu": 0.27163,
+          "velocityKmS": 5.78,
+          "uncertainty": null
+        },
+        {
+          "at": "1917-Oct-03 14:47",
+          "distanceAu": 0.05295,
+          "velocityKmS": 4.84,
+          "uncertainty": null
+        },
+        {
+          "at": "1918-Mar-23 10:11",
+          "distanceAu": 0.23965,
+          "velocityKmS": 5.3,
+          "uncertainty": null
+        },
+        {
+          "at": "1923-Nov-21 06:29",
+          "distanceAu": 0.12183,
+          "velocityKmS": 4.7,
+          "uncertainty": null
+        },
+        {
+          "at": "1924-Mar-01 06:33",
+          "distanceAu": 0.17311,
+          "velocityKmS": 4.25,
+          "uncertainty": null
+        },
+        {
+          "at": "1929-Jul-31 08:23",
+          "distanceAu": 0.26888,
+          "velocityKmS": 4.49,
+          "uncertainty": null
+        },
+        {
+          "at": "1930-Feb-05 17:26",
+          "distanceAu": 0.08925,
+          "velocityKmS": 4.65,
+          "uncertainty": null
+        }
+      ],
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=101955&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+    },
+    "query": "Bennu",
+    "source": "NASA/JPL Small-Body Database (SBDB) API",
+    "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
+    "fetchedAt": "2026-11-14T19:42:13.669Z"
+  },
+  "ceres": {
+    "kind": "resolved",
+    "matches": [],
+    "record": {
+      "name": "1 Ceres (A801 AA)",
+      "designation": "1",
+      "kind": "an",
+      "orbitClass": "Main-belt Asteroid",
+      "neo": false,
+      "pha": false,
+      "diameterKm": 939.4,
+      "absoluteMagnitude": 3.34,
+      "albedo": 0.09,
+      "rotationHours": 9.07417,
+      "perihelionAu": 2.55,
+      "aphelionAu": 2.99,
+      "semiMajorAu": 2.77,
+      "eccentricity": 0.0797,
+      "inclinationDeg": 10.6,
+      "earthMoidAu": 1.58,
+      "conditionCode": "0",
+      "lastObserved": "2021-01-28",
+      "earthApproaches": [],
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=1&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+    },
+    "query": "Ceres",
+    "source": "NASA/JPL Small-Body Database (SBDB) API",
+    "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
+    "fetchedAt": "2026-11-14T19:42:14.190Z"
+  },
+  "vesta": {
+    "kind": "resolved",
+    "matches": [],
+    "record": {
+      "name": "4 Vesta (A807 FA)",
+      "designation": "4",
+      "kind": "an",
+      "orbitClass": "Main-belt Asteroid",
+      "neo": false,
+      "pha": false,
+      "diameterKm": 522.77,
+      "absoluteMagnitude": 3.25,
+      "albedo": 0.4228,
+      "rotationHours": 5.3421276322,
+      "perihelionAu": 2.15,
+      "aphelionAu": 2.57,
+      "semiMajorAu": 2.36,
+      "eccentricity": 0.0902,
+      "inclinationDeg": 7.14,
+      "earthMoidAu": 1.14,
+      "conditionCode": "0",
+      "lastObserved": "2021-03-17",
+      "earthApproaches": [],
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=4&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+    },
+    "query": "Vesta",
+    "source": "NASA/JPL Small-Body Database (SBDB) API",
+    "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
+    "fetchedAt": "2026-11-14T19:42:14.457Z"
+  },
+  "psyche": {
+    "kind": "resolved",
+    "matches": [],
+    "record": {
+      "name": "16 Psyche (A852 FA)",
+      "designation": "16",
+      "kind": "an",
+      "orbitClass": "Main-belt Asteroid",
+      "neo": false,
+      "pha": false,
+      "diameterKm": 222,
+      "absoluteMagnitude": 6.2,
+      "albedo": 0.1203,
+      "rotationHours": 4.196,
+      "perihelionAu": 2.53,
+      "aphelionAu": 3.32,
+      "semiMajorAu": 2.93,
+      "eccentricity": 0.135,
+      "inclinationDeg": 3.1,
+      "earthMoidAu": 1.53,
+      "conditionCode": "0",
+      "lastObserved": "2024-12-11",
+      "earthApproaches": [],
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=16&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+    },
+    "query": "Psyche",
+    "source": "NASA/JPL Small-Body Database (SBDB) API",
+    "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
+    "fetchedAt": "2026-11-14T19:42:14.701Z"
+  },
+  "ryugu": {
+    "kind": "resolved",
+    "matches": [],
+    "record": {
+      "name": "162173 Ryugu (1999 JU3)",
+      "designation": "162173",
+      "kind": "an",
+      "orbitClass": "Apollo",
+      "neo": true,
+      "pha": true,
+      "diameterKm": 0.896,
+      "absoluteMagnitude": 19.55,
+      "albedo": 0.045,
+      "rotationHours": 7.63262,
+      "perihelionAu": 0.963,
+      "aphelionAu": 1.42,
+      "semiMajorAu": 1.19,
+      "eccentricity": 0.191,
+      "inclinationDeg": 5.87,
+      "earthMoidAu": 0.000539,
+      "conditionCode": "0",
+      "lastObserved": "2025-07-23",
+      "earthApproaches": [
+        {
+          "at": "1917-Feb-03 07:28",
+          "distanceAu": 0.10877,
+          "velocityKmS": 5.13,
+          "uncertainty": null
+        },
+        {
+          "at": "1930-Jan-13 22:45",
+          "distanceAu": 0.08046,
+          "velocityKmS": 4.33,
+          "uncertainty": null
+        },
+        {
+          "at": "1943-Feb-10 09:29",
+          "distanceAu": 0.12453,
+          "velocityKmS": 5.79,
+          "uncertainty": null
+        },
+        {
+          "at": "1972-Nov-20 13:58",
+          "distanceAu": 0.08266,
+          "velocityKmS": 6.56,
+          "uncertainty": null
+        },
+        {
+          "at": "1985-Nov-24 21:16",
+          "distanceAu": 0.04979,
+          "velocityKmS": 5.7,
+          "uncertainty": null
+        },
+        {
+          "at": "2008-Feb-20 15:57",
+          "distanceAu": 0.16393,
+          "velocityKmS": 7.34,
+          "uncertainty": null
+        },
+        {
+          "at": "2020-Dec-29 00:46",
+          "distanceAu": 0.06053,
+          "velocityKmS": 4.11,
+          "uncertainty": null
+        },
+        {
+          "at": "2033-Dec-21 05:53",
+          "distanceAu": 0.04744,
+          "velocityKmS": 4.08,
+          "uncertainty": null
+        },
+        {
+          "at": "2047-Feb-16 10:37",
+          "distanceAu": 0.14278,
+          "velocityKmS": 6.52,
+          "uncertainty": null
+        },
+        {
+          "at": "2063-Nov-16 06:52",
+          "distanceAu": 0.1413,
+          "velocityKmS": 8.21,
+          "uncertainty": null
+        },
+        {
+          "at": "2076-Dec-06 05:43",
+          "distanceAu": 0.01044,
+          "velocityKmS": 4.47,
+          "uncertainty": null
+        },
+        {
+          "at": "2101-Dec-29 22:41",
+          "distanceAu": 0.0587,
+          "velocityKmS": 4.11,
+          "uncertainty": null
+        }
+      ],
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=162173&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+    },
+    "query": "Ryugu",
+    "source": "NASA/JPL Small-Body Database (SBDB) API",
+    "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
+    "fetchedAt": "2026-11-14T19:42:14.926Z"
+  },
+  "1p/halley": {
+    "kind": "ambiguous",
+    "matches": [
+      {
+        "designation": "2688",
+        "name": "2688 Halley (1982 HG1)"
+      },
+      {
+        "designation": "1P",
+        "name": "1P/Halley"
+      }
+    ],
+    "record": null,
+    "query": "1P/Halley",
+    "source": "NASA/JPL Small-Body Database (SBDB) API",
+    "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
+    "fetchedAt": "2026-11-14T19:42:13.944Z"
+  }
+}

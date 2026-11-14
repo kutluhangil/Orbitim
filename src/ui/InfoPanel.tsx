@@ -30,14 +30,18 @@ function formatSolarFlux(flux: number | null, notDefined: string, earth: string)
   return `${(flux * 100).toFixed(1)}% ${earth}`;
 }
 
+function MetricTile({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="apple-glass-sub rounded-2xl px-3 py-2.5">
+      <div className="text-[10px] tracking-wide text-white/48">{label}</div>
+      <div className="mt-1 truncate text-[13px] font-medium tabular-nums text-white/92">{value}</div>
+    </div>
+  );
+}
+
 /**
- * Body dossier. Static constants come from the fact sheet; the live block is
- * recomputed from the ephemeris once a second, and states plainly when a value
- * is undefined for the body rather than substituting a placeholder.
- *
- * On a phone it is a bottom sheet resting on the clock bar, collapsed to its
- * header by a tap: a dossier that covers half the screen is no use while flying
- * around the body it describes. From `md` up it is the fixed right-hand panel.
+ * Apple Liquid Glass body dossier. Presents live ephemeris readings in compact
+ * telemetry tiles above the physical fact sheet, exploration milestones, and moons.
  */
 export function InfoPanel() {
   const target = useFlight((s) => s.target);
@@ -48,6 +52,8 @@ export function InfoPanel() {
   const selectSite = useSiteSelection((s) => s.select);
   const scientific = useViewSettings((s) => s.mode === 'scientific');
   const nowMode = useViewSettings((s) => s.mode === 'now');
+  const venusRadar = useViewSettings((s) => s.venusRadar);
+  const toggleVenusRadar = useViewSettings((s) => s.toggleVenusRadar);
   const [open, setOpen] = useState(!compact);
   const [, setTick] = useState(0);
   const { language, t } = useTranslation();
@@ -57,9 +63,6 @@ export function InfoPanel() {
     return () => window.clearInterval(timer);
   }, []);
 
-  // Arriving somewhere shows the panel on a desktop, where it costs a column
-  // nothing else wants, and only the header on a phone: the point of flying to
-  // a world is seeing it, not reading half a screen of numbers over it.
   useEffect(() => setOpen(!compact), [target, compact]);
 
   if (!target || phase !== 'orbiting') return null;
@@ -75,66 +78,82 @@ export function InfoPanel() {
   const kind = localizedBodyKind(language, record.kind);
 
   return (
-    <aside className="pointer-events-auto fixed inset-x-0 bottom-[var(--system-dock)] z-20 rounded-t-2xl border-t border-white/10 bg-black/75 backdrop-blur-xl md:inset-x-auto md:bottom-auto md:right-6 md:top-1/2 md:max-h-[80vh] md:w-[22rem] md:-translate-y-1/2 md:overflow-y-auto md:rounded-2xl md:border">
-      {/* Sheet handle. Doubles as the collapsed state's only visible content, so
-          the body's name is always on screen even when the panel is shut. */}
+    <aside className="apple-glass apple-scroll pointer-events-auto fixed inset-x-0 bottom-[var(--system-dock)] z-20 rounded-t-[26px] border-t md:inset-x-auto md:bottom-auto md:right-5 md:top-[5rem] md:max-h-[calc(100dvh-7.5rem)] md:w-[21.5rem] md:overflow-y-auto md:rounded-[26px] md:border">
+      {/* Mobile sheet handle */}
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        className="relative flex w-full items-center gap-3 px-4 pb-2 pt-3 text-left md:hidden"
+        className="relative flex w-full items-center gap-3 px-4 pb-2.5 pt-3.5 text-left md:hidden"
       >
-        <span className="absolute left-1/2 top-1.5 h-1 w-9 -translate-x-1/2 rounded-full bg-white/20" aria-hidden />
+        <span className="absolute left-1/2 top-1.5 h-1 w-9 -translate-x-1/2 rounded-full bg-white/25" aria-hidden />
         <BodyDisc id={target} className="h-9 w-9" />
         <span className="flex-1">
-          <span className="block text-[10px] uppercase tracking-[0.24em] text-sky-300/70">{kind}</span>
-          <span className="block text-lg font-light tracking-tight text-white">{name}</span>
+          <span className="block text-[10px] font-medium uppercase tracking-[0.2em] text-sky-200/75">{kind}</span>
+          <span className="block text-lg font-medium tracking-tight text-white">{name}</span>
         </span>
-        <span className="text-[10px] uppercase tracking-[0.2em] text-white/40">{open ? t('hide') : t('details')}</span>
+        <span className="text-[11px] text-white/55">{open ? t('hide') : t('details')}</span>
       </button>
 
       <div
-        className={`overscroll-contain px-4 pb-5 md:block md:max-h-none md:overflow-visible md:p-6 ${
+        className={`apple-scroll overscroll-contain px-4 pb-5 md:block md:max-h-none md:overflow-visible md:p-5 ${
           open ? 'max-h-[44dvh] overflow-y-auto [@media(max-height:480px)]:max-h-[52dvh]' : 'hidden'
         }`}
       >
-        <header className="mb-5 hidden md:block">
-          <div className="flex items-center gap-4">
-            <BodyDisc id={target} className="h-14 w-14" />
+        <header className="mb-4 hidden md:block">
+          <div className="flex items-center gap-3.5">
+            <BodyDisc id={target} className="h-12 w-12" />
             <div className="min-w-0">
-              <span className="text-[10px] uppercase tracking-[0.28em] text-sky-300/70">{kind}</span>
-              <h2 className="mt-1 text-2xl font-light tracking-tight text-white">{name}</h2>
+              <span className="text-[10px] font-medium uppercase tracking-[0.22em] text-sky-200/75">{kind}</span>
+              <h2 className="mt-0.5 text-2xl font-medium tracking-tight text-white">{name}</h2>
             </div>
           </div>
-          <p className="mt-3 text-[13px] leading-relaxed text-white/50">{facts.tagline}</p>
+          <p className="mt-2.5 text-[12.5px] leading-relaxed text-white/60">{facts.tagline}</p>
         </header>
 
-        <p className="mb-4 text-[13px] leading-relaxed text-white/50 md:hidden">{facts.tagline}</p>
+        <p className="mb-4 text-[12.5px] leading-relaxed text-white/60 md:hidden">{facts.tagline}</p>
 
-        <section className="mb-5">
-          <h3 className="mb-1 text-[10px] uppercase tracking-[0.22em] text-white/30">{t('rightNow')}</h3>
-          <dl>
+        {target === 'venus' && (
+          <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-amber-300/20 bg-amber-300/[0.08] px-3 py-2.5">
+            <span className="text-[11px] text-amber-50/90">
+              {venusRadar ? t('venusMagellanRadar') : t('venusCloudDeck')}
+            </span>
+            <button
+              type="button"
+              onClick={toggleVenusRadar}
+              aria-pressed={venusRadar}
+              aria-label={t('toggleVenusLayer')}
+              className="shrink-0 rounded-full border border-amber-200/35 bg-amber-200/15 px-3 py-1 text-[10px] font-medium tracking-wide text-amber-50 transition-colors hover:bg-amber-200/25"
+            >
+              {venusRadar ? 'UV Clouds' : '8K SAR'}
+            </button>
+          </div>
+        )}
+
+        <section className="mb-4">
+          <h3 className="mb-2 text-[10px] font-medium uppercase tracking-[0.2em] text-white/40">{t('rightNow')}</h3>
+          <div className="grid grid-cols-2 gap-2">
             {target !== 'earth' && (
               <>
-                <Row label={t('distanceFromEarth')} value={formatKm(auToKm(state.distanceFromEarthAU), language)} />
-                <Row label={t('lightTravelTime')} value={formatLightTravelTime(auToLightMinutes(state.distanceFromEarthAU))} />
+                <MetricTile label={t('distanceFromEarth')} value={formatKm(auToKm(state.distanceFromEarthAU), language)} />
+                <MetricTile label={t('lightTravelTime')} value={formatLightTravelTime(auToLightMinutes(state.distanceFromEarthAU))} />
               </>
             )}
-            <Row label={t('distanceFromSun')} value={formatKm(auToKm(state.distanceFromSunAU), language)} />
-            <Row
+            <MetricTile label={t('distanceFromSun')} value={formatKm(auToKm(state.distanceFromSunAU), language)} />
+            <MetricTile
               label={t('apparentMagnitude')}
               value={state.magnitude === null ? t('notDefined') : state.magnitude.toFixed(2)}
             />
-            <Row
+            <MetricTile
               label={t('illuminated')}
               value={state.phaseFraction === null ? t('notDefined') : `${(state.phaseFraction * 100).toFixed(1)} %`}
             />
-          </dl>
+          </div>
         </section>
 
         {scientific && target !== 'sun' && (
-          <section className="mb-5 border-y border-sky-300/10 py-4">
-            <h3 className="mb-1 text-[10px] uppercase tracking-[0.22em] text-sky-200/60">{t('illumination')}</h3>
+          <section className="apple-glass-sub mb-4 rounded-2xl p-3.5">
+            <h3 className="mb-1 text-[10px] font-medium uppercase tracking-[0.2em] text-sky-200/75">{t('illumination')}</h3>
             <dl>
               <Row label={t('solarFlux')} value={formatSolarFlux(illumination.irradianceAtEarths, t('notDefined'), t('earthFlux'))} />
               <Row label={t('geometry')} value="CALCULATED · J2000" />
@@ -145,8 +164,8 @@ export function InfoPanel() {
         )}
 
         {scientific && target === 'mars' && (
-          <section className="mb-5 border-y border-sky-300/10 py-4">
-            <h3 className="mb-1 text-[10px] uppercase tracking-[0.22em] text-sky-200/60">{t('surfaceRelief')}</h3>
+          <section className="apple-glass-sub mb-4 rounded-2xl p-3.5">
+            <h3 className="mb-1 text-[10px] font-medium uppercase tracking-[0.2em] text-sky-200/75">{t('surfaceRelief')}</h3>
             <dl>
               <Row label={t('elevation')} value="MOLA · PDS" />
               <Row label={t('coverage')} value="Global · 16 px/degree" />
@@ -159,8 +178,8 @@ export function InfoPanel() {
         {nowMode && (target === 'earth' || target === 'sun') && <ObservationCard target={target} />}
         {nowMode && target === 'earth' && <EarthEventsCard />}
 
-        <section className="mb-5">
-          <h3 className="mb-1 text-[10px] uppercase tracking-[0.22em] text-white/30">{t('factSheet')}</h3>
+        <section className="apple-glass-sub mb-4 rounded-2xl px-3.5 py-2.5">
+          <h3 className="mb-1 pt-1 text-[10px] font-medium uppercase tracking-[0.2em] text-white/40">{t('factSheet')}</h3>
           <dl>
             <Row label={t('equatorialRadius')} value={formatKm(record.radiusKm, language)} />
             <Row label={t('mass')} value={facts.massKg} />
@@ -174,13 +193,13 @@ export function InfoPanel() {
           </dl>
         </section>
 
-        <section className="mb-5">
-          <h3 className="mb-2 text-[10px] uppercase tracking-[0.22em] text-white/30">{t('activeMissions')}</h3>
+        <section className="mb-4">
+          <h3 className="mb-2 text-[10px] font-medium uppercase tracking-[0.2em] text-white/40">{t('activeMissions')}</h3>
           <ul className="flex flex-wrap gap-1.5">
             {facts.activeMissions.map((mission) => (
               <li
                 key={mission}
-                className="rounded-full border border-white/10 px-2.5 py-1 text-[11px] text-white/60"
+                className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] text-white/75"
               >
                 {mission}
               </li>
@@ -189,12 +208,10 @@ export function InfoPanel() {
         </section>
 
         {exploration && (
-          <section className="mb-5">
-            <h3 className="mb-2 text-[10px] uppercase tracking-[0.22em] text-white/30">{t('exploration')}</h3>
+          <section className="mb-4">
+            <h3 className="mb-2 text-[10px] font-medium uppercase tracking-[0.2em] text-white/40">{t('exploration')}</h3>
 
             {exploration.sites.length > 0 && (
-              /* The globe carries the same markers, but half of them are round
-                 the far side at any moment; this reaches those too. */
               <ul className="mb-3 flex flex-wrap gap-1.5">
                 {exploration.sites.map((site) => (
                   <li key={site.id}>
@@ -204,8 +221,8 @@ export function InfoPanel() {
                       aria-pressed={selectedSiteId === site.id}
                       className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
                         selectedSiteId === site.id
-                          ? 'border-sky-300/50 text-sky-100'
-                          : 'border-white/10 text-white/55 hover:border-white/30 hover:text-white/85'
+                          ? 'border-white/35 bg-white/[0.16] text-white'
+                          : 'border-white/10 bg-white/[0.04] text-white/65 hover:border-white/25 hover:text-white'
                       }`}
                     >
                       {site.name}
@@ -218,15 +235,15 @@ export function InfoPanel() {
             <ol className="space-y-2.5">
               {exploration.milestones.map((milestone) => (
                 <li key={`${milestone.year}-${milestone.name}`} className="flex gap-3">
-                  <span className="w-8 shrink-0 pt-px font-mono text-[11px] tabular-nums text-white/30">
+                  <span className="w-8 shrink-0 pt-px font-mono text-[11px] tabular-nums text-white/40">
                     {milestone.year}
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-[12px] text-white/80">
+                    <span className="block text-[12px] font-medium text-white/85">
                       {milestone.name}
-                      <span className="text-white/30"> · {milestone.agency}</span>
+                      <span className="font-normal text-white/40"> · {milestone.agency}</span>
                     </span>
-                    <span className="mt-0.5 block text-[11px] leading-relaxed text-white/45">
+                    <span className="mt-0.5 block text-[11px] leading-relaxed text-white/55">
                       {milestone.summary}
                     </span>
                   </span>
@@ -238,14 +255,14 @@ export function InfoPanel() {
 
         {moons.length > 0 && (
           <section>
-            <h3 className="mb-2 text-[10px] uppercase tracking-[0.22em] text-white/30">{t('moonsInView')}</h3>
-            <ul className="flex flex-wrap gap-2">
+            <h3 className="mb-2 text-[10px] font-medium uppercase tracking-[0.2em] text-white/40">{t('moonsInView')}</h3>
+            <ul className="flex flex-wrap gap-1.5">
               {moons.map((moon) => (
                 <li key={moon.id}>
                   <button
                     type="button"
                     onClick={() => flyTo(moon.id)}
-                    className="flex h-10 items-center rounded-full border border-sky-300/20 px-3.5 text-[11px] text-sky-200/80 transition-colors hover:border-sky-300/50 hover:text-sky-100 md:h-auto md:px-2.5 md:py-1"
+                    className="flex h-9 items-center rounded-full border border-white/12 bg-white/[0.06] px-3 text-[11px] font-medium text-white/85 transition-colors hover:bg-white/[0.16] hover:text-white md:h-auto md:px-2.5 md:py-1"
                   >
                     {localizedBodyName(language, moon.id, moon.name)}
                   </button>
@@ -255,7 +272,7 @@ export function InfoPanel() {
           </section>
         )}
 
-        <p className="mt-6 text-[10px] leading-relaxed text-white/25">
+        <p className="mt-5 text-[10px] leading-relaxed text-white/35">
           {t('sourceFootnote')}
         </p>
       </div>

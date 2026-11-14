@@ -88,8 +88,11 @@ Kontrol pill'leri her iki temada koyu: enstrüman kromu, iki zeminde de okunur.
   mod, yörünge, gökyüzü çizgileri, tema, dil ve paylaşım tek noktada.
 - İngilizce/Türkçe geçişi olay, uzay havası, yerel gökyüzü ve uydu dosyalarına
   uzatıldı; tarih ve sayılar seçilen yerel ayara göre biçimlenir.
-- JPL Horizons ve CNEOS Vercel rotaları artık ağ, HTTP ve bozuk JSON durumlarını
-  açık 502 tanılarıyla verir; NASA DONKI anahtarı yalnızca Vercel ortamında tutulur.
+- JPL Horizons, CNEOS, Exoplanet Archive, PDS, NED ve DONKI verileri artık
+  GitHub Pages statik barındırması için `scripts/sync-snapshots.mjs` ile
+  `public/data/*.json` anlık görüntülerine derlenir; CORS açık NASA uçları
+  (EPIC, EONET, Images, Earthdata CMR, isteğe bağlı anahtarla DONKI) doğrudan
+  tarayıcıdan sorgulanır.
 
 ---
 

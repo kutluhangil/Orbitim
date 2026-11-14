@@ -16,15 +16,17 @@ import { useViewSettings } from './viewSettings';
 export function Effects() {
   const light = useViewSettings((s) => s.theme === 'light');
   const scientific = useViewSettings((s) => s.mode === 'scientific');
+  const renderQuality = useViewSettings((s) => s.renderQuality);
   const focusedSun = useFlight((s) => s.target === 'sun');
   const bloomIntensity = focusedSun ? (scientific ? 1.22 : 1.38) : scientific ? 0.66 : 0.9;
+  const useSmaa = graphicsTier === 'high' || renderQuality !== 'auto';
   return (
     <EffectComposer enableNormalPass={false} multisampling={0}>
       <Bloom intensity={bloomIntensity} luminanceThreshold={focusedSun ? 0.55 : 0.72} luminanceSmoothing={0.34} mipmapBlur />
       {/* The vignette pulls focus on the dark field; over the light theme the
           same darkening only greys the corners, so it is dropped there. */}
       {light ? <></> : <Vignette eskil={false} offset={0.26} darkness={0.7} />}
-      {graphicsTier === 'high' ? <SMAA /> : <></>}
+      {useSmaa ? <SMAA /> : <></>}
     </EffectComposer>
   );
 }

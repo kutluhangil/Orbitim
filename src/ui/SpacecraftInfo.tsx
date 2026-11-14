@@ -52,7 +52,7 @@ export function SpacecraftInfo({ craftId, onClose }: SpacecraftInfoProps) {
       }}
       className="pointer-events-auto fixed inset-0 z-[80] flex items-end bg-black/78 p-3 backdrop-blur-md sm:items-center sm:justify-center sm:p-6"
     >
-      <article className="w-full max-w-lg rounded-[1.5rem] border border-white/12 bg-[#07090d]/95 p-5 shadow-2xl shadow-black/80 sm:p-6">
+      <article className="apple-glass w-full max-w-lg rounded-[26px] p-5 sm:p-6">
         <header className="flex items-start gap-4 border-b border-white/10 pb-5">
           <span
             className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full shadow-[0_0_1rem_currentColor]"

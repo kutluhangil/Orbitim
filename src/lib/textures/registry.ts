@@ -1,5 +1,7 @@
 import type { BodyId } from '../ephemeris/bodies';
+import { assetUrl } from '../assets';
 import { graphicsTier } from '../device';
+import type { RenderQuality } from '../../scene/viewSettings';
 
 /**
  * Level of detail for surface textures. `far` is loaded for every visible body
@@ -11,6 +13,8 @@ export type Lod = 'far' | 'near';
 export interface BodyTextureSet {
   /** Albedo map, always present. */
   map: Record<Lod, string>;
+  /** Radar surface mosaic when an opaque atmosphere hides the ground (Venus). */
+  surfaceMap?: string;
   /** City lights, Earth only. */
   emissiveMap?: Record<Lod, string>;
   /** Ocean/land roughness, low over sea for the sun-glint. Earth only. */
@@ -23,7 +27,7 @@ export interface BodyTextureSet {
   ringMap?: string;
 }
 
-const T = '/textures';
+const T = assetUrl('/textures');
 
 /**
  * Bodies without a published surface map fall back to a solid shaded sphere
@@ -34,8 +38,11 @@ export const TEXTURES: Partial<Record<BodyId, BodyTextureSet>> = {
   mercury: { map: { far: `${T}/2k_mercury.jpg`, near: `${T}/8k_mercury.jpg` } },
   // The cloud deck, not the radar-mapped ground under it: from space Venus is a
   // featureless sulphuric-yellow ball, and the surface is never seen through it.
-  // The cloud tops carry almost no detail, so the 2K plate is the whole picture.
-  venus: { map: { far: `${T}/2k_venus_atmosphere.webp`, near: `${T}/2k_venus_atmosphere.webp` } },
+  // Magellan's 8K radar surface plate is wired separately for radar inspection.
+  venus: {
+    map: { far: `${T}/2k_venus_atmosphere.webp`, near: `${T}/2k_venus_atmosphere.webp` },
+    surfaceMap: `${T}/8k_venus_surface.jpg`
+  },
   earth: {
     map: { far: `${T}/2k_earth_daymap.jpg`, near: `${T}/8k_earth_daymap.jpg` },
     emissiveMap: { far: `${T}/8k_earth_nightmap.jpg`, near: `${T}/8k_earth_nightmap.jpg` },
@@ -84,6 +91,11 @@ export const TEXTURES: Partial<Record<BodyId, BodyTextureSet>> = {
  */
 export const STARFIELD_TEXTURE =
   graphicsTier === 'high' ? `${T}/8k_stars_milky_way.webp` : `${T}/2k_stars_milky_way.jpg`;
+
+export function getStarfieldTexture(quality: RenderQuality): string {
+  if (quality === '4k' || quality === '8k') return `${T}/8k_stars_milky_way.webp`;
+  return STARFIELD_TEXTURE;
+}
 
 export function getTextureSet(id: BodyId): BodyTextureSet | undefined {
   return TEXTURES[id];

@@ -4,7 +4,8 @@ import { ACESFilmicToneMapping } from 'three';
 import { SolarSystem } from './SolarSystem';
 import { Effects } from './Effects';
 import { maxPixelRatio } from '../lib/device';
-import { useViewSettings } from './viewSettings';
+import { useViewSettings, type RenderQuality } from './viewSettings';
+import { useCaptureFrame } from './captureFrame';
 import { SceneErrorBoundary } from './SceneErrorBoundary';
 
 /**
@@ -30,12 +31,33 @@ function usePageVisibility(): boolean {
   return visible;
 }
 
+function targetDprFor(quality: RenderQuality): number {
+  const native = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+  if (quality === '4k') return Math.min(3, Math.max(native, 2.5));
+  if (quality === '8k') return Math.min(4, Math.max(native, 3.25));
+  return maxPixelRatio;
+}
+
 /** Lowers only canvas pixel density after sustained poor frame time; assets and astronomical state stay unchanged. */
-function AdaptivePixelRatio({ onReduced }: { onReduced: (dpr: number) => void }) {
+function AdaptivePixelRatio({
+  quality,
+  onReduced
+}: {
+  quality: RenderQuality;
+  onReduced: (dpr: number | null) => void;
+}) {
   const setDpr = useThree((state) => state.setDpr);
-  const current = useRef(maxPixelRatio);
+  const ceiling = targetDprFor(quality);
+  const current = useRef(ceiling);
   const samples = useRef<number[]>([]);
   const lastChange = useRef(0);
+
+  useEffect(() => {
+    current.current = ceiling;
+    samples.current = [];
+    setDpr(ceiling);
+    onReduced(null);
+  }, [ceiling, onReduced, setDpr]);
 
   useFrame((_, delta) => {
     if (document.visibilityState === 'hidden') return;
@@ -47,9 +69,9 @@ function AdaptivePixelRatio({ onReduced }: { onReduced: (dpr: number) => void })
     const now = performance.now();
     if (now - lastChange.current < 8_000) return;
 
-    // Sustained <42fps is a responsiveness issue, not a momentary camera or
-    // network hitch. A quarter DPR step cuts fill cost without replacing assets.
-    if (average > 1 / 42 && current.current > 1) {
+    // Sustained <42fps (or <24fps when user explicitly locked 4K/8K) triggers a gentle DPR step down.
+    const floorFps = quality === 'auto' ? 42 : 24;
+    if (average > 1 / floorFps && current.current > 1) {
       current.current = Math.max(1, Number((current.current - 0.25).toFixed(2)));
       setDpr(current.current);
       lastChange.current = now;
@@ -57,14 +79,63 @@ function AdaptivePixelRatio({ onReduced }: { onReduced: (dpr: number) => void })
       return;
     }
 
-    // Recover gradually only after a long stable window; this avoids a DPR
-    // oscillation when a system sits near the budget edge.
-    if (average < 1 / 57 && current.current < maxPixelRatio) {
-      current.current = Math.min(maxPixelRatio, Number((current.current + 0.25).toFixed(2)));
+    if (average < 1 / 57 && current.current < ceiling) {
+      current.current = Math.min(ceiling, Number((current.current + 0.25).toFixed(2)));
       setDpr(current.current);
       lastChange.current = now;
     }
   });
+
+  return null;
+}
+
+/**
+ * Renders 2 supersampled frames at 4K (3840 px) or 8K (7680 px) width when
+ * requested by the UI, captures the post-processed WebGL canvas synchronously
+ * before the swap, downloads a lossless PNG, and restores live DPR immediately.
+ */
+function CaptureBridge({ quality }: { quality: RenderQuality }) {
+  const { gl, size, setDpr } = useThree();
+  const pending = useCaptureFrame((s) => s.pending);
+  const finishCapture = useCaptureFrame((s) => s.finishCapture);
+  const stateRef = useRef<{ step: number; restoreDpr: number; preset: '4k' | '8k' } | null>(null);
+
+  useEffect(() => {
+    if (!pending) return;
+    const targetLongEdge = pending === '8k' ? 7680 : 3840;
+    const rawMaxBuffer = Number(gl.getContext().getParameter(gl.getContext().MAX_RENDERBUFFER_SIZE) || 8192);
+    const maxEdge = Math.max(size.width, size.height);
+    const maxAllowedDpr = Math.max(1, (rawMaxBuffer - 64) / Math.max(1, maxEdge));
+    const desiredDpr = Math.min(maxAllowedDpr, Math.max(1, targetLongEdge / Math.max(1, size.width)));
+
+    stateRef.current = { step: 0, restoreDpr: targetDprFor(quality), preset: pending };
+    setDpr(desiredDpr);
+  }, [gl, pending, quality, setDpr, size.height, size.width]);
+
+  useFrame(() => {
+    const job = stateRef.current;
+    if (!job) return;
+    job.step += 1;
+    // Wait two rendered frames after setDpr so EffectComposer & sphere LOD buffers resize cleanly.
+    if (job.step < 3) return;
+    stateRef.current = null;
+
+    const { preset, restoreDpr } = job;
+    gl.domElement.toBlob((blob) => {
+      setDpr(restoreDpr);
+      if (!blob) {
+        finishCapture('WebGL capture produced an empty image.');
+        return;
+      }
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = objectUrl;
+      anchor.download = `orbitim-${preset}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`;
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+      finishCapture(null);
+    }, 'image/png');
+  }, 100);
 
   return null;
 }
@@ -113,10 +184,12 @@ function SceneStatusNotice({ status, reducedDpr }: { status: SceneStatus; reduce
  */
 export function SceneRoot() {
   const theme = useViewSettings((s) => s.theme);
+  const renderQuality = useViewSettings((s) => s.renderQuality);
   const visible = usePageVisibility();
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<SceneStatus>('booting');
   const [reducedDpr, setReducedDpr] = useState<number | null>(null);
+  const targetMaxDpr = targetDprFor(renderQuality);
 
   const retry = () => {
     setStatus('booting');
@@ -130,16 +203,17 @@ export function SceneRoot() {
         key={attempt}
         camera={{ position: [0, 340, 720], fov: 45, near: 0.01, far: 80000 }}
         gl={{ antialias: false, powerPreference: 'high-performance' }}
-        dpr={[1, maxPixelRatio]}
+        dpr={[1, targetMaxDpr]}
         frameloop={visible ? 'always' : 'never'}
         onCreated={({ gl }) => {
           gl.toneMapping = ACESFilmicToneMapping;
-          gl.toneMappingExposure = 0.85;
+          gl.toneMappingExposure = 0.88;
           setStatus('ready');
         }}
       >
         <ContextMonitor onLost={() => setStatus('recovering')} onRestored={() => setStatus('ready')} />
-        <AdaptivePixelRatio onReduced={setReducedDpr} />
+        <AdaptivePixelRatio quality={renderQuality} onReduced={setReducedDpr} />
+        <CaptureBridge quality={renderQuality} />
         <color attach="background" args={[BACKGROUND[theme]]} />
         <Suspense fallback={null}>
           <SolarSystem />

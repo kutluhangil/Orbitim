@@ -7,6 +7,7 @@ import { orbitSample, propagateElements, semiMajorAxisAU } from '../lib/ephemeri
 import { heliocentricToScene } from '../lib/scale';
 import { useSimTime } from './useSimTime';
 import { useViewSettings } from './viewSettings';
+import { assetUrl } from '../lib/assets';
 
 /**
  * Comets carried on their real orbits. The nucleus rides the published two-body
@@ -48,8 +49,8 @@ function useEffectTexture(url: string): THREE.Texture | null {
 }
 
 export function Comets() {
-  const coma = useEffectTexture('/effects/comet-coma.webp');
-  const tail = useEffectTexture('/effects/comet-tail.webp');
+  const coma = useEffectTexture(assetUrl('/effects/comet-coma.webp'));
+  const tail = useEffectTexture(assetUrl('/effects/comet-tail.webp'));
   return (
     <group>
       {COMETS.map((comet) => (

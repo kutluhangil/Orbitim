@@ -1,44 +1,47 @@
 import { useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { STARFIELD_TEXTURE } from '../lib/textures/registry';
+import { getStarfieldTexture } from '../lib/textures/registry';
 import { graphicsTier } from '../lib/device';
 import { BRIGHT_STARS, CONSTELLATIONS, NORTH_GALACTIC_POLE } from '../data/constellations';
-import type { MaterialPatch } from './surfaceShading';
 import { useViewSettings } from './viewSettings';
 
-/** Radius of the sky shell, just inside the camera's far plane. */
+/** Radius of the deep sky dome, well inside the camera's far clip plane. */
 const SKY_RADIUS = 40000;
-/** Radius the resolved stars are placed at, in front of the sky map. */
+/** Radius where resolved stars and constellation segments sit in front of the sky dome. */
 const STAR_RADIUS = SKY_RADIUS * 0.92;
-/** Stars drawn in front of the sky map. */
-const STAR_COUNT = graphicsTier === 'high' ? 14000 : 7000;
-/**
- * Obliquity of the ecliptic, J2000. The scene's own frame is the ecliptic — the
- * planets orbit in its plane — while every catalogue position is equatorial, so
- * the whole sky is carried across by this one rotation.
- */
-const OBLIQUITY = (23.4392911 * Math.PI) / 180;
-/**
- * Angular thickness of the galactic disc as seen from inside it, in radians of
- * galactic latitude. Stars crowd towards the plane; a sky seeded uniformly is
- * the one thing that gives a procedural star field away at a glance.
- */
-const GALACTIC_THICKNESS = 0.22;
+/** Background star population scaled cleanly to device capability. */
+const DEEP_STAR_COUNT = graphicsTier === 'high' ? 22000 : 10000;
+/** Extra faint micro-dust points seeded inside rich Milky Way star clouds. */
+const GALACTIC_CLOUD_COUNT = graphicsTier === 'high' ? 8000 : 3500;
+const TOTAL_FIELD_STARS = DEEP_STAR_COUNT + GALACTIC_CLOUD_COUNT;
+
+/** Angular thickness of the galactic plane in radians of galactic latitude. */
+const GALACTIC_THICKNESS = 0.21;
+/** Galactic center direction in J2000 equatorial coordinates (Sagittarius A*). */
+const GALACTIC_CENTER = { ra: 17.7611, dec: -29.0078 };
 
 const DEG = Math.PI / 180;
 
 /**
- * Colour temperatures across the main sequence, from cool red dwarfs to hot
- * blue giants. Sampling these instead of painting every star white is most of
- * what separates a night sky from a noise texture.
+ * Planckian / spectral class palette from hot O/B blue-white stars through solar
+ * G yellow-white to cool K/M amber-orange giants. Weighted towards realistic sky
+ * frequencies (A/F/G most common in visible light, rare hot blue and deep amber).
  */
-const STAR_COLORS = ['#9bb0ff', '#aabfff', '#cad7ff', '#f8f7ff', '#fff4ea', '#ffd2a1', '#ffcc6f'];
+const STAR_COLORS = [
+  '#9ab4ff', // O/B blue
+  '#b4c7ff', // B blue-white
+  '#d8e2ff', // A white-blue
+  '#f4f6ff', // A pure white
+  '#fff8ef', // F warm white
+  '#fff1db', // G solar
+  '#ffdfb4', // K pale amber
+  '#ffbe85'  // M/K orange-amber
+];
 
 /**
- * Unit vector for a catalogue position, in the frame the sky group holds before
- * it is rotated onto the ecliptic. Right ascension runs the way it does on the
- * sky: eastward, which is anticlockwise seen from the north celestial pole.
+ * Unit vector in the J2000 mean-equator (EQJ) scene frame from RA (hours) and
+ * Dec (degrees). Eastward RA turns anticlockwise viewed from the north pole.
  */
 function equatorialDirection(raHours: number, decDeg: number, target: THREE.Vector3): THREE.Vector3 {
   const ra = raHours * 15 * DEG;
@@ -48,80 +51,131 @@ function equatorialDirection(raHours: number, decDeg: number, target: THREE.Vect
 }
 
 /**
- * Soft round point sprite. Without it every star is a hard square, which is the
- * single most artificial-looking thing about an untextured point cloud.
+ * Orthonormal rotation orienting the Milky Way sphere texture (equatorial band
+ * along local y = 0, Galactic Center at texture center u = 0.5 -> +X) into the
+ * J2000 equatorial frame matching `BRIGHT_STARS` and `NORTH_GALACTIC_POLE`.
  */
-function createStarSprite(): THREE.Texture {
-  const size = 64;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('2D canvas context unavailable for the star sprite');
-
-  const gradient = context.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  gradient.addColorStop(0, 'rgba(255,255,255,1)');
-  gradient.addColorStop(0.25, 'rgba(255,255,255,0.75)');
-  gradient.addColorStop(0.55, 'rgba(255,255,255,0.16)');
-  gradient.addColorStop(1, 'rgba(255,255,255,0)');
-  context.fillStyle = gradient;
-  context.fillRect(0, 0, size, size);
-
-  return new THREE.CanvasTexture(canvas);
+function createGalacticSkyQuaternion(): THREE.Quaternion {
+  const up = equatorialDirection(NORTH_GALACTIC_POLE.ra, NORTH_GALACTIC_POLE.dec, new THREE.Vector3()).normalize();
+  const center = equatorialDirection(GALACTIC_CENTER.ra, GALACTIC_CENTER.dec, new THREE.Vector3()).normalize();
+  // Project center orthogonal to galactic pole to guarantee an exact orthonormal frame.
+  const xAxis = center.clone().addScaledVector(up, -center.dot(up)).normalize();
+  const zAxis = new THREE.Vector3().crossVectors(xAxis, up).normalize();
+  const basis = new THREE.Matrix4().makeBasis(xAxis, up, zAxis);
+  return new THREE.Quaternion().setFromRotationMatrix(basis);
 }
 
 interface StarBuffers {
   positions: Float32Array;
   colors: Float32Array;
-  /** Per-star size multiplier on the material's base size. */
-  scales: Float32Array;
-  /** Offset into the twinkle cycle, so no two stars pulse together. */
+  /** CSS-pixel diameter before DPR scaling. */
+  sizes: Float32Array;
   phases: Float32Array;
-  /** Depth of that star's own scintillation, 0 for a steady one. */
   twinkles: Float32Array;
+  /** 0..1 optical diffraction cross weight (only prominent stars). */
+  spikes: Float32Array;
 }
 
 function allocate(count: number): StarBuffers {
   return {
     positions: new Float32Array(count * 3),
     colors: new Float32Array(count * 3),
-    scales: new Float32Array(count),
+    sizes: new Float32Array(count),
     phases: new Float32Array(count),
-    twinkles: new Float32Array(count)
+    twinkles: new Float32Array(count),
+    spikes: new Float32Array(count)
   };
 }
 
-/** Cheap reproducible hash in place of Math.random: the same sky every load. */
+/** Deterministic hash in [0, 1) so the sky stays identical across reloads. */
 function rand(i: number, salt: number): number {
   const value = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
   return value - Math.floor(value);
 }
 
+/** Smooth 3D value noise used only at startup for realistic star clustering & dust rifts. */
+function hash3(x: number, y: number, z: number): number {
+  const v = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453123;
+  return v - Math.floor(v);
+}
+
+function noise3(x: number, y: number, z: number): number {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const iz = Math.floor(z);
+  const fx = x - ix;
+  const fy = y - iy;
+  const fz = z - iz;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uy = fy * fy * (3 - 2 * fy);
+  const uz = fz * fz * (3 - 2 * fz);
+
+  const c000 = hash3(ix, iy, iz);
+  const c100 = hash3(ix + 1, iy, iz);
+  const c010 = hash3(ix, iy + 1, iz);
+  const c110 = hash3(ix + 1, iy + 1, iz);
+  const c001 = hash3(ix, iy, iz + 1);
+  const c101 = hash3(ix + 1, iy, iz + 1);
+  const c011 = hash3(ix, iy + 1, iz + 1);
+  const c111 = hash3(ix + 1, iy + 1, iz + 1);
+
+  const x00 = c000 + (c100 - c000) * ux;
+  const x10 = c010 + (c110 - c010) * ux;
+  const x01 = c001 + (c101 - c001) * ux;
+  const x11 = c011 + (c111 - c011) * ux;
+
+  const y0 = x00 + (x10 - x00) * uy;
+  const y1 = x01 + (x11 - x01) * uy;
+  return y0 + (y1 - y0) * uz;
+}
+
+function fbm3(v: THREE.Vector3, scale: number): number {
+  const x = v.x * scale;
+  const y = v.y * scale;
+  const z = v.z * scale;
+  return 0.55 * noise3(x, y, z) + 0.3 * noise3(x * 2.1, y * 2.1, z * 2.1) + 0.15 * noise3(x * 4.3, y * 4.3, z * 4.3);
+}
+
 /**
- * The unresolved field: thousands of stars too faint to name, seeded thickly
- * along the galactic plane and thinly away from it.
+ * Realistic multi-scale background star field:
+ * 1) `DEEP_STAR_COUNT` field stars shaped by galactic latitude, organic star clusters,
+ *    and dark interstellar dust lanes along the Milky Way midplane.
+ * 2) `GALACTIC_CLOUD_COUNT` ultra-fine unresolved star dust crowded into bright clouds.
  */
 function createStars(): StarBuffers {
-  const buffers = allocate(STAR_COUNT);
+  const buffers = allocate(TOTAL_FIELD_STARS);
   const color = new THREE.Color();
-  const pole = equatorialDirection(NORTH_GALACTIC_POLE.ra, NORTH_GALACTIC_POLE.dec, new THREE.Vector3());
+  const pole = equatorialDirection(NORTH_GALACTIC_POLE.ra, NORTH_GALACTIC_POLE.dec, new THREE.Vector3()).normalize();
+  const center = equatorialDirection(GALACTIC_CENTER.ra, GALACTIC_CENTER.dec, new THREE.Vector3()).normalize();
   const direction = new THREE.Vector3();
 
-  for (let i = 0; i < STAR_COUNT; i++) {
-    // Rejection sampling against the disc profile. Every candidate is uniform on
-    // the sphere — cosine-distributed polar angle, which avoids the pole
-    // clustering a naive angle pair produces — and is then kept in proportion to
-    // how many stars that part of the sky actually holds.
-    for (let attempt = 0; attempt < 8; attempt++) {
+  for (let i = 0; i < TOTAL_FIELD_STARS; i++) {
+    const isGalacticDust = i >= DEEP_STAR_COUNT;
+
+    for (let attempt = 0; attempt < 10; attempt++) {
       const salt = attempt * 4;
       const theta = rand(i, salt + 1) * Math.PI * 2;
-      const cosPhi = rand(i, salt + 2) * 2 - 1;
-      const sinPhi = Math.sqrt(1 - cosPhi * cosPhi);
+      const cosPhi = isGalacticDust
+        ? (rand(i, salt + 2) - 0.5) * 2
+        : rand(i, salt + 2) * 2 - 1;
+      const sinPhi = Math.sqrt(Math.max(0, 1 - cosPhi * cosPhi));
       direction.set(sinPhi * Math.cos(theta), cosPhi, sinPhi * Math.sin(theta));
 
-      const fromPlane = Math.abs(direction.dot(pole)) / GALACTIC_THICKNESS;
-      const density = 0.28 + 0.72 * Math.exp(-fromPlane * fromPlane);
+      const latDot = direction.dot(pole);
+      const fromPlane = Math.abs(latDot) / (isGalacticDust ? GALACTIC_THICKNESS * 0.65 : GALACTIC_THICKNESS);
+      const bandProfile = Math.exp(-fromPlane * fromPlane);
+      const cluster = fbm3(direction, 4.2);
+
+      // Dark dust lane slicing close to the galactic equator near the inner core.
+      const centerProx = Math.max(0, direction.dot(center));
+      const riftBand = Math.exp(-(latDot * latDot) / 0.0045);
+      const dustRift = fbm3(direction, 7.5);
+      const extinction = riftBand * Math.max(0, (dustRift - 0.36) * 2.2) * (0.45 + 0.55 * centerProx);
+
+      const density = isGalacticDust
+        ? bandProfile * (0.3 + 0.7 * cluster) * (0.55 + 0.45 * centerProx) * Math.max(0.08, 1 - extinction)
+        : (0.14 + 0.86 * bandProfile * (0.35 + 0.65 * cluster)) * Math.max(0.22, 1 - extinction * 0.85);
+
       if (rand(i, salt + 3) < density) break;
     }
 
@@ -129,24 +183,44 @@ function createStars(): StarBuffers {
     buffers.positions[i * 3 + 1] = direction.y * STAR_RADIUS;
     buffers.positions[i * 3 + 2] = direction.z * STAR_RADIUS;
 
-    color.set(STAR_COLORS[Math.floor(rand(i, 33) * STAR_COLORS.length)]);
-    // A steep brightness curve: a handful of bright stars, a great many faint.
-    const brightness = 0.35 + Math.pow(rand(i, 34), 3) * 0.65;
-    buffers.colors[i * 3] = color.r * brightness;
-    buffers.colors[i * 3 + 1] = color.g * brightness;
-    buffers.colors[i * 3 + 2] = color.b * brightness;
+    // Slight warm tint bias near the older galactic bulge; bluer in spiral arms.
+    const centerBias = Math.max(0, direction.dot(center));
+    const colorRoll = rand(i, 33);
+    const colorIndex = Math.min(
+      STAR_COLORS.length - 1,
+      Math.floor((colorRoll * 0.82 + centerBias * 0.18) * STAR_COLORS.length)
+    );
+    color.set(STAR_COLORS[colorIndex]);
 
-    buffers.scales[i] = 0.55 + brightness * 0.9;
-    buffers.phases[i] = rand(i, 35);
-    // Most of the field is steady; a scattered few pulse hard enough to notice,
-    // which is what the eye picks up as a living sky rather than a still.
-    buffers.twinkles[i] = rand(i, 36) > 0.82 ? 0.35 + rand(i, 37) * 0.45 : rand(i, 38) * 0.1;
+    if (isGalacticDust) {
+      const mag = Math.pow(rand(i, 34), 2.8);
+      const lum = 0.14 + mag * 0.42;
+      buffers.colors[i * 3] = color.r * lum;
+      buffers.colors[i * 3 + 1] = color.g * lum;
+      buffers.colors[i * 3 + 2] = color.b * lum;
+      buffers.sizes[i] = 1.05 + mag * 1.1;
+      buffers.phases[i] = rand(i, 35);
+      buffers.twinkles[i] = 0.03 + rand(i, 38) * 0.06;
+      buffers.spikes[i] = 0;
+    } else {
+      // Steep Pogson-like brightness curve: vast majority faint pinpoints, rare bright stars.
+      const rarity = Math.pow(rand(i, 34), 4.2);
+      const lum = 0.2 + rarity * 1.15;
+      buffers.colors[i * 3] = color.r * lum;
+      buffers.colors[i * 3 + 1] = color.g * lum;
+      buffers.colors[i * 3 + 2] = color.b * lum;
+
+      buffers.sizes[i] = rarity > 0.72 ? 3.2 + rarity * 3.0 : 1.15 + Math.sqrt(rarity) * 2.1;
+      buffers.phases[i] = rand(i, 35);
+      buffers.twinkles[i] = rand(i, 36) > 0.78 ? 0.16 + rand(i, 37) * 0.24 : 0.04 + rand(i, 38) * 0.08;
+      buffers.spikes[i] = rarity > 0.86 ? (rarity - 0.86) * 4.5 : 0;
+    }
   }
 
   return buffers;
 }
 
-/** The named stars, at their catalogue positions, sized by their real brightness. */
+/** Named catalogue stars at J2000 coordinates, scaled logarithmically by visual magnitude. */
 function createBrightStars(): StarBuffers {
   const buffers = allocate(BRIGHT_STARS.length);
   const color = new THREE.Color();
@@ -158,17 +232,20 @@ function createBrightStars(): StarBuffers {
     buffers.positions[i * 3 + 1] = direction.y;
     buffers.positions[i * 3 + 2] = direction.z;
 
+    // Slight HDR lift on Sirius, Canopus, Arcturus, Vega so Bloom catches their hot cores cleanly.
+    const flux = Math.pow(2.512, 1.5 - star.magnitude);
+    const hdrGain = THREE.MathUtils.clamp(0.85 + Math.log1p(flux) * 0.24, 0.8, 1.55);
     color.set(star.color);
-    buffers.colors[i * 3] = color.r;
-    buffers.colors[i * 3 + 1] = color.g;
-    buffers.colors[i * 3 + 2] = color.b;
+    buffers.colors[i * 3] = color.r * hdrGain;
+    buffers.colors[i * 3 + 1] = color.g * hdrGain;
+    buffers.colors[i * 3 + 2] = color.b * hdrGain;
 
-    // Magnitude is a logarithmic scale running backwards, so the brightest star
-    // in the sky carries the largest disc and a third-magnitude one barely more
-    // than the unresolved field behind it.
-    buffers.scales[i] = 1.1 + (3.4 - star.magnitude) * 0.42;
+    // Crisp telescope/naked-eye pinpoint scaling (~5 px faint stars to ~14 px Sirius).
+    const magNorm = THREE.MathUtils.clamp((3.4 - star.magnitude) / 4.86, 0, 1);
+    buffers.sizes[i] = 4.6 + Math.pow(magNorm, 1.35) * 9.2;
     buffers.phases[i] = rand(i, 51);
-    buffers.twinkles[i] = 0.12 + rand(i, 52) * 0.18;
+    buffers.twinkles[i] = 0.08 + rand(i, 52) * 0.14;
+    buffers.spikes[i] = star.magnitude < 1.35 ? THREE.MathUtils.clamp((1.35 - star.magnitude) / 2.6, 0.18, 1) : 0;
   });
 
   return buffers;
@@ -188,8 +265,6 @@ function createFigures(): Float32Array {
     ] as const) {
       const star = byId.get(id);
       if (!star) throw new Error(`Constellation figure references unknown star: ${id}`);
-      // Just inside the stars themselves, so a figure never draws over the point
-      // it is joining.
       equatorialDirection(star.ra, star.dec, direction).multiplyScalar(STAR_RADIUS * 0.998);
       positions[i * 6 + offset] = direction.x;
       positions[i * 6 + offset + 1] = direction.y;
@@ -200,80 +275,211 @@ function createFigures(): Float32Array {
   return positions;
 }
 
-const TWINKLE_VERTEX_DECLARATIONS = /* glsl */ `
-  attribute float aScale;
-  attribute float aPhase;
-  attribute float aTwinkle;
-  uniform float uTime;
-  varying float vTwinkle;
+/**
+ * Sky dome shader: renders the galactic band aligned to J2000 coordinates, lifts
+ * crushed shadows from the photographic plate into a subtle high-dynamic-range
+ * Milky Way ribbon with warm core, cool outer arms, and dark interstellar dust lanes.
+ */
+const SKY_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vLocalDir;
+
+  void main() {
+    vUv = uv;
+    vLocalDir = normalize(position);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const SKY_FRAGMENT = /* glsl */ `
+  uniform sampler2D uMap;
+  varying vec2 vUv;
+  varying vec3 vLocalDir;
+
+  float hash13(vec3 p) {
+    p = fract(p * 0.1031);
+    p += dot(p, p.zyx + 31.32);
+    return fract((p.x + p.y) * p.z);
+  }
+
+  float vnoise(vec3 p) {
+    vec3 i = floor(p);
+    vec3 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(
+        mix(hash13(i), hash13(i + vec3(1.0, 0.0, 0.0)), f.x),
+        mix(hash13(i + vec3(0.0, 1.0, 0.0)), hash13(i + vec3(1.0, 1.0, 0.0)), f.x),
+        f.y
+      ),
+      mix(
+        mix(hash13(i + vec3(0.0, 0.0, 1.0)), hash13(i + vec3(1.0, 0.0, 1.0)), f.x),
+        mix(hash13(i + vec3(0.0, 1.0, 1.0)), hash13(i + vec3(1.0, 1.0, 1.0)), f.x),
+        f.y
+      ),
+      f.z
+    );
+  }
+
+  float fbm(vec3 p) {
+    float s = 0.0;
+    float a = 0.5;
+    for (int i = 0; i < 4; i++) {
+      s += a * vnoise(p);
+      p = p * 2.07 + vec3(13.1, 7.7, 5.3);
+      a *= 0.5;
+    }
+    return s;
+  }
+
+  void main() {
+    vec3 dir = normalize(vLocalDir);
+    vec3 plate = texture2D(uMap, vUv).rgb;
+    float texLum = dot(plate, vec3(0.2126, 0.7152, 0.0722));
+
+    // Lift subtle photographic structure while keeping empty sky deep velvet black.
+    float boosted = pow(max(texLum, 0.0), 0.72) * 1.45;
+
+    // Galactic coordinates on the oriented dome: y = latitude, +x = galactic core.
+    float lat = dir.y;
+    float coreWeight = smoothstep(-0.25, 0.95, dir.x);
+    float bandMask = exp(-(lat * lat) / 0.055);
+    float thinBand = exp(-(lat * lat) / 0.012);
+
+    float cloud = fbm(dir * 5.5 + vec3(2.4, -1.1, 0.8));
+    float detail = fbm(dir * 13.0 + cloud * 1.4);
+    float rift = smoothstep(0.43, 0.74, detail) * thinBand * (0.45 + 0.55 * coreWeight);
+
+    // Subtle deep-space backdrop gradient + astronomical Milky Way hues.
+    vec3 deepVoid = vec3(0.004, 0.006, 0.014);
+    vec3 outerArmHue = vec3(0.095, 0.135, 0.245);
+    vec3 coreBulgeHue = vec3(0.32, 0.23, 0.16);
+    vec3 nebulaGlow = vec3(0.11, 0.075, 0.145);
+
+    vec3 bandHue = mix(outerArmHue, coreBulgeHue, coreWeight * 0.78);
+    float wispy = bandMask * smoothstep(0.28, 0.82, cloud);
+    vec3 sky = deepVoid;
+    sky += plate * 0.72;
+    sky += bandHue * (boosted * 0.36 + wispy * (0.11 + 0.16 * coreWeight));
+    sky += nebulaGlow * bandMask * smoothstep(0.54, 0.86, detail) * 0.08;
+
+    // Dark interstellar dust lanes absorb background starlight along the midplane.
+    sky *= 1.0 - rift * 0.68;
+
+    gl_FragColor = vec4(max(sky, deepVoid * 0.5), 1.0);
+  }
 `;
 
 /**
- * Scintillation is an atmospheric effect and strictly there is none in vacuum,
- * so this is the one deliberate untruth in the sky: without it a field of
- * fixed points reads as a printed backdrop rather than as stars. Each star
- * carries its own rate and phase, so the field shimmers unevenly the way a real
- * one does instead of pulsing as a single mass.
+ * Optical star shader: renders screen-calibrated pinpoint cores with subtle Airy
+ * haloes and razor-thin 4-axis diffraction spikes for first-magnitude stars.
  */
-const TWINKLE_SIZE = /* glsl */ `
-  float orbitimPulse = sin( uTime * ( 0.7 + aPhase * 2.6 ) + aPhase * 6.2831853 );
-  vTwinkle = 1.0 + aTwinkle * orbitimPulse;
-  gl_PointSize = size * aScale * mix( 1.0, vTwinkle, 0.45 );
+const STAR_VERTEX = /* glsl */ `
+  attribute vec3 color;
+  attribute float aSize;
+  attribute float aPhase;
+  attribute float aTwinkle;
+  attribute float aSpike;
+
+  uniform float uTime;
+  uniform float uPixelRatio;
+
+  varying vec3 vColor;
+  varying float vTwinkle;
+  varying float vSpike;
+
+  void main() {
+    float p1 = sin(uTime * (0.85 + aPhase * 2.4) + aPhase * 6.2831853);
+    float p2 = sin(uTime * (1.7 + aPhase * 3.9) + aPhase * 19.7);
+    float wave = 0.65 * p1 + 0.35 * p2;
+    vTwinkle = 1.0 + aTwinkle * wave;
+    vColor = color;
+    vSpike = aSpike;
+
+    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+    gl_Position = projectionMatrix * mvPosition;
+
+    // Constant screen-space angular spot size normalized by DPR so 4K/8K captures stay crisp.
+    float pointPx = aSize * mix(1.0, vTwinkle, 0.22) * uPixelRatio;
+    gl_PointSize = clamp(pointPx, 1.0, 48.0);
+  }
 `;
 
-const TWINKLE_COLOR = /* glsl */ `
-  #include <color_fragment>
-  diffuseColor.rgb *= clamp( vTwinkle, 0.0, 2.0 );
-`;
+const STAR_FRAGMENT = /* glsl */ `
+  uniform float uOpacity;
 
-/** Point material patch driving the per-star size and brightness pulse. */
-function twinklePatch(uniforms: { uTime: { value: number } }): MaterialPatch {
-  return {
-    onBeforeCompile: (shader) => {
-      Object.assign(shader.uniforms, uniforms);
-      shader.vertexShader = shader.vertexShader
-        .replace('void main() {', `${TWINKLE_VERTEX_DECLARATIONS}\nvoid main() {`)
-        .replace('gl_PointSize = size;', TWINKLE_SIZE);
-      shader.fragmentShader = shader.fragmentShader
-        .replace('void main() {', 'varying float vTwinkle;\nvoid main() {')
-        .replace('#include <color_fragment>', TWINKLE_COLOR);
-    },
-    customProgramCacheKey: () => 'orbitim-twinkle'
-  };
-}
+  varying vec3 vColor;
+  varying float vTwinkle;
+  varying float vSpike;
+
+  void main() {
+    vec2 uv = gl_PointCoord - 0.5;
+    float d2 = dot(uv, uv);
+    if (d2 > 0.25) discard;
+
+    float r = sqrt(d2);
+
+    // Razor-sharp Gaussian core + soft optical scatter halo.
+    float core = exp(-d2 * 64.0);
+    float halo = exp(-d2 * 14.0) * 0.26;
+    float outer = exp(-r * 9.0) * 0.08;
+
+    // Faint 4-ray diffraction cross reserved for bright stars.
+    float spikeH = exp(-abs(uv.y) * 52.0) * exp(-abs(uv.x) * 6.5);
+    float spikeV = exp(-abs(uv.x) * 52.0) * exp(-abs(uv.y) * 6.5);
+    float spikes = (spikeH + spikeV) * vSpike * 0.42;
+
+    float alpha = (core + halo + outer + spikes) * clamp(vTwinkle, 0.25, 1.45) * uOpacity;
+    if (alpha < 0.003) discard;
+
+    // Hot white-core desaturation reproduces real sensor/eye dynamic response.
+    vec3 rgb = mix(vColor, vec3(1.0), clamp(core * 0.55, 0.0, 0.72));
+    gl_FragColor = vec4(rgb * alpha, alpha);
+  }
+`;
 
 interface StarLayerProps {
   buffers: StarBuffers;
-  sprite: THREE.Texture;
-  patch: MaterialPatch;
-  /** Base point size the per-star scale multiplies. */
-  size: number;
   opacity: number;
+  pixelRatioRef: { value: number };
+  timeRef: { value: number };
 }
 
-function StarLayer({ buffers, sprite, patch, size, opacity }: StarLayerProps) {
+function StarLayer({ buffers, opacity, pixelRatioRef, timeRef }: StarLayerProps) {
+  const material = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: STAR_VERTEX,
+        fragmentShader: STAR_FRAGMENT,
+        uniforms: {
+          uTime: timeRef,
+          uPixelRatio: pixelRatioRef,
+          uOpacity: { value: opacity }
+        },
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false
+      }),
+    [opacity, pixelRatioRef, timeRef]
+  );
+
+  useEffect(() => {
+    material.uniforms.uOpacity.value = opacity;
+  }, [material, opacity]);
+
+  useEffect(() => () => material.dispose(), [material]);
+
   return (
-    <points>
+    <points frustumCulled={false} material={material}>
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[buffers.positions, 3]} />
         <bufferAttribute attach="attributes-color" args={[buffers.colors, 3]} />
-        <bufferAttribute attach="attributes-aScale" args={[buffers.scales, 1]} />
+        <bufferAttribute attach="attributes-aSize" args={[buffers.sizes, 1]} />
         <bufferAttribute attach="attributes-aPhase" args={[buffers.phases, 1]} />
         <bufferAttribute attach="attributes-aTwinkle" args={[buffers.twinkles, 1]} />
+        <bufferAttribute attach="attributes-aSpike" args={[buffers.spikes, 1]} />
       </bufferGeometry>
-      <pointsMaterial
-        map={sprite}
-        alphaMap={sprite}
-        vertexColors
-        size={size}
-        sizeAttenuation
-        transparent
-        opacity={opacity}
-        depthWrite={false}
-        toneMapped={false}
-        onBeforeCompile={patch.onBeforeCompile}
-        customProgramCacheKey={patch.customProgramCacheKey}
-      />
     </points>
   );
 }
@@ -281,50 +487,68 @@ function StarLayer({ buffers, sprite, patch, size, opacity }: StarLayerProps) {
 /**
  * Deep sky.
  *
- * Four layers, in front of one another: a Milky Way plate carrying the galactic
- * band and its dust lanes; the unresolved star field, seeded thickly along that
- * band; the named stars at their real catalogue positions and relative
- * brightnesses; and the classical constellation figures joining them, faint
- * enough to be found rather than read.
- *
- * All of it hangs in one group rotated by the obliquity of the ecliptic, so the
- * sky sits at the correct angle to the plane the planets orbit in: the Milky Way
- * crosses it steeply, as it does overhead.
+ * Layered in J2000 equatorial coordinates:
+ * 1) Galactic-aligned Milky Way dome with lifted dust lanes & warm core bulge,
+ * 2) Clustered background pinpoint stars + dense galactic cloud micro-dust,
+ * 3) Catalogue first-to-third magnitude stars with subtle diffraction spikes,
+ * 4) Faint constellation guide asterisms when enabled.
  */
 export function Starfield() {
   const [texture, setTexture] = useState<THREE.Texture | null>(null);
   const stars = useMemo(createStars, []);
   const brightStars = useMemo(createBrightStars, []);
   const figures = useMemo(createFigures, []);
-  const sprite = useMemo(createStarSprite, []);
-  const uniforms = useMemo(() => ({ uTime: { value: 0 } }), []);
-  const patch = useMemo(() => twinklePatch(uniforms), [uniforms]);
+  const skyQuaternion = useMemo(createGalacticSkyQuaternion, []);
+  const timeUniform = useMemo(() => ({ value: 0 }), []);
+  const pixelRatioUniform = useMemo(() => ({ value: 1 }), []);
   const figuresVisible = useViewSettings((s) => s.figuresVisible);
+  const renderQuality = useViewSettings((s) => s.renderQuality);
+  const skyTextureUrl = getStarfieldTexture(renderQuality);
+
+  const skyMaterial = useMemo(() => {
+    if (!texture) return null;
+    return new THREE.ShaderMaterial({
+      vertexShader: SKY_VERTEX,
+      fragmentShader: SKY_FRAGMENT,
+      uniforms: {
+        uMap: { value: texture }
+      },
+      side: THREE.BackSide,
+      depthWrite: false,
+      toneMapped: false
+    });
+  }, [texture]);
+
+  useEffect(() => () => skyMaterial?.dispose(), [skyMaterial]);
 
   useEffect(() => {
     let cancelled = false;
-    new THREE.TextureLoader().load(STARFIELD_TEXTURE, (loaded) => {
-      if (cancelled) return;
+    new THREE.TextureLoader().load(skyTextureUrl, (loaded) => {
+      if (cancelled) {
+        loaded.dispose();
+        return;
+      }
       loaded.colorSpace = THREE.SRGBColorSpace;
-      setTexture(loaded);
+      setTexture((prev) => {
+        if (prev && prev !== loaded) prev.dispose();
+        return loaded;
+      });
     });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [skyTextureUrl]);
 
   useFrame((state) => {
-    uniforms.uTime.value = state.clock.elapsedTime;
+    timeUniform.value = state.clock.elapsedTime;
+    pixelRatioUniform.value = state.gl.getPixelRatio();
   });
 
   return (
-    <group rotation={[-OBLIQUITY, 0, 0]}>
-      {texture && (
-        <mesh>
+    <group>
+      {skyMaterial && (
+        <mesh quaternion={skyQuaternion} material={skyMaterial}>
           <sphereGeometry args={[SKY_RADIUS, 64, 32]} />
-          {/* Tinted well below white: the plate is context, the point stars and
-              the planets are the subject. */}
-          <meshBasicMaterial map={texture} color="#414d75" side={THREE.BackSide} toneMapped={false} depthWrite={false} />
         </mesh>
       )}
 
@@ -333,14 +557,12 @@ export function Starfield() {
           <bufferGeometry>
             <bufferAttribute attach="attributes-position" args={[figures, 3]} />
           </bufferGeometry>
-          {/* Barely there. A figure that competes with its own stars stops being a
-              constellation and becomes a diagram. */}
-          <lineBasicMaterial color="#8fb4ff" transparent opacity={0.11} depthWrite={false} toneMapped={false} />
+          <lineBasicMaterial color="#8fb4ff" transparent opacity={0.15} depthWrite={false} toneMapped={false} />
         </lineSegments>
       )}
 
-      <StarLayer buffers={stars} sprite={sprite} patch={patch} size={220} opacity={0.9} />
-      <StarLayer buffers={brightStars} sprite={sprite} patch={patch} size={340} opacity={1} />
+      <StarLayer buffers={stars} opacity={0.92} pixelRatioRef={pixelRatioUniform} timeRef={timeUniform} />
+      <StarLayer buffers={brightStars} opacity={1} pixelRatioRef={pixelRatioUniform} timeRef={timeUniform} />
     </group>
   );
 }

@@ -1,6 +1,7 @@
 import { useGLTF } from '@react-three/drei';
 import { useMemo } from 'react';
 import * as THREE from 'three';
+import { assetUrl } from '../lib/assets';
 
 interface DeepSpaceCraftModelProps {
   id: string;
@@ -144,18 +145,18 @@ function JamesWebbModel({ displayRadius }: { displayRadius: number }) {
 /** The source-backed Parker asset and Webb's documented deployed structure. */
 export function DeepSpaceCraftModel({ id, displayRadius }: DeepSpaceCraftModelProps) {
   if (id === 'parker') {
-    return <NasaSpacecraftModel url="/models/parker-solar-probe.glb" displayRadius={displayRadius} rotation={[0.18, -0.42, 0.08]} />;
+    return <NasaSpacecraftModel url={assetUrl('/models/parker-solar-probe.glb')} displayRadius={displayRadius} rotation={[0.18, -0.42, 0.08]} />;
   }
   if (id === 'voyager1' || id === 'voyager2') {
-    return <NasaSpacecraftModel url="/models/voyager.glb" displayRadius={displayRadius} rotation={[0.2, -0.58, 0.06]} />;
+    return <NasaSpacecraftModel url={assetUrl('/models/voyager.glb')} displayRadius={displayRadius} rotation={[0.2, -0.58, 0.06]} />;
   }
   if (id === 'newhorizons') {
-    return <NasaSpacecraftModel url="/models/new-horizons.glb" displayRadius={displayRadius} rotation={[0.12, -0.48, -0.08]} />;
+    return <NasaSpacecraftModel url={assetUrl('/models/new-horizons.glb')} displayRadius={displayRadius} rotation={[0.12, -0.48, -0.08]} />;
   }
   if (id === 'jwst') return <JamesWebbModel displayRadius={displayRadius} />;
   return null;
 }
 
-useGLTF.preload('/models/parker-solar-probe.glb');
-useGLTF.preload('/models/voyager.glb');
-useGLTF.preload('/models/new-horizons.glb');
+useGLTF.preload(assetUrl('/models/parker-solar-probe.glb'));
+useGLTF.preload(assetUrl('/models/voyager.glb'));
+useGLTF.preload(assetUrl('/models/new-horizons.glb'));

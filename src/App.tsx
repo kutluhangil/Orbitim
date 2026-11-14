@@ -112,11 +112,6 @@ function App() {
         if (wasFollowing) useFlight.getState().refocus();
         return;
       }
-      if (useSpacecraftSelection.getState().selectedId) {
-        useSpacecraftSelection.getState().clear();
-        returnToOverview();
-        return;
-      }
       returnToOverview();
     };
     window.addEventListener('keydown', onKey);
@@ -155,7 +150,7 @@ function App() {
 
   const closeSpacecraft = () => {
     useSpacecraftSelection.getState().clear();
-    returnToOverview();
+    if (!useFlight.getState().target) returnToOverview();
   };
 
   return (

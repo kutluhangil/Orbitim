@@ -8,6 +8,7 @@ import { useSimTime } from '../scene/useSimTime';
 import { useIsCompact } from './useMediaQuery';
 import { Row } from './Row';
 import { useTranslation } from './i18n';
+import { assetUrl } from '../lib/assets';
 
 /** Julian date of the Unix epoch, for reading an element set's own timestamp. */
 const JD_UNIX_EPOCH = 2440587.5;
@@ -102,7 +103,7 @@ export function SatelliteInfo() {
   };
 
   return (
-    <aside className="pointer-events-auto fixed inset-x-0 bottom-[var(--system-dock)] z-20 rounded-t-2xl border-t border-white/10 bg-black/75 backdrop-blur-xl md:inset-x-auto md:bottom-auto md:right-6 md:top-1/2 md:max-h-[80vh] md:w-[22rem] md:-translate-y-1/2 md:overflow-y-auto md:rounded-2xl md:border">
+    <aside className="apple-glass apple-scroll pointer-events-auto fixed inset-x-0 bottom-[var(--system-dock)] z-20 rounded-t-[26px] border-t md:inset-x-auto md:bottom-auto md:right-5 md:top-[5rem] md:max-h-[calc(100dvh-7.5rem)] md:w-[21.5rem] md:translate-y-0 md:overflow-y-auto md:rounded-[26px] md:border">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
@@ -127,7 +128,7 @@ export function SatelliteInfo() {
         <figure className="mb-5">
           <div className="flex items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] p-3">
             <img
-              src={`/craft/${group.craft}.webp`}
+              src={assetUrl(`/craft/${group.craft}.webp`)}
               alt={t('spacecraftIllustration', { group: group.name })}
               loading="lazy"
               className="max-h-40 w-auto object-contain"

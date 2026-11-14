@@ -1,6 +1,7 @@
 import { useGLTF } from '@react-three/drei';
 import { useMemo } from 'react';
 import * as THREE from 'three';
+import { assetUrl } from '../lib/assets';
 
 interface NasaMoonModelProps {
   url: string;
@@ -13,7 +14,7 @@ interface NasaMoonModelProps {
  * from its measured bounds rather than being assigned a hand-tuned scale.
  */
 export function NasaMoonModel({ url, radius }: NasaMoonModelProps) {
-  const { scene } = useGLTF(url);
+  const { scene } = useGLTF(assetUrl(url));
 
   const model = useMemo(() => {
     const clone = scene.clone(true);

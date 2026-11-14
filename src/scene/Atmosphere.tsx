@@ -1,38 +1,7 @@
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import type { BodyId } from '../lib/ephemeris/bodies';
-
-export interface AtmosphereProfile {
-  /** Scattering colour at the limb. */
-  color: string;
-  /**
-   * Height at which the air thins to 1/e of its density at the surface, as a
-   * fraction of the body radius. This is what sets how far the glow reaches and
-   * how gently it dies away — the one number that separates a soft envelope
-   * from a drawn-on ring.
-   */
-  scaleHeight: number;
-  /** Opacity where the shell meets the surface. */
-  strength: number;
-}
-
-/**
- * Atmospheres, or the lack of them, are a real property of each world: Venus
- * carries an opaque sulphuric haze, Mars a thin dusty one, the gas giants a
- * deep hydrogen envelope, and Mercury and the moons essentially nothing — so
- * they get no shell at all rather than a decorative one.
- */
-export const ATMOSPHERES: Partial<Record<BodyId, AtmosphereProfile>> = {
-  venus: { color: '#f6dfa6', scaleHeight: 0.018, strength: 0.7 },
-  earth: { color: '#5fa8ff', scaleHeight: 0.013, strength: 0.62 },
-  mars: { color: '#e2a273', scaleHeight: 0.011, strength: 0.26 },
-  jupiter: { color: '#ffcf9b', scaleHeight: 0.012, strength: 0.32 },
-  saturn: { color: '#f6e5b4', scaleHeight: 0.012, strength: 0.28 },
-  uranus: { color: '#9ff0f5', scaleHeight: 0.015, strength: 0.34 },
-  neptune: { color: '#7aa6ff', scaleHeight: 0.015, strength: 0.34 },
-  titan: { color: '#f0b45f', scaleHeight: 0.026, strength: 0.45 }
-};
+import type { AtmosphereProfile } from './atmospheres';
 
 /**
  * Shell extent in scale heights. Past this the density is below a hundredth of
@@ -67,6 +36,7 @@ const VERTEX = /* glsl */ `
  */
 const FRAGMENT = /* glsl */ `
   uniform vec3 uColor;
+  uniform vec3 uMieColor;
   uniform float uStrength;
   uniform float uPlanetRadius;
   uniform float uPolarRatio;
@@ -98,11 +68,15 @@ const FRAGMENT = /* glsl */ `
     // Lit at the altitude the sight line grazes, not at the shell's own surface:
     // the terminator then cuts the glow where it cuts the ground beneath it.
     vec3 limbNormal = normalize(closest - uCenterView);
-    float daylight = smoothstep(-0.32, 0.30, dot(limbNormal, uSunDirectionView));
+    float sunDot = dot(limbNormal, uSunDirectionView);
+    float daylight = smoothstep(-0.34, 0.32, sunDot);
+    // Forward Mie scattering concentrates sunlight around the limb when backlit.
+    float forwardScatter = pow(max(dot(ray, uSunDirectionView), 0.0), 6.0);
+    vec3 scatterColor = mix(uColor, uMieColor, forwardScatter * 0.55);
 
-    float alpha = density * uStrength * mix(0.04, 1.0, daylight);
+    float alpha = density * uStrength * (mix(0.04, 1.0, daylight) + forwardScatter * 0.48);
     if (alpha <= 0.002) discard;
-    gl_FragColor = vec4(uColor, alpha);
+    gl_FragColor = vec4(scatterColor, clamp(alpha, 0.0, 1.0));
   }
 `;
 
@@ -128,6 +102,7 @@ export function Atmosphere({ profile, radius, polarRatio = 1, worldPosition }: A
   const uniforms = useMemo(
     () => ({
       uColor: { value: new THREE.Color(profile.color) },
+      uMieColor: { value: new THREE.Color(profile.mieColor) },
       uStrength: { value: profile.strength },
       uPlanetRadius: { value: radius },
       uPolarRatio: { value: polarRatio },

@@ -1,4 +1,4 @@
-import { readApiJson } from './readApiJson';
+import { readJsonResponse } from './staticData';
 
 export interface EarthdataCollection {
   id: string;
@@ -24,71 +24,67 @@ export interface EarthdataCollectionPage {
   fetchedAt: Date;
 }
 
-interface CollectionPayload {
-  records?: unknown;
-  total?: unknown;
-  page?: unknown;
-  limit?: unknown;
-  source?: unknown;
-  sourceUrl?: unknown;
-  fetchedAt?: unknown;
-  error?: unknown;
-  detail?: unknown;
+const PAGE_SIZE = 12;
+
+interface CmrEntry {
+  id?: unknown;
+  title?: unknown;
+  short_name?: unknown;
+  version_id?: unknown;
+  archive_center?: unknown;
+  summary?: unknown;
+  time_start?: unknown;
+  time_end?: unknown;
+  browse_flag?: unknown;
+  online_access_flag?: unknown;
 }
 
-function nullableString(value: unknown): value is string | null {
-  return value === null || typeof value === 'string';
-}
-
-function parseUrl(value: unknown, field: string): string {
-  if (typeof value !== 'string' || value.length === 0) throw new Error(`NASA CMR response is missing ${field}.`);
-  try {
-    return new URL(value).toString();
-  } catch {
-    throw new Error(`NASA CMR response contains an invalid ${field}: ${value}`);
-  }
-}
-
-function parseDate(value: unknown, field: string): Date {
-  if (typeof value !== 'string') throw new Error(`NASA CMR response is missing ${field}.`);
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) throw new Error(`NASA CMR response contains an invalid ${field}: ${value}`);
-  return parsed;
-}
-
-function isCollection(value: unknown): value is EarthdataCollection {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-  const collection = value as Record<string, unknown>;
-  return typeof collection.id === 'string' && typeof collection.title === 'string'
-    && nullableString(collection.shortName) && nullableString(collection.versionId)
-    && nullableString(collection.archiveCenter) && nullableString(collection.summary)
-    && nullableString(collection.timeStart) && nullableString(collection.timeEnd)
-    && typeof collection.browseAvailable === 'boolean' && typeof collection.onlineAccess === 'boolean'
-    && typeof collection.metadataUrl === 'string';
-}
-
-/** Fetches a bounded CMR collection-metadata search; it never claims a keyword is a physical target resolver. */
+/** Queries NASA Earthdata CMR collections directly via its CORS-enabled JSON search endpoint. */
 export async function searchEarthdataCollections(
   { q, page = 1 }: { q: string; page?: number },
   signal?: AbortSignal
 ): Promise<EarthdataCollectionPage> {
-  const query = new URLSearchParams({ q, page: String(page) });
-  const response = await fetch(`/api/earthdata-collections?${query}`, { signal });
-  const payload = await readApiJson<CollectionPayload>(response, 'NASA Earthdata CMR endpoint');
-  if (!response.ok) throw new Error(`${String(payload.error ?? 'NASA CMR collection search failed.')}${payload.detail ? ` ${String(payload.detail)}` : ''}`);
-  if (!Array.isArray(payload.records) || !payload.records.every(isCollection) || typeof payload.total !== 'number' || !Number.isSafeInteger(payload.total)
-    || typeof payload.page !== 'number' || !Number.isSafeInteger(payload.page) || typeof payload.limit !== 'number' || !Number.isSafeInteger(payload.limit)
-    || payload.source !== 'NASA Earthdata CMR · collection metadata') {
-    throw new Error('NASA CMR response did not have the expected shape.');
+  const upstreamUrl = new URL('https://cmr.earthdata.nasa.gov/search/collections.json');
+  upstreamUrl.searchParams.set('keyword', q.trim());
+  upstreamUrl.searchParams.set('page_size', String(PAGE_SIZE));
+  upstreamUrl.searchParams.set('page_num', String(page));
+
+  const response = await fetch(upstreamUrl, { headers: { Accept: 'application/json' }, signal });
+  const hitsHeader = response.headers.get('CMR-Hits');
+  const payload = await readJsonResponse<{ feed?: { entry?: CmrEntry[] } }>(response, 'NASA Earthdata CMR');
+  const entries = payload.feed?.entry;
+  if (!Array.isArray(entries)) {
+    throw new Error('NASA CMR response is missing feed.entry.');
   }
 
+  const records: EarthdataCollection[] = entries
+    .filter((entry) => typeof entry.id === 'string' && entry.id.length > 0 && typeof entry.title === 'string' && entry.title.length > 0)
+    .map((entry) => {
+      const id = String(entry.id);
+      return {
+        id,
+        title: String(entry.title),
+        shortName: typeof entry.short_name === 'string' ? entry.short_name : null,
+        versionId: typeof entry.version_id === 'string' ? entry.version_id : null,
+        archiveCenter: typeof entry.archive_center === 'string' ? entry.archive_center : null,
+        summary: typeof entry.summary === 'string' ? entry.summary : null,
+        timeStart: typeof entry.time_start === 'string' ? entry.time_start : null,
+        timeEnd: typeof entry.time_end === 'string' ? entry.time_end : null,
+        browseAvailable: Boolean(entry.browse_flag),
+        onlineAccess: Boolean(entry.online_access_flag),
+        metadataUrl: `https://cmr.earthdata.nasa.gov/search/concepts/${encodeURIComponent(id)}.umm_json`
+      };
+    });
+
+  const total = hitsHeader && /^\d+$/.test(hitsHeader) ? Number(hitsHeader) : records.length;
+
   return {
-    records: payload.records.map((record) => ({ ...record, metadataUrl: parseUrl(record.metadataUrl, `${record.id} metadataUrl`) })),
-    total: payload.total,
-    page: payload.page,
-    limit: payload.limit,
-    source: payload.source,
-    sourceUrl: parseUrl(payload.sourceUrl, 'sourceUrl'),
-    fetchedAt: parseDate(payload.fetchedAt, 'fetchedAt')
+    records,
+    total,
+    page,
+    limit: PAGE_SIZE,
+    source: 'NASA Earthdata CMR · collection metadata',
+    sourceUrl: 'https://cmr.earthdata.nasa.gov/search/site/docs/search/api.html',
+    fetchedAt: new Date()
   };
 }

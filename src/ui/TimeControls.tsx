@@ -47,7 +47,7 @@ export function TimeControls() {
 
   return (
     <div
-      className="pointer-events-auto fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-black/70 px-3 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] pt-2 backdrop-blur-xl md:inset-x-auto md:bottom-6 md:left-1/2 md:w-auto md:max-w-[calc(100vw-3rem)] md:-translate-x-1/2 md:rounded-full md:border md:px-5 md:py-2.5"
+      className="apple-glass-pill pointer-events-auto fixed inset-x-0 bottom-0 z-30 border-t px-3 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] pt-2 md:inset-x-auto md:bottom-4 md:left-1/2 md:w-auto md:max-w-[calc(100vw-3rem)] md:-translate-x-1/2 md:rounded-full md:border md:px-5 md:py-2"
     >
       <div className="flex items-center justify-between gap-3 md:justify-start md:gap-4">
         <button
@@ -57,12 +57,12 @@ export function TimeControls() {
             if (mode === 'now') setMode('scientific');
           }}
           aria-label={playing ? t('pauseTime') : t('resumeTime')}
-          className="-ml-1 flex h-11 min-w-11 items-center justify-center rounded-full px-3 text-[11px] uppercase tracking-[0.2em] text-white/70 transition-colors hover:text-sky-200 md:ml-0 md:h-auto md:min-w-0 md:px-0 md:text-white/60"
+          className="-ml-1 flex h-11 min-w-11 items-center justify-center rounded-full px-3 text-[11px] font-medium uppercase tracking-[0.16em] text-white/80 transition-colors hover:text-white md:ml-0 md:h-auto md:min-w-0 md:px-0 md:text-white/75"
         >
           {playing ? t('pause') : t('play')}
         </button>
 
-        <span className="flex-1 truncate text-center font-mono text-[12px] tabular-nums tracking-wide text-white/80 md:flex-none md:text-left">
+        <span className="flex-1 truncate text-center font-mono text-[12px] tabular-nums tracking-wide text-white/85 md:flex-none md:text-left">
           {stamp} UTC
         </span>
 
@@ -80,7 +80,7 @@ export function TimeControls() {
             resetToNow();
             setMode('now');
           }}
-          className="flex h-11 items-center rounded-full px-3 text-[10px] uppercase tracking-[0.16em] text-white/50 transition-colors hover:text-sky-200 md:h-auto md:px-0 md:text-white/40"
+          className="flex h-11 items-center rounded-full px-3 text-[10px] font-medium uppercase tracking-[0.16em] text-white/60 transition-colors hover:text-white md:h-auto md:px-0 md:text-white/55"
         >
           {t('now')}
         </button>
@@ -112,8 +112,10 @@ function Speeds({ multiplier, setMultiplier, onChangeMode, realLabel }: SpeedsPr
             if (speed.value !== 1) onChangeMode();
           }}
           aria-pressed={multiplier === speed.value}
-          className={`shrink-0 rounded-full px-3 py-2 text-[10px] uppercase tracking-[0.16em] transition-colors md:px-2 md:py-1 ${
-            multiplier === speed.value ? 'bg-sky-300/15 text-sky-200' : 'text-white/45 hover:text-white/80'
+          className={`shrink-0 rounded-full px-3 py-2 text-[10px] font-medium uppercase tracking-[0.14em] transition-all md:px-2.5 md:py-1 ${
+            multiplier === speed.value
+              ? 'bg-white/[0.18] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]'
+              : 'text-white/50 hover:text-white/90'
           }`}
         >
           {speed.label === 'real' ? realLabel : speed.label}

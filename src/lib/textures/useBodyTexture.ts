@@ -4,6 +4,7 @@ import { getTextureSet } from './registry';
 import { graphicsTier } from '../device';
 import type { BodyId } from '../ephemeris/bodies';
 import type { BodyTextureSet, Lod } from './registry';
+import { useViewSettings } from '../../scene/viewSettings';
 
 const loader = new THREE.TextureLoader();
 const cache = new Map<string, THREE.Texture>();
@@ -85,9 +86,12 @@ const EMPTY: BodyTextures = {
  */
 export function useBodyTexture(id: BodyId, requestedLod: Lod): BodyTextures {
   const [textures, setTextures] = useState<BodyTextures>(EMPTY);
-  // A phone cannot hold the 8K set, and the night-lights and cloud shells are
-  // 8K-only. On the low tier the far maps are the whole story.
-  const lod: Lod = graphicsTier === 'low' ? 'far' : requestedLod;
+  const renderQuality = useViewSettings((s) => s.renderQuality);
+  const venusRadar = useViewSettings((s) => s.venusRadar);
+  const highQuality = graphicsTier === 'high' || renderQuality !== 'auto';
+  // A phone cannot hold the 8K set automatically, and night-lights/cloud shells
+  // stay on 8K; explicit 4K/8K user selection unlocks full near-resolution maps.
+  const lod: Lod = highQuality ? requestedLod : 'far';
 
   useEffect(() => {
     const set = getTextureSet(id);
@@ -96,11 +100,13 @@ export function useBodyTexture(id: BodyId, requestedLod: Lod): BodyTextures {
       return;
     }
     let cancelled = false;
+    const useRadarSurface = id === 'venus' && venusRadar && !!set.surfaceMap;
 
-    const apply = (level: Lod) =>
-      Promise.all([
-        load(set.map[level], THREE.SRGBColorSpace),
-        set.emissiveMap && graphicsTier === 'high'
+    const apply = (level: Lod) => {
+      const albedoUrl = useRadarSurface ? set.surfaceMap! : set.map[level];
+      return Promise.all([
+        load(albedoUrl, THREE.SRGBColorSpace),
+        set.emissiveMap && highQuality
           ? load(set.emissiveMap[level], THREE.SRGBColorSpace)
           : Promise.resolve(null),
         // The cloud plate is a density field used by alpha, displacement and
@@ -123,7 +129,7 @@ export function useBodyTexture(id: BodyId, requestedLod: Lod): BodyTextures {
           // A local cache or a fast connection can resolve the 8K request
           // before the 2K preview. Never let the late preview downgrade a body
           // that has already reached its near level.
-          if (level === 'far' && prev.resolvedLod === 'near') return prev;
+          if (level === 'far' && prev.resolvedLod === 'near' && !useRadarSurface) return prev;
           return {
             map,
             emissiveMap,
@@ -135,6 +141,7 @@ export function useBodyTexture(id: BodyId, requestedLod: Lod): BodyTextures {
           };
         });
       });
+    };
 
     const report = (error: unknown) => {
       if (!cancelled) console.error(error);
@@ -152,8 +159,9 @@ export function useBodyTexture(id: BodyId, requestedLod: Lod): BodyTextures {
       // this every visited body keeps its 8K set resident and the driver
       // eventually refuses to bind new textures, leaving bodies untextured.
       if (lod === 'near') releaseNearTextures(set);
+      if (useRadarSurface && set.surfaceMap) release(set.surfaceMap);
     };
-  }, [id, lod]);
+  }, [highQuality, id, lod, venusRadar]);
 
   return textures;
 }

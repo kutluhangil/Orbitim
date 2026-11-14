@@ -8,6 +8,7 @@ import { create } from 'zustand';
  */
 export type Theme = 'dark' | 'light';
 export type ExperienceMode = 'explore' | 'scientific' | 'now';
+export type RenderQuality = 'auto' | '4k' | '8k';
 
 interface ViewSettingsState {
   /** Whether the planet, comet and minor-body orbit traces are drawn. */
@@ -17,10 +18,16 @@ interface ViewSettingsState {
   theme: Theme;
   /** Changes evidence density rather than the astronomical state itself. */
   mode: ExperienceMode;
+  /** Viewport DPR / tessellation / texture-resolution tier. */
+  renderQuality: RenderQuality;
+  /** Switches Venus between optical cloud tops and Magellan 8K SAR surface. */
+  venusRadar: boolean;
   toggleOrbits: () => void;
   toggleFigures: () => void;
   toggleTheme: () => void;
   setMode: (mode: ExperienceMode) => void;
+  setRenderQuality: (quality: RenderQuality) => void;
+  toggleVenusRadar: () => void;
 }
 
 export const useViewSettings = create<ViewSettingsState>((set) => ({
@@ -28,8 +35,12 @@ export const useViewSettings = create<ViewSettingsState>((set) => ({
   figuresVisible: true,
   theme: 'dark',
   mode: 'explore',
+  renderQuality: 'auto',
+  venusRadar: false,
   toggleOrbits: () => set((s) => ({ orbitsVisible: !s.orbitsVisible })),
   toggleFigures: () => set((s) => ({ figuresVisible: !s.figuresVisible })),
   toggleTheme: () => set((s) => ({ theme: s.theme === 'dark' ? 'light' : 'dark' })),
-  setMode: (mode) => set({ mode })
+  setMode: (mode) => set({ mode }),
+  setRenderQuality: (renderQuality) => set({ renderQuality }),
+  toggleVenusRadar: () => set((s) => ({ venusRadar: !s.venusRadar }))
 }));

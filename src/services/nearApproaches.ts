@@ -1,4 +1,4 @@
-import { readApiJson } from './readApiJson';
+import { fetchStaticSnapshot } from './staticData';
 
 export interface NearApproach {
   at: string;
@@ -12,8 +12,6 @@ interface NearApproachesPayload {
   approaches?: unknown;
   source?: unknown;
   version?: unknown;
-  error?: unknown;
-  detail?: unknown;
 }
 
 function isNearApproach(value: unknown): value is NearApproach {
@@ -25,11 +23,9 @@ function isNearApproach(value: unknown): value is NearApproach {
 }
 
 export async function fetchNearApproaches(): Promise<{ approaches: NearApproach[]; source: string; version: string | null }> {
-  const response = await fetch('/api/near-approaches');
-  const payload = await readApiJson<NearApproachesPayload>(response, 'JPL close-approach endpoint');
-  if (!response.ok) throw new Error(`${String(payload.error ?? 'JPL close-approach request failed.')}${payload.detail ? ` ${String(payload.detail)}` : ''}`);
+  const payload = await fetchStaticSnapshot<NearApproachesPayload>('near-approaches.json');
   if (!Array.isArray(payload.approaches) || !payload.approaches.every(isNearApproach) || typeof payload.source !== 'string' || (payload.version !== null && typeof payload.version !== 'string')) {
-    throw new Error('JPL close-approach response did not have the expected shape.');
+    throw new Error('JPL close-approach snapshot did not have the expected shape.');
   }
   return { approaches: payload.approaches, source: payload.source, version: payload.version as string | null };
 }

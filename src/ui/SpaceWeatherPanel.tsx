@@ -1,5 +1,5 @@
-import { RefreshCw } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { KeyRound, RefreshCw } from 'lucide-react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useFlight } from '../flight/useFlight';
 import {
   fetchSpaceWeather,
@@ -7,6 +7,7 @@ import {
   type SolarImpactStream,
   type SpaceWeatherSnapshot
 } from '../services/nasaDonki';
+import { getUserNasaApiKey, setUserNasaApiKey } from '../services/staticData';
 import { useSolarActivity } from '../scene/solarActivity';
 import { useViewSettings } from '../scene/viewSettings';
 import { type AppLanguage, useTranslation } from './i18n';
@@ -86,6 +87,8 @@ export function SpaceWeatherPanel() {
   const [snapshot, setSnapshot] = useState<SpaceWeatherSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [keyOpen, setKeyOpen] = useState(false);
+  const [keyDraft, setKeyDraft] = useState(() => getUserNasaApiKey() ?? '');
   const { language, t } = useTranslation();
 
   const refresh = useCallback(async (signal?: AbortSignal) => {
@@ -120,14 +123,14 @@ export function SpaceWeatherPanel() {
   if (target !== null) return null;
 
   const surface = light
-    ? 'border-slate-300/60 bg-white/70 text-slate-700'
-    : 'border-white/10 bg-black/70 text-white';
+    ? 'apple-glass-light text-slate-700'
+    : 'apple-glass text-white';
   const muted = light ? 'text-slate-500' : 'text-white/45';
 
   return (
     <aside
       aria-label={t('solarWeather')}
-      className={`pointer-events-auto fixed right-[22rem] top-6 z-10 hidden w-72 rounded-2xl border p-5 backdrop-blur-xl lg:block ${surface}`}
+      className={`apple-scroll pointer-events-auto fixed right-5 top-[5rem] z-10 hidden w-72 rounded-[24px] border p-5 lg:block ${surface}`}
     >
       <header className="flex items-start justify-between gap-3">
         <div>
@@ -136,21 +139,85 @@ export function SpaceWeatherPanel() {
           </h2>
           <p className={`mt-1 text-[10px] ${muted}`}>{t('nasaReports')}</p>
         </div>
-        <button
-          type="button"
-          onClick={() => void refresh()}
-          disabled={loading}
-          aria-label={t('refreshSolarWeather')}
-          title={t('refreshSolarWeather')}
-          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors disabled:cursor-wait ${
-            light
-              ? 'border-slate-300 text-slate-500 hover:border-sky-400 hover:text-sky-700'
-              : 'border-white/10 text-white/50 hover:border-sky-300/50 hover:text-sky-100'
-          }`}
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setKeyOpen((open) => !open)}
+            aria-expanded={keyOpen}
+            aria-label={t('nasaApiKey')}
+            title={t('nasaApiKey')}
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors ${
+              light
+                ? 'border-slate-300 text-slate-500 hover:border-sky-400 hover:text-sky-700'
+                : 'border-white/10 text-white/50 hover:border-sky-300/50 hover:text-sky-100'
+            }`}
+          >
+            <KeyRound className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => void refresh()}
+            disabled={loading}
+            aria-label={t('refreshSolarWeather')}
+            title={t('refreshSolarWeather')}
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors disabled:cursor-wait ${
+              light
+                ? 'border-slate-300 text-slate-500 hover:border-sky-400 hover:text-sky-700'
+                : 'border-white/10 text-white/50 hover:border-sky-300/50 hover:text-sky-100'
+            }`}
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
       </header>
+
+      {keyOpen && (
+        <form
+          onSubmit={(event: FormEvent<HTMLFormElement>) => {
+            event.preventDefault();
+            setUserNasaApiKey(keyDraft);
+            setKeyOpen(false);
+            void refresh();
+          }}
+          className={`mt-3 rounded-xl border p-2.5 ${light ? 'border-slate-200 bg-slate-50/90' : 'border-white/10 bg-white/[0.03]'}`}
+        >
+          <label className={`block text-[9px] uppercase tracking-[0.16em] ${muted}`}>{t('nasaApiKey')}</label>
+          <input
+            type="password"
+            value={keyDraft}
+            onChange={(event) => setKeyDraft(event.target.value)}
+            placeholder="api.nasa.gov key"
+            className={`mt-1.5 h-8 w-full rounded-lg border px-2 text-[11px] outline-none ${
+              light ? 'border-slate-300 bg-white text-slate-800' : 'border-white/15 bg-black/50 text-white'
+            }`}
+          />
+          <p className={`mt-1 text-[9.5px] leading-snug ${muted}`}>{t('nasaApiKeyHint')}</p>
+          <div className="mt-2 flex gap-1.5">
+            <button
+              type="submit"
+              className={`rounded-md border px-2.5 py-1 text-[9px] uppercase tracking-[0.14em] ${
+                light ? 'border-sky-400/50 text-sky-700' : 'border-sky-300/35 text-sky-100'
+              }`}
+            >
+              {t('saveKey')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setKeyDraft('');
+                setUserNasaApiKey(null);
+                setKeyOpen(false);
+                void refresh();
+              }}
+              className={`rounded-md border px-2.5 py-1 text-[9px] uppercase tracking-[0.14em] ${
+                light ? 'border-slate-300 text-slate-600' : 'border-white/12 text-white/60'
+              }`}
+            >
+              {t('clearKey')}
+            </button>
+          </div>
+        </form>
+      )}
 
       {error ? (
         <p className="mt-4 text-[11px] leading-relaxed text-red-300/90">{t('nasaTelemetryUnavailable', { error })}</p>

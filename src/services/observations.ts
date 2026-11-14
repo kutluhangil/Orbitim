@@ -1,3 +1,5 @@
+import { fetchStaticSnapshot, readJsonResponse } from './staticData';
+
 export interface EarthObservation {
   source: 'NASA EPIC · NOAA DSCOVR';
   sourceUrl: string;
@@ -25,8 +27,12 @@ interface ObservationPayload {
   publishedAt?: unknown;
   fetchedAt?: unknown;
   timestampNote?: unknown;
-  error?: unknown;
-  detail?: unknown;
+}
+
+interface EpicRecord {
+  date?: unknown;
+  image?: unknown;
+  caption?: unknown;
 }
 
 function parseDate(value: unknown, field: string): Date {
@@ -45,40 +51,59 @@ function parseUrl(value: unknown, field: string): string {
   }
 }
 
-async function request(path: string, signal?: AbortSignal): Promise<ObservationPayload> {
-  const response = await fetch(path, { signal });
-  const body = await response.text();
-  let payload: ObservationPayload;
-  try {
-    payload = JSON.parse(body) as ObservationPayload;
-  } catch (cause) {
-    throw new Error(`${path} returned invalid JSON: ${cause instanceof Error ? cause.message : String(cause)}`);
+async function fetchLiveEpic(signal?: AbortSignal): Promise<EarthObservation> {
+  const response = await fetch('https://epic.gsfc.nasa.gov/api/natural', { signal });
+  const records = await readJsonResponse<EpicRecord[]>(response, 'NASA EPIC');
+  if (!Array.isArray(records) || records.length === 0) {
+    throw new Error('NASA EPIC returned no natural-color observations.');
   }
-  if (!response.ok) {
-    throw new Error(`${String(payload.error ?? 'NASA observation request failed.')}${payload.detail ? ` ${String(payload.detail)}` : ''}`);
-  }
-  return payload;
-}
+  const latest = records
+    .filter((item) => typeof item.date === 'string' && typeof item.image === 'string' && item.image.length > 0)
+    .map((record) => ({
+      record,
+      observedAt: new Date(`${String(record.date).replace(' ', 'T')}Z`)
+    }))
+    .filter((entry) => !Number.isNaN(entry.observedAt.getTime()))
+    .reduce((best, item) => (item.observedAt > best.observedAt ? item : best));
 
-/** Fetches a real full-disc Earth observation rather than projecting it onto the simulated globe. */
-export async function fetchEarthObservation(signal?: AbortSignal): Promise<EarthObservation> {
-  const payload = await request('/api/earth-observation', signal);
-  if (payload.source !== 'NASA EPIC · NOAA DSCOVR') throw new Error('NASA EPIC response has an unexpected source label.');
+  const y = String(latest.observedAt.getUTCFullYear());
+  const m = String(latest.observedAt.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(latest.observedAt.getUTCDate()).padStart(2, '0');
+
   return {
-    source: payload.source,
-    sourceUrl: parseUrl(payload.sourceUrl, 'sourceUrl'),
-    observedAt: parseDate(payload.observedAt, 'observedAt'),
-    imageUrl: parseUrl(payload.imageUrl, 'imageUrl'),
-    caption: typeof payload.caption === 'string' ? payload.caption : null,
-    fetchedAt: parseDate(payload.fetchedAt, 'fetchedAt')
+    source: 'NASA EPIC · NOAA DSCOVR',
+    sourceUrl: 'https://epic.gsfc.nasa.gov/',
+    observedAt: latest.observedAt,
+    imageUrl: `https://epic.gsfc.nasa.gov/archive/natural/${y}/${m}/${d}/png/${encodeURIComponent(String(latest.record.image))}.png`,
+    caption: typeof latest.record.caption === 'string' ? latest.record.caption : null,
+    fetchedAt: new Date()
   };
 }
 
-/** Fetches the SDO latest AIA 171 asset and preserves its publisher timestamp semantics. */
+/** Fetches a real full-disc Earth observation directly from NASA EPIC, falling back to the synced snapshot. */
+export async function fetchEarthObservation(signal?: AbortSignal): Promise<EarthObservation> {
+  try {
+    return await fetchLiveEpic(signal);
+  } catch (cause) {
+    if (cause instanceof DOMException && cause.name === 'AbortError') throw cause;
+    const payload = await fetchStaticSnapshot<ObservationPayload>('earth-observation.json', signal);
+    if (payload.source !== 'NASA EPIC · NOAA DSCOVR') throw new Error('NASA EPIC snapshot has an unexpected source label.');
+    return {
+      source: payload.source,
+      sourceUrl: parseUrl(payload.sourceUrl, 'sourceUrl'),
+      observedAt: parseDate(payload.observedAt, 'observedAt'),
+      imageUrl: parseUrl(payload.imageUrl, 'imageUrl'),
+      caption: typeof payload.caption === 'string' ? payload.caption : null,
+      fetchedAt: parseDate(payload.fetchedAt, 'fetchedAt')
+    };
+  }
+}
+
+/** Reads the SDO latest AIA 171 Å metadata snapshot while preserving publisher timestamp semantics. */
 export async function fetchSolarObservation(signal?: AbortSignal): Promise<SolarObservation> {
-  const payload = await request('/api/solar-observation', signal);
-  if (payload.source !== 'NASA SDO · AIA 171 Å') throw new Error('NASA SDO response has an unexpected source label.');
-  if (typeof payload.timestampNote !== 'string') throw new Error('NASA SDO response is missing timestampNote.');
+  const payload = await fetchStaticSnapshot<ObservationPayload>('solar-observation.json', signal);
+  if (payload.source !== 'NASA SDO · AIA 171 Å') throw new Error('NASA SDO snapshot has an unexpected source label.');
+  if (typeof payload.timestampNote !== 'string') throw new Error('NASA SDO snapshot is missing timestampNote.');
   return {
     source: payload.source,
     sourceUrl: parseUrl(payload.sourceUrl, 'sourceUrl'),

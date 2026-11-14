@@ -1,0 +1,52 @@
+{
+  "voyager1": {
+    "target": "voyager1",
+    "at": "2026-11-14T19:41:46.432Z",
+    "position": [
+      -32.21659855816947,
+      -137.1769378376858,
+      99.24973482503547
+    ],
+    "source": "JPL Horizons API"
+  },
+  "voyager2": {
+    "target": "voyager2",
+    "at": "2026-11-14T19:41:46.432Z",
+    "position": [
+      39.99908039851539,
+      -105.7061277878185,
+      -89.99624791876387
+    ],
+    "source": "JPL Horizons API"
+  },
+  "newhorizons": {
+    "target": "newhorizons",
+    "at": "2026-11-14T19:41:46.432Z",
+    "position": [
+      20.98454875360539,
+      -62.5990908378224,
+      2.303240671169571
+    ],
+    "source": "JPL Horizons API"
+  },
+  "parker": {
+    "target": "parker",
+    "at": "2026-11-14T19:41:46.432Z",
+    "position": [
+      0.5123738214281611,
+      -0.1564050399257313,
+      -0.0316860376305813
+    ],
+    "source": "JPL Horizons API"
+  },
+  "jwst": {
+    "target": "jwst",
+    "at": "2026-11-14T19:41:46.432Z",
+    "position": [
+      0.6108248434315984,
+      0.7910908853230321,
+      -0.00162022189533018
+    ],
+    "source": "JPL Horizons API"
+  }
+}

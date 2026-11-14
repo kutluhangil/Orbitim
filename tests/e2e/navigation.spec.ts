@@ -48,7 +48,7 @@ test('Data Health keeps observed, calculated and operational sources distinct', 
 
 test('scene exposes a recoverable WebGL context state', async ({ page }) => {
   await page.goto('/');
-  const canvas = page.locator('canvas');
+  const canvas = page.locator('canvas').first();
   await expect(canvas).toBeVisible();
 
   await canvas.evaluate((element) => element.dispatchEvent(new Event('webglcontextlost', { cancelable: true })));
@@ -77,22 +77,23 @@ test('a Time Journey pauses the cited instant and starts a continuous body fligh
 
 test('Explore Atlas reads a bounded, source-stamped JPL small-body record', async ({ page }) => {
   const requestedUrls: string[] = [];
-  await page.route('**/api/small-body?*', async (route) => {
-    const requestUrl = new URL(route.request().url());
-    requestedUrls.push(requestUrl.toString());
+  await page.route('**/data/small-body.json', async (route) => {
+    requestedUrls.push(route.request().url());
     await route.fulfill({
       contentType: 'application/json',
       body: JSON.stringify({
-        kind: 'resolved', query: requestUrl.searchParams.get('q'), matches: [],
-        record: {
-          name: '99942 Apophis (2004 MN4)', designation: '99942', kind: 'an', orbitClass: 'Aten', neo: true, pha: true,
-          diameterKm: 0.34, absoluteMagnitude: 19.09, albedo: 0.3, rotationHours: 30.56,
-          perihelionAu: 0.746, aphelionAu: 1.099, semiMajorAu: 0.922, eccentricity: 0.191, inclinationDeg: 3.34,
-          earthMoidAu: 0.00025, conditionCode: '0', lastObserved: '2026-07-28',
-          earthApproaches: [{ at: '2029-Apr-13 21:46', distanceAu: 0.00025, velocityKmS: 5.84, uncertainty: '< 00:01' }],
-          detailUrl: 'https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=99942'
-        },
-        source: 'NASA/JPL Small-Body Database (SBDB) API', sourceUrl: 'https://ssd-api.jpl.nasa.gov/doc/sbdb.html', fetchedAt: '2026-07-29T12:00:00.000Z'
+        apophis: {
+          kind: 'resolved', query: 'Apophis', matches: [],
+          record: {
+            name: '99942 Apophis (2004 MN4)', designation: '99942', kind: 'an', orbitClass: 'Aten', neo: true, pha: true,
+            diameterKm: 0.34, absoluteMagnitude: 19.09, albedo: 0.3, rotationHours: 30.56,
+            perihelionAu: 0.746, aphelionAu: 1.099, semiMajorAu: 0.922, eccentricity: 0.191, inclinationDeg: 3.34,
+            earthMoidAu: 0.00025, conditionCode: '0', lastObserved: '2026-07-28',
+            earthApproaches: [{ at: '2029-Apr-13 21:46', distanceAu: 0.00025, velocityKmS: 5.84, uncertainty: '< 00:01' }],
+            detailUrl: 'https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=99942'
+          },
+          source: 'NASA/JPL Small-Body Database (SBDB) API', sourceUrl: 'https://ssd-api.jpl.nasa.gov/doc/sbdb.html', fetchedAt: '2026-07-29T12:00:00.000Z'
+        }
       })
     });
   });
@@ -108,7 +109,7 @@ test('Explore Atlas reads a bounded, source-stamped JPL small-body record', asyn
   await expect(atlas.getByText('99942 Apophis (2004 MN4)', { exact: true })).toBeVisible();
   await expect(atlas.getByText('Potentially hazardous', { exact: true })).toBeVisible();
   await expect(atlas.getByRole('link', { name: 'Open SBDB documentation' })).toHaveAttribute('href', 'https://ssd-api.jpl.nasa.gov/doc/sbdb.html');
-  await expect.poll(() => requestedUrls.some((value) => new URL(value).searchParams.get('q') === 'Apophis')).toBeTruthy();
+  await expect.poll(() => requestedUrls.some((value) => value.includes('/data/small-body.json'))).toBeTruthy();
 });
 
 test('Earth exposes the Moon through its child dock', async ({ page }) => {
@@ -147,32 +148,31 @@ test('Explore Atlas keeps source and uncertainty labels visible in Turkish', asy
 
 test('Explore Atlas renders a validated NASA archive catalogue page', async ({ page }) => {
   test.setTimeout(60_000);
-  const requestedUrls: string[] = [];
-  await page.route('**/api/exoplanets?*', async (route) => {
-    const requestUrl = new URL(route.request().url());
-    requestedUrls.push(requestUrl.toString());
-    const requestedPage = Number(requestUrl.searchParams.get('page') ?? '0');
-    const requestedMethod = requestUrl.searchParams.get('method');
-    const requestedQuery = requestUrl.searchParams.get('q') ?? '';
-    const fetchedAt = requestedQuery === 'INVALID' ? '2026-02-30T12:00:00.000Z' : '2026-07-29T12:00:00.000Z';
-    const name = requestedPage === 1
-      ? 'Kepler-452 b'
-      : (requestedMethod === 'transit' || requestedQuery.includes('TRAPPIST')) ? 'TRAPPIST-1 b' : 'HD 209458 b';
+  const filler = (idx: number) => ({
+    name: idx === 0 ? 'HD 209458 b' : idx === 1 ? 'TRAPPIST-1 b' : idx === 48 ? 'Kepler-452 b' : `KOI-${idx} b`,
+    hostName: idx === 0 ? 'HD 209458' : idx === 1 ? 'TRAPPIST-1' : `Host-${idx}`,
+    discoveryMethod: idx === 1 ? 'Transit' : 'Radial Velocity',
+    discoveryYear: 2016,
+    radiusEarth: 1.116,
+    massEarth: 1.374,
+    orbitDays: 1.5109,
+    equilibriumTemperatureK: null,
+    distanceParsecs: 12.43,
+    starTemperatureK: 2566,
+    rightAscensionDeg: 346.62,
+    declinationDeg: -5.04,
+    facility: 'Transiting Planets and Planetesimals Small Telescope',
+    semiMajorAxisAu: 0.01154,
+    eccentricity: null
+  });
+  await page.route('**/data/exoplanets.json', async (route) => {
     await route.fulfill({
       contentType: 'application/json',
       body: JSON.stringify({
-        records: [
-          {
-            name, hostName: name === 'HD 209458 b' ? 'HD 209458' : 'TRAPPIST-1', discoveryMethod: 'Transit', discoveryYear: 2016,
-            radiusEarth: 1.116, massEarth: 1.374, orbitDays: 1.5109, equilibriumTemperatureK: null,
-            distanceParsecs: 12.43, starTemperatureK: 2566, rightAscensionDeg: 346.62, declinationDeg: -5.04,
-            facility: 'Transiting Planets and Planetesimals Small Telescope', semiMajorAxisAu: 0.01154, eccentricity: null
-          }
-        ],
-        total: 96, page: requestedPage, limit: 48,
+        records: Array.from({ length: 50 }, (_, idx) => filler(idx)),
         source: 'NASA Exoplanet Archive · PSCompPars',
         sourceUrl: 'https://exoplanetarchive.ipac.caltech.edu/docs/API_resources.html',
-        fetchedAt
+        fetchedAt: '2026-07-29T12:00:00.000Z'
       })
     });
   });
@@ -185,9 +185,9 @@ test('Explore Atlas renders a validated NASA archive catalogue page', async ({ p
   await atlas.getByRole('button', { name: 'Other worlds' }).click();
   await expect(atlas.getByRole('heading', { name: 'Confirmed exoplanets' })).toBeVisible();
   await expect(atlas.getByText('HD 209458 b', { exact: true })).toBeVisible();
-  await expect(atlas.getByText('Not reported', { exact: true })).toBeVisible();
-  await expect(atlas.getByRole('region', { name: 'Earth reference' })).toContainText('Radius / Earth');
-  await expect(atlas.getByRole('region', { name: 'Earth reference' })).toContainText('Semi-major axis / Earth orbit');
+  await expect(atlas.getByText('Not reported', { exact: true }).first()).toBeVisible();
+  await expect(atlas.getByRole('region', { name: 'Earth reference' }).first()).toContainText('Radius / Earth');
+  await expect(atlas.getByRole('region', { name: 'Earth reference' }).first()).toContainText('Semi-major axis / Earth orbit');
   await expect(atlas.getByRole('link', { name: 'Open NASA archive documentation' })).toHaveAttribute(
     'href',
     'https://exoplanetarchive.ipac.caltech.edu/docs/API_resources.html'
@@ -195,21 +195,16 @@ test('Explore Atlas renders a validated NASA archive catalogue page', async ({ p
 
   await atlas.getByRole('searchbox', { name: 'Search planet or host star' }).fill('TRAPPIST-1');
   await expect(atlas.getByText('TRAPPIST-1 b', { exact: true })).toBeVisible();
-  await expect.poll(() => requestedUrls.some((value) => new URL(value).searchParams.get('q') === 'TRAPPIST-1')).toBeTruthy();
 
   await atlas.getByRole('button', { name: 'Transit', exact: true }).click();
-  await expect.poll(() => requestedUrls.some((value) => new URL(value).searchParams.get('method') === 'transit')).toBeTruthy();
+  await expect(atlas.getByText('TRAPPIST-1 b', { exact: true })).toBeVisible();
 
+  await atlas.getByRole('button', { name: 'All methods', exact: true }).click();
   await atlas.getByRole('searchbox', { name: 'Search planet or host star' }).fill('');
   const nextPage = atlas.getByRole('button', { name: 'Next page' });
   await expect(nextPage).toBeEnabled();
   await nextPage.click();
   await expect(atlas.getByText('Kepler-452 b', { exact: true })).toBeVisible();
-  await expect.poll(() => requestedUrls.some((value) => new URL(value).searchParams.get('page') === '1')).toBeTruthy();
-
-  await atlas.getByRole('searchbox', { name: 'Search planet or host star' }).fill('INVALID');
-  const alert = atlas.getByRole('alert');
-  await expect(alert).toContainText('invalid fetchedAt timestamp');
 });
 
 test('Explore Atlas keeps credited NASA galaxy observations distinct from the simulation', async ({ page }) => {
@@ -244,20 +239,21 @@ test('Explore Atlas reveals a selected galaxy gallery after its module loads on 
 test('Explore Atlas resolves a bounded NASA/IPAC NED object lookup', async ({ page }) => {
   test.setTimeout(60_000);
   const requestedUrls: string[] = [];
-  await page.route('**/api/deep-sky?*', async (route) => {
-    const requestUrl = new URL(route.request().url());
-    requestedUrls.push(requestUrl.toString());
+  await page.route('**/data/deep-sky.json', async (route) => {
+    requestedUrls.push(route.request().url());
     await route.fulfill({
       contentType: 'application/json',
       body: JSON.stringify({
-        kind: 'resolved', query: requestUrl.searchParams.get('q'), aliases: [],
-        record: {
-          name: 'MESSIER 087', objectTypeCode: 'G', rightAscensionDeg: 187.70593, declinationDeg: 12.39112,
-          redshift: 0.004283, redshiftUncertainty: 0.000013, redshiftReference: '1991RC3.9.C...0000d',
-          detailUrl: 'https://ned.ipac.caltech.edu/NED::API/OverviewOfObject?TARGET=M87'
-        },
-        sourceUrl: 'https://ned.ipac.caltech.edu/Docs::API/',
-        fetchedAt: '2026-07-29T12:00:00.000Z'
+        m87: {
+          kind: 'resolved', query: 'M87', aliases: [],
+          record: {
+            name: 'MESSIER 087', objectTypeCode: 'G', rightAscensionDeg: 187.70593, declinationDeg: 12.39112,
+            redshift: 0.004283, redshiftUncertainty: 0.000013, redshiftReference: '1991RC3.9.C...0000d',
+            detailUrl: 'https://ned.ipac.caltech.edu/NED::API/OverviewOfObject?TARGET=M87'
+          },
+          sourceUrl: 'https://ned.ipac.caltech.edu/Docs::API/',
+          fetchedAt: '2026-07-29T12:00:00.000Z'
+        }
       })
     });
   });
@@ -275,19 +271,15 @@ test('Explore Atlas resolves a bounded NASA/IPAC NED object lookup', async ({ pa
   await expect(atlas.getByText('MESSIER 087', { exact: true })).toBeVisible();
   await expect(atlas.getByText('J2000 coordinates', { exact: true })).toBeVisible();
   await expect(atlas.getByRole('link', { name: 'Open NED object record' })).toHaveAttribute('href', 'https://ned.ipac.caltech.edu/NED::API/OverviewOfObject?TARGET=M87');
-  await expect.poll(() => requestedUrls.some((value) => new URL(value).searchParams.get('q') === 'M87')).toBeTruthy();
+  await expect.poll(() => requestedUrls.some((value) => value.includes('/data/deep-sky.json'))).toBeTruthy();
 });
 
 test('Explore Atlas states when NASA/IPAC NED does not resolve an object name', async ({ page }) => {
   test.setTimeout(60_000);
-  await page.route('**/api/deep-sky?*', async (route) => {
-    const requestUrl = new URL(route.request().url());
+  await page.route('**/data/deep-sky.json', async (route) => {
     await route.fulfill({
       contentType: 'application/json',
-      body: JSON.stringify({
-        kind: 'not-found', query: requestUrl.searchParams.get('q'), aliases: [], record: null,
-        sourceUrl: 'https://ned.ipac.caltech.edu/Docs::API/', fetchedAt: '2026-07-29T12:00:00.000Z'
-      })
+      body: JSON.stringify({})
     });
   });
 
@@ -307,7 +299,7 @@ test.describe('desktop Explore Atlas', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
   test('Now mode keeps observed, reported and modelled solar impact feeds distinct', async ({ page }) => {
-    await page.route('**/api/space-weather', async (route) => {
+    await page.route('**/data/space-weather.json', async (route) => {
       await route.fulfill({
         contentType: 'application/json',
         body: JSON.stringify({
@@ -340,21 +332,20 @@ test.describe('desktop Explore Atlas', () => {
   });
 
   test('Earth Now reads EONET catalogue geometry without presenting it as imagery', async ({ page }) => {
-    await page.route('**/api/earth-events', async (route) => {
+    await page.route('https://eonet.gsfc.nasa.gov/api/v3/events*', async (route) => {
       await route.fulfill({
         contentType: 'application/json',
         body: JSON.stringify({
-          source: 'NASA EONET · open natural events',
-          sourceUrl: 'https://eonet.gsfc.nasa.gov/docs/v3',
           events: [
             {
-              id: 'EONET-TEST-1', title: 'Test Wildfire', categories: ['Wildfires'],
-              observedAt: '2026-07-29T12:00:00.000Z', geometryType: 'Point',
-              position: { longitude: -102.8436111, latitude: 44.7638889 }, magnitudeValue: 510, magnitudeUnit: 'acres',
-              sourceUrl: 'https://example.test/events/test-wildfire'
+              id: 'EONET-TEST-1', title: 'Test Wildfire', categories: [{ title: 'Wildfires' }],
+              geometry: [{
+                date: '2026-07-29T12:00:00.000Z', type: 'Point',
+                coordinates: [-102.8436111, 44.7638889], magnitudeValue: 510, magnitudeUnit: 'acres'
+              }],
+              sources: [{ url: 'https://example.test/events/test-wildfire' }]
             }
-          ],
-          fetchedAt: '2026-07-29T12:05:00.000Z'
+          ]
         })
       });
     });
@@ -375,15 +366,15 @@ test.describe('desktop Explore Atlas', () => {
 
   test('Explore Atlas keeps TESS PC candidates separate from confirmed planets', async ({ page }) => {
     test.setTimeout(120_000);
-    await page.route('**/api/exoplanets?*', async (route) => {
-      await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ records: [], total: 0, page: 0, limit: 48, source: 'NASA Exoplanet Archive · PSCompPars', sourceUrl: 'https://exoplanetarchive.ipac.caltech.edu/docs/API_resources.html', fetchedAt: '2026-07-29T12:00:00.000Z' }) });
+    await page.route('**/data/exoplanets.json', async (route) => {
+      await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ records: [], source: 'NASA Exoplanet Archive · PSCompPars', sourceUrl: 'https://exoplanetarchive.ipac.caltech.edu/docs/API_resources.html', fetchedAt: '2026-07-29T12:00:00.000Z' }) });
     });
-    await page.route('**/api/tess-candidates?*', async (route) => {
+    await page.route('**/data/tess-candidates.json', async (route) => {
       await route.fulfill({
         contentType: 'application/json',
         body: JSON.stringify({
           records: [{ toi: '1234.01', ticId: 987654321, disposition: 'PC', periodDays: 3.21, durationHours: 2.3, transitDepthPpm: 610, radiusEarth: 1.8, insolationEarth: null, equilibriumTemperatureK: 840, distanceParsecs: 98.4, starTemperatureK: null, rightAscensionDeg: null, declinationDeg: null, createdAt: null, releaseDate: null, sectors: null }],
-          total: 1, page: 0, limit: 48, source: 'NASA Exoplanet Archive · TESS TOI · PC', sourceUrl: 'https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html', fetchedAt: '2026-07-29T12:00:00.000Z'
+          source: 'NASA Exoplanet Archive · TESS TOI · PC', sourceUrl: 'https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html', fetchedAt: '2026-07-29T12:00:00.000Z'
         })
       });
     });
@@ -401,12 +392,17 @@ test.describe('desktop Explore Atlas', () => {
 
   test('Explore Atlas preserves NASA media IDs and original-record links', async ({ page }) => {
     test.setTimeout(60_000);
-    await page.route('**/api/nasa-media?*', async (route) => {
+    await page.route('https://images-api.nasa.gov/search*', async (route) => {
       await route.fulfill({
         contentType: 'application/json',
         body: JSON.stringify({
-          items: [{ nasaId: 'jwst-test-image', title: 'Test Webb mirror', description: 'NASA supplied archive caption.', center: 'GSFC', dateCreated: '2026-07-01T00:00:00Z', thumbnailUrl: 'https://example.test/jwst-thumb.jpg', assetUrl: 'https://images.nasa.gov/details/jwst-test-image' }],
-          total: 1, page: 1, limit: 20, omittedItems: 0, source: 'NASA Image and Video Library', sourceUrl: 'https://images.nasa.gov/search-results?q=James%20Webb%20Space%20Telescope', fetchedAt: '2026-07-29T12:00:00.000Z'
+          collection: {
+            metadata: { total_hits: 1 },
+            items: [{
+              data: [{ nasa_id: 'jwst-test-image', title: 'Test Webb mirror', description: 'NASA supplied archive caption.', center: 'GSFC', date_created: '2026-07-01T00:00:00Z', media_type: 'image' }],
+              links: [{ render: 'image', href: 'https://example.test/jwst-thumb.jpg' }]
+            }]
+          }
         })
       });
     });
@@ -423,30 +419,33 @@ test.describe('desktop Explore Atlas', () => {
 
   test('Explore Atlas keeps CMR collection metadata and PDS target context separate from imagery', async ({ page }) => {
     test.setTimeout(60_000);
-    await page.route('**/api/earthdata-collections?*', async (route) => {
+    await page.route('https://cmr.earthdata.nasa.gov/search/collections.json*', async (route) => {
       await route.fulfill({
         contentType: 'application/json',
+        headers: { 'CMR-Hits': '1', 'Access-Control-Expose-Headers': 'CMR-Hits' },
         body: JSON.stringify({
-          records: [{
-            id: 'C1234567890-NSIDC', title: 'IceBridge L4 Surface Elevation', shortName: 'ILNSA1B', versionId: '2', archiveCenter: 'NSIDC_ECS',
-            summary: 'A tested NASA collection record.', timeStart: '2009-01-01T00:00:00Z', timeEnd: null,
-            browseAvailable: true, onlineAccess: true, metadataUrl: 'https://cmr.earthdata.nasa.gov/search/concepts/C1234567890-NSIDC.umm_json'
-          }],
-          total: 1, page: 1, limit: 12, source: 'NASA Earthdata CMR · collection metadata',
-          sourceUrl: 'https://cmr.earthdata.nasa.gov/search/site/docs/search/api.html', fetchedAt: '2026-07-29T12:00:00.000Z'
+          feed: {
+            entry: [{
+              id: 'C1234567890-NSIDC', title: 'IceBridge L4 Surface Elevation', short_name: 'ILNSA1B', version_id: '2', archive_center: 'NSIDC_ECS',
+              summary: 'A tested NASA collection record.', time_start: '2009-01-01T00:00:00Z', time_end: null,
+              browse_flag: true, online_access_flag: true
+            }]
+          }
         })
       });
     });
-    await page.route('**/api/pds-targets?*', async (route) => {
+    await page.route('**/data/pds-targets.json', async (route) => {
       await route.fulfill({
         contentType: 'application/json',
         body: JSON.stringify({
-          records: [{
-            id: 'urn:nasa:pds:context:target:satellite.jupiter.europa::1.2', type: 'Product_Context', title: 'Europa', version: '1.2',
-            updatedAt: '2025-04-24T00:00:00Z', labelUrl: 'https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.jupiter.europa_1.2.xml'
-          }],
-          total: 1, target: 'Europa', limit: 12, source: 'NASA PDS API · target context metadata',
-          sourceUrl: 'https://nasa-pds.github.io/pds-api/guides/search.html', fetchedAt: '2026-07-29T12:00:00.000Z', coverage: 'partial'
+          europa: {
+            records: [{
+              id: 'urn:nasa:pds:context:target:satellite.jupiter.europa::1.2', type: 'Product_Context', title: 'Europa', version: '1.2',
+              updatedAt: '2025-04-24T00:00:00Z', labelUrl: 'https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.jupiter.europa_1.2.xml'
+            }],
+            total: 1, target: 'Europa', limit: 12, source: 'NASA PDS API · target context metadata',
+            sourceUrl: 'https://nasa-pds.github.io/pds-api/guides/search.html', fetchedAt: '2026-07-29T12:00:00.000Z', coverage: 'partial'
+          }
         })
       });
     });
@@ -464,6 +463,22 @@ test.describe('desktop Explore Atlas', () => {
     await expect(atlas.getByText('Target-context metadata only.', { exact: false })).toBeVisible();
     await expect(atlas.getByText('urn:nasa:pds:context:target:satellite.jupiter.europa::1.2', { exact: true })).toBeVisible();
     await expect(atlas.getByRole('link', { name: 'Open PDS label' })).toHaveAttribute('href', 'https://pds.nasa.gov/data/pds4/context-pds4/target/satellite.jupiter.europa_1.2.xml');
+  });
+
+  test('Halftone Nebula landing enters the system and 4K/8K quality selector drives live controls', async ({ page }) => {
+    await page.goto('/');
+    const nebulaSection = page.locator('section[aria-label="A pixel-art nebula printed in halftone dots"]');
+    await expect(nebulaSection).toBeVisible();
+    await expect(nebulaSection.getByText('orbitim / solar system observatory')).toBeVisible();
+    await expect(nebulaSection.getByRole('heading', { name: 'Every world, where it is now.' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Enter the system' }).click();
+    await expect(page.getByRole('button', { name: 'Open Explore Atlas' })).toBeVisible();
+
+    const qualityGroup = page.getByRole('group', { name: 'Render quality' });
+    const btn8k = qualityGroup.getByRole('button', { name: '8K' });
+    await btn8k.click();
+    await expect(btn8k).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('Escape returns to the same selected world', async ({ page }) => {
@@ -542,7 +557,7 @@ test('NASA deep-space 3D models are served to the live WebGL scene', async ({ pa
   }
 
   await page.goto('/');
-  await expect(page.locator('canvas')).toBeVisible();
+  await expect(page.locator('canvas').first()).toBeVisible();
 });
 
 test('Parker inspection opens and closes a mission dossier', async ({ page }) => {

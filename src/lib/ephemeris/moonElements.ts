@@ -148,6 +148,29 @@ export function horizonsMoonDirection(id: BodyId, date: Date): Vec3 | null {
 }
 
 /**
+ * Laplace-plane pole direction in J2000 equatorial coordinates (EQJ), used so
+ * non-engine moons align their spin axes with their real Laplace poles instead
+ * of a placeholder axis.
+ */
+export function laplacePoleDirection(id: BodyId): Vec3 | null {
+  const el = ELEMENTS[id];
+  if (!el) return null;
+  const dec = el.poleDecDeg * DEG;
+  const ra = el.poleRaDeg * DEG;
+  return { x: Math.cos(dec) * Math.cos(ra), y: Math.cos(dec) * Math.sin(ra), z: Math.sin(dec) };
+}
+
+/**
+ * Orbital angular-momentum normal (r × v) in EQJ for Horizons-seeded moons,
+ * matching their orbital plane inclination when no engine spin model is shipped.
+ */
+export function horizonsPoleDirection(id: BodyId): Vec3 | null {
+  const seed = HORIZONS_SEEDS[id];
+  if (!seed) return null;
+  return normalize(cross(seed.positionKm, seed.velocityKmPerSec));
+}
+
+/**
  * Propagates the Horizons epoch state through its published sidereal period.
  * The tiny eccentricities of Tethys (0.0001) and Dione (0.0022) are below the
  * visual error floor at the scene's compressed orbit scale, while the phase is

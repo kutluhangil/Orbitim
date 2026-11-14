@@ -1,4 +1,4 @@
-import { readApiJson } from './readApiJson';
+import { fetchStaticSnapshot } from './staticData';
 
 export interface DeepSkyRecord {
   name: string;
@@ -20,48 +20,26 @@ export interface DeepSkyLookup {
   fetchedAt: string;
 }
 
-interface DeepSkyPayload {
-  kind?: unknown;
-  query?: unknown;
-  aliases?: unknown;
-  record?: unknown;
-  sourceUrl?: unknown;
-  fetchedAt?: unknown;
-  error?: unknown;
-  detail?: unknown;
-}
-
-function nullableString(value: unknown): value is string | null {
-  return value === null || typeof value === 'string';
-}
-
-function nullableNumber(value: unknown): value is number | null {
-  return value === null || (typeof value === 'number' && Number.isFinite(value));
-}
-
-function isRecord(value: unknown): value is DeepSkyRecord {
-  if (typeof value !== 'object' || value === null) return false;
-  const record = value as Record<string, unknown>;
-  return typeof record.name === 'string' && nullableString(record.objectTypeCode)
-    && nullableNumber(record.rightAscensionDeg) && nullableNumber(record.declinationDeg)
-    && nullableNumber(record.redshift) && nullableNumber(record.redshiftUncertainty)
-    && nullableString(record.redshiftReference) && typeof record.detailUrl === 'string';
-}
-
 export async function lookupDeepSkyObject(query: string, signal?: AbortSignal): Promise<DeepSkyLookup> {
-  const response = await fetch(`/api/deep-sky?q=${encodeURIComponent(query)}`, { signal });
-  const payload = await readApiJson<DeepSkyPayload>(response, 'NASA/IPAC NED object lookup endpoint');
-  if (!response.ok) throw new Error(`${String(payload.error ?? 'NASA/IPAC NED object lookup failed.')}${payload.detail ? ` ${String(payload.detail)}` : ''}`);
-  if ((payload.kind !== 'resolved' && payload.kind !== 'ambiguous' && payload.kind !== 'not-found')
-    || typeof payload.query !== 'string' || !Array.isArray(payload.aliases) || !payload.aliases.every((value) => typeof value === 'string')
-    || (payload.record !== null && !isRecord(payload.record)) || typeof payload.sourceUrl !== 'string' || typeof payload.fetchedAt !== 'string') {
-    throw new Error('NASA/IPAC NED object lookup response did not have the expected shape.');
-  }
-  const fetchedAt = new Date(payload.fetchedAt);
-  if (Number.isNaN(fetchedAt.getTime()) || fetchedAt.toISOString() !== payload.fetchedAt) {
-    throw new Error(`NASA/IPAC NED object lookup returned an invalid fetchedAt timestamp: ${payload.fetchedAt}`);
-  }
-  if (payload.kind === 'resolved' && payload.record === null) throw new Error('NASA/IPAC NED marked this object as resolved without an object record.');
-  if (payload.kind !== 'resolved' && payload.record !== null) throw new Error('NASA/IPAC NED returned an object record for a non-resolved query.');
-  return payload as DeepSkyLookup;
+  const snapshotMap = await fetchStaticSnapshot<Record<string, DeepSkyLookup>>('deep-sky.json', signal);
+  const needle = query.trim().toLowerCase();
+  const direct = snapshotMap[needle];
+  if (direct) return direct;
+
+  const fallback = Object.values(snapshotMap).find(
+    (entry) =>
+      entry.query.toLowerCase() === needle ||
+      entry.aliases.some((alias) => alias.toLowerCase() === needle) ||
+      (entry.record && entry.record.name.toLowerCase().includes(needle))
+  );
+  if (fallback) return fallback;
+
+  return {
+    kind: 'not-found',
+    query: query.trim(),
+    aliases: [],
+    record: null,
+    sourceUrl: 'https://ned.ipac.caltech.edu/Docs::API/',
+    fetchedAt: new Date().toISOString()
+  };
 }

@@ -63,8 +63,8 @@ export function SolarProminences({ radius }: { radius: number }) {
     for (let index = 0; index < materials.current.length; index++) {
       const material = materials.current[index];
       if (!material) continue;
-      const flicker = 0.8 + Math.sin(clock.elapsedTime * (2.1 + index * 0.37) + prominences[index].phase) * 0.2;
-      material.opacity = (0.05 + intensity * 0.72) * flicker;
+      const flicker = 0.82 + Math.sin(clock.elapsedTime * (2.3 + index * 0.41) + prominences[index].phase) * 0.18;
+      material.opacity = (0.24 + intensity * 0.72) * flicker;
     }
   });
 

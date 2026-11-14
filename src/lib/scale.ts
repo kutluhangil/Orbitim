@@ -65,8 +65,17 @@ export function sceneRadiusToKm(units: number): number {
  * longitudes met. Because ln(orbit/parentRadius) is strictly increasing and
  * positive for any real moon, siblings now keep their order and a visible gap.
  */
-export function moonOrbitToScene(km: number, parentSceneRadius: number, parentRadiusKm: number): number {
-  const floor = parentSceneRadius * 1.8;
+export function moonOrbitToScene(
+  km: number,
+  parentSceneRadius: number,
+  parentRadiusKm: number,
+  parentRingsOuterRadii?: number
+): number {
+  // Keep every moon whose real orbit clears a planet's ring envelope outside
+  // that visual ring boundary in scene units as well (e.g. Miranda outside
+  // Uranus's 3.98 R_U Mu ring and Mimas outside Saturn's 2.27 R_S A ring).
+  const ringAnchor = parentRingsOuterRadii ? parentRingsOuterRadii * 0.82 : 1.8;
+  const floor = parentSceneRadius * Math.max(1.8, ringAnchor);
   return floor * (1 + 0.275 * Math.log(km / parentRadiusKm));
 }
 

@@ -96,8 +96,8 @@ export function ObserverPanel() {
   if (target !== null) return null;
 
   const surface = light
-    ? 'border-slate-300/60 bg-white/70 text-slate-700'
-    : 'border-white/10 bg-black/70 text-white';
+    ? 'apple-glass-light text-slate-700'
+    : 'apple-glass text-white';
   const muted = light ? 'text-slate-500' : 'text-white/45';
 
   const useDeviceLocation = () => {
@@ -285,7 +285,7 @@ export function ObserverPanel() {
   return (
     <aside
       aria-label={t('localSky')}
-      className={`pointer-events-auto fixed left-6 top-6 z-10 hidden w-64 rounded-2xl border p-5 backdrop-blur-xl lg:block ${surface}`}
+      className={`apple-scroll pointer-events-auto fixed left-5 top-5 z-10 hidden w-60 rounded-[24px] border p-4 lg:block ${surface}`}
     >
       {panelContent}
     </aside>

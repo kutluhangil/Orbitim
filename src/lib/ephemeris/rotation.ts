@@ -1,11 +1,16 @@
 import { MakeTime, RotationAxis } from 'astronomy-engine';
 import { gstime } from 'satellite.js';
 import { getBodyRecord, type BodyId } from './bodies';
+import { horizonsPoleDirection, laplacePoleDirection } from './moonElements';
 
 /** J2000.0 epoch, the reference instant for all spin angles. */
 export const J2000_MS = Date.UTC(2000, 0, 1, 12, 0, 0);
 const EARTH_CLOUD_DRIFT_DAYS = 12.5;
 const VENUS_CLOUD_ROTATION_HOURS = -96;
+const DEG = Math.PI / 180;
+const OBLIQUITY = 23.439291 * DEG;
+const COS_OBLIQUITY = Math.cos(OBLIQUITY);
+const SIN_OBLIQUITY = Math.sin(OBLIQUITY);
 
 export interface EquatorialDirection {
   x: number;
@@ -57,11 +62,14 @@ export function getEarthCloudAngle(date: Date): number {
 /**
  * Direction of a body's north pole in the J2000 mean-equator frame (EQJ).
  *
- * The scene's ephemerides and satellite coordinates are EQJ vectors, so an
- * axial tilt measured from a body's own orbital plane is not enough to orient
- * its surface in the shared world frame. astronomy-engine supplies the IAU
- * rotational-axis model for the Sun, planets, Moon and Pluto. Bodies outside
- * that catalogue retain the existing axial-tilt approximation.
+ * The scene's ephemerides and satellite coordinates are EQJ vectors, so every
+ * spin axis must resolve in EQJ (+Z north):
+ * 1. `astronomy-engine` supplies the IAU rotational-axis model for the Sun,
+ *    planets, Moon and Pluto.
+ * 2. Moons use their EQJ Laplace pole (`laplacePoleDirection`), Horizons orbital
+ *    normal (`horizonsPoleDirection`), or their parent planet's spin axis.
+ * 3. Non-engine heliocentric bodies (e.g. Ceres) tilt relative to their
+ *    osculating ecliptic orbital plane rotated into EQJ.
  */
 export function getSpinAxis(id: BodyId, date: Date): EquatorialDirection {
   const record = getBodyRecord(id);
@@ -70,8 +78,35 @@ export function getSpinAxis(id: BodyId, date: Date): EquatorialDirection {
     return { x: north.x, y: north.y, z: north.z };
   }
 
+  const laplacePole = laplacePoleDirection(id);
+  if (laplacePole) return laplacePole;
+
+  const horizonsPole = horizonsPoleDirection(id);
+  if (horizonsPole) return horizonsPole;
+
+  if (record.parent) return getSpinAxis(record.parent, date);
+
+  // Heliocentric fallback in ecliptic coordinates: start from the body's
+  // orbital normal (or ecliptic +Z) and rotate by obliquity into EQJ.
+  let hxEc = 0;
+  let hyEc = 0;
+  let hzEc = 1;
+  if (record.elements) {
+    const inc = record.elements.inclinationDeg * DEG;
+    const node = record.elements.ascendingNodeDeg * DEG;
+    hxEc = Math.sin(inc) * Math.sin(node);
+    hyEc = -Math.sin(inc) * Math.cos(node);
+    hzEc = Math.cos(inc);
+  }
   const tilt = getAxialTilt(id);
-  return { x: 0, y: Math.cos(tilt), z: Math.sin(tilt) };
+  // Apply small axial obliquity relative to the ecliptic orbit normal.
+  const yTilted = hyEc * Math.cos(tilt) - hzEc * Math.sin(tilt);
+  const zTilted = hyEc * Math.sin(tilt) + hzEc * Math.cos(tilt);
+  const x = hxEc;
+  const y = yTilted * COS_OBLIQUITY - zTilted * SIN_OBLIQUITY;
+  const z = yTilted * SIN_OBLIQUITY + zTilted * COS_OBLIQUITY;
+  const len = Math.hypot(x, y, z) || 1;
+  return { x: x / len, y: y / len, z: z / len };
 }
 
 /** Obliquity of the body's rotation axis, radians. */

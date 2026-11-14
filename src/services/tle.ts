@@ -1,4 +1,5 @@
 import * as satellite from 'satellite.js';
+import { assetUrl } from '../lib/assets';
 
 export interface SatelliteData {
   satrec: satellite.SatRec;
@@ -172,7 +173,7 @@ export async function fetchSatellitesByGroup(group: string = 'starlink'): Promis
 
       // Secondary fallback to local file
       try {
-        const localResponse = await fetch('/starlink_fallback.txt');
+        const localResponse = await fetch(assetUrl('/starlink_fallback.txt'));
         if (localResponse.ok) {
           const localData = await localResponse.text();
           return resultFor(parseTLE(localData, group), 'local_fallback', now, errorDetails);

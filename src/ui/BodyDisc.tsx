@@ -1,6 +1,6 @@
 import { getBodyRecord, type BodyId } from '../lib/ephemeris/bodies';
 import { getTextureSet } from '../lib/textures/registry';
-import { ATMOSPHERES } from '../scene/Atmosphere';
+import { ATMOSPHERES } from '../scene/atmospheres';
 
 interface BodyDiscProps {
   id: BodyId;

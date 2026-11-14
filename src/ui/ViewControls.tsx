@@ -1,21 +1,21 @@
-import { Activity, Compass, Moon, Orbit, Route, Sun, Waypoints } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Activity, Camera, Compass, Moon, Orbit, Route, SlidersHorizontal, Sun, Waypoints } from 'lucide-react';
 import { useViewSettings } from '../scene/viewSettings';
+import { useCaptureFrame } from '../scene/captureFrame';
 import { ShareLink } from './ShareLink';
 import { useLanguage, useTranslation } from './i18n';
 
-/**
- * The top-right control cluster. Two view switches sit alongside the share
- * button: one drops the traced orbit lines when the field is too busy to read,
- * the other swaps the deep-space backdrop for a plain light one to see the
- * bodies against. The pills stay dark in both themes — they are instrument
- * chrome, legible over either backdrop.
- */
 interface ViewControlsProps {
   onOpenAtlas: () => void;
   onOpenDataHealth: () => void;
   onOpenJourneys: () => void;
 }
 
+/**
+ * Calm Apple Liquid Glass toolbar: primary navigation & share in one pill,
+ * render quality & frame capture in a compact second pill, and secondary scene
+ * toggles tucked neatly into an on-demand glass popover.
+ */
 export function ViewControls({ onOpenAtlas, onOpenDataHealth, onOpenJourneys }: ViewControlsProps) {
   const orbitsVisible = useViewSettings((s) => s.orbitsVisible);
   const toggleOrbits = useViewSettings((s) => s.toggleOrbits);
@@ -23,112 +23,217 @@ export function ViewControls({ onOpenAtlas, onOpenDataHealth, onOpenJourneys }: 
   const toggleFigures = useViewSettings((s) => s.toggleFigures);
   const theme = useViewSettings((s) => s.theme);
   const toggleTheme = useViewSettings((s) => s.toggleTheme);
+  const renderQuality = useViewSettings((s) => s.renderQuality);
+  const setRenderQuality = useViewSettings((s) => s.setRenderQuality);
+  const captureBusy = useCaptureFrame((s) => s.busy);
+  const requestCapture = useCaptureFrame((s) => s.requestCapture);
   const language = useLanguage((s) => s.language);
   const setLanguage = useLanguage((s) => s.setLanguage);
   const { t } = useTranslation();
 
-  const iconButton =
-    'pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border bg-black/70 backdrop-blur-xl transition-colors';
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!optionsOpen) return;
+    const onDown = (event: PointerEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setOptionsOpen(false);
+      }
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        setOptionsOpen(false);
+      }
+    };
+    window.addEventListener('pointerdown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [optionsOpen]);
 
   return (
-    <div className="pointer-events-none fixed right-6 top-6 z-30 hidden items-center gap-2 md:flex">
-      <button
-        type="button"
-        onClick={onOpenAtlas}
-        aria-label={t('openAtlas')}
-        title={t('openAtlas')}
-        className="pointer-events-auto flex h-10 items-center gap-2 rounded-full border border-sky-300/25 bg-sky-300/[0.08] px-3.5 text-[10px] uppercase tracking-[0.16em] text-sky-100 backdrop-blur-xl transition-colors hover:border-sky-300/55 hover:bg-sky-300/[0.14]"
-      >
-        <Compass className="h-4 w-4" aria-hidden />
-        {t('atlas')}
-      </button>
+    <div ref={menuRef} className="pointer-events-none fixed right-5 top-5 z-30 hidden items-center gap-2.5 md:flex">
+      {/* Primary navigation pill */}
+      <div className="apple-glass-pill pointer-events-auto flex h-10 items-center gap-0.5 rounded-full border p-1">
+        <button
+          type="button"
+          onClick={onOpenAtlas}
+          aria-label={t('openAtlas')}
+          title={t('openAtlas')}
+          className="flex h-8 items-center gap-1.5 rounded-full bg-white/[0.12] px-3.5 text-[11px] font-medium tracking-wide text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-colors hover:bg-white/[0.2]"
+        >
+          <Compass className="h-3.5 w-3.5" aria-hidden />
+          <span>{t('atlas')}</span>
+        </button>
 
-      <button
-        type="button"
-        onClick={onOpenJourneys}
-        aria-label={t('openJourneys')}
-        title={t('openJourneys')}
-        className="pointer-events-auto flex h-10 items-center gap-2 rounded-full border border-white/10 bg-black/70 px-3.5 text-[10px] uppercase tracking-[0.16em] text-white/70 backdrop-blur-xl transition-colors hover:border-sky-300/50 hover:text-sky-100"
-      >
-        <Route className="h-4 w-4" aria-hidden />
-        {t('journeys')}
-      </button>
+        <button
+          type="button"
+          onClick={onOpenJourneys}
+          aria-label={t('openJourneys')}
+          title={t('openJourneys')}
+          className="flex h-8 items-center gap-1.5 rounded-full px-3 text-[11px] font-medium tracking-wide text-white/75 transition-colors hover:bg-white/[0.09] hover:text-white"
+        >
+          <Route className="h-3.5 w-3.5" aria-hidden />
+          <span>{t('journeys')}</span>
+        </button>
 
-      <button
-        type="button"
-        onClick={onOpenDataHealth}
-        aria-label={t('openDataHealth')}
-        title={t('openDataHealth')}
-        className={`${iconButton} border-white/10 text-white/62 hover:border-sky-300/50 hover:text-sky-100`}
-      >
-        <Activity className="h-4 w-4" aria-hidden />
-      </button>
+        <span className="mx-0.5 h-3.5 w-px bg-white/12" aria-hidden />
 
-      <button
-        type="button"
-        onClick={toggleOrbits}
-        aria-pressed={orbitsVisible}
-        title={orbitsVisible ? t('hideOrbits') : t('showOrbits')}
-        aria-label={orbitsVisible ? t('hideOrbits') : t('showOrbits')}
-        className={`${iconButton} ${
-          orbitsVisible
-            ? 'border-sky-300/40 text-sky-100'
-            : 'border-white/10 text-white/45 hover:border-white/25 hover:text-white/80'
-        }`}
-      >
-        <Orbit className="h-4 w-4" />
-      </button>
-
-      <button
-        type="button"
-        onClick={toggleFigures}
-        aria-pressed={figuresVisible}
-        title={figuresVisible ? t('hideConstellations') : t('showConstellations')}
-        aria-label={figuresVisible ? t('hideConstellations') : t('showConstellations')}
-        className={`${iconButton} ${
-          figuresVisible
-            ? 'border-sky-300/40 text-sky-100'
-            : 'border-white/10 text-white/45 hover:border-white/25 hover:text-white/80'
-        }`}
-      >
-        <Waypoints className="h-4 w-4" />
-      </button>
-
-      <button
-        type="button"
-        onClick={toggleTheme}
-        title={theme === 'dark' ? t('switchLight') : t('switchDark')}
-        aria-label={theme === 'dark' ? t('switchLight') : t('switchDark')}
-        className={`${iconButton} border-white/10 text-white/70 hover:border-sky-300/50 hover:text-sky-100`}
-      >
-        {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-      </button>
-
-      <div
-        role="group"
-        aria-label={t('changeLanguage')}
-        className="pointer-events-auto flex h-10 items-center rounded-full border border-white/10 bg-black/70 p-1 backdrop-blur-xl"
-      >
-        {(['en', 'tr'] as const).map((option) => {
-          const active = language === option;
-          return (
-            <button
-              key={option}
-              type="button"
-              onClick={() => setLanguage(option)}
-              aria-pressed={active}
-              title={option === 'en' ? t('english') : t('turkish')}
-              className={`h-8 rounded-full px-2 text-[9px] uppercase tracking-[0.14em] transition-colors ${
-                active ? 'bg-sky-300/16 text-sky-100' : 'text-white/42 hover:text-white/80'
-              }`}
-            >
-              {option === 'en' ? 'EN' : 'TR'}
-            </button>
-          );
-        })}
+        <ShareLink embedded />
       </div>
 
-      <ShareLink />
+      {/* Render quality + frame capture + view options popover trigger */}
+      <div className="apple-glass-pill pointer-events-auto flex h-10 items-center gap-1 rounded-full border p-1">
+        <div role="group" aria-label={t('renderQuality')} className="flex items-center">
+          {([
+            ['auto', 'qualityAuto'],
+            ['4k', 'quality4k'],
+            ['8k', 'quality8k']
+          ] as const).map(([quality, labelKey]) => {
+            const active = renderQuality === quality;
+            return (
+              <button
+                key={quality}
+                type="button"
+                onClick={() => setRenderQuality(quality)}
+                aria-pressed={active}
+                title={t('renderQuality')}
+                className={`h-8 rounded-full px-2.5 text-[10px] font-medium uppercase tracking-wider transition-all ${
+                  active
+                    ? 'bg-white/[0.18] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]'
+                    : 'text-white/50 hover:text-white/90'
+                }`}
+              >
+                {t(labelKey)}
+              </button>
+            );
+          })}
+        </div>
+
+        <span className="h-3.5 w-px bg-white/12" aria-hidden />
+
+        <button
+          type="button"
+          disabled={captureBusy}
+          onClick={() => requestCapture(renderQuality === '4k' ? '4k' : '8k')}
+          title={renderQuality === '4k' ? t('capture4k') : t('capture8k')}
+          aria-label={renderQuality === '4k' ? t('capture4k') : t('capture8k')}
+          className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[10px] font-medium uppercase tracking-wider text-white/75 transition-colors hover:bg-white/[0.09] hover:text-white disabled:opacity-45"
+        >
+          <Camera className="h-3.5 w-3.5" aria-hidden />
+          <span>{captureBusy ? '…' : renderQuality === '4k' ? '4K' : '8K'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setOptionsOpen((open) => !open)}
+          aria-expanded={optionsOpen}
+          aria-label={t('cockpit')}
+          title={t('cockpit')}
+          className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
+            optionsOpen ? 'bg-white/[0.18] text-white' : 'text-white/65 hover:bg-white/[0.09] hover:text-white'
+          }`}
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
+        </button>
+      </div>
+
+      {/* Liquid Glass options popover */}
+      {optionsOpen && (
+        <div
+          role="dialog"
+          aria-label={t('cockpit')}
+          className="apple-glass pointer-events-auto absolute right-0 top-12 w-60 rounded-3xl border p-2.5 text-white"
+        >
+          <div className="space-y-1">
+            <button
+              type="button"
+              onClick={toggleOrbits}
+              aria-pressed={orbitsVisible}
+              aria-label={orbitsVisible ? t('hideOrbits') : t('showOrbits')}
+              className="flex w-full items-center justify-between rounded-2xl px-3 py-2 text-[12px] text-white/80 transition-colors hover:bg-white/[0.08]"
+            >
+              <span className="flex items-center gap-2.5">
+                <Orbit className="h-4 w-4 text-white/60" aria-hidden />
+                {t('orbits')}
+              </span>
+              <span className={`h-2 w-2 rounded-full ${orbitsVisible ? 'bg-sky-300' : 'bg-white/20'}`} />
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleFigures}
+              aria-pressed={figuresVisible}
+              aria-label={figuresVisible ? t('hideConstellations') : t('showConstellations')}
+              className="flex w-full items-center justify-between rounded-2xl px-3 py-2 text-[12px] text-white/80 transition-colors hover:bg-white/[0.08]"
+            >
+              <span className="flex items-center gap-2.5">
+                <Waypoints className="h-4 w-4 text-white/60" aria-hidden />
+                {t('constellations')}
+              </span>
+              <span className={`h-2 w-2 rounded-full ${figuresVisible ? 'bg-sky-300' : 'bg-white/20'}`} />
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? t('switchLight') : t('switchDark')}
+              className="flex w-full items-center justify-between rounded-2xl px-3 py-2 text-[12px] text-white/80 transition-colors hover:bg-white/[0.08]"
+            >
+              <span className="flex items-center gap-2.5">
+                {theme === 'dark' ? (
+                  <Sun className="h-4 w-4 text-white/60" aria-hidden />
+                ) : (
+                  <Moon className="h-4 w-4 text-white/60" aria-hidden />
+                )}
+                {t('appearance')}
+              </span>
+              <span className="text-[11px] text-white/45">{theme === 'dark' ? 'Dark' : 'Light'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setOptionsOpen(false);
+                onOpenDataHealth();
+              }}
+              aria-label={t('openDataHealth')}
+              className="flex w-full items-center justify-between rounded-2xl px-3 py-2 text-[12px] text-white/80 transition-colors hover:bg-white/[0.08]"
+            >
+              <span className="flex items-center gap-2.5">
+                <Activity className="h-4 w-4 text-white/60" aria-hidden />
+                {t('dataHealth')}
+              </span>
+            </button>
+          </div>
+
+          <div className="mt-2 flex items-center justify-between border-t border-white/10 px-2 pt-2.5">
+            <span className="text-[11px] text-white/45">{t('language')}</span>
+            <div role="group" aria-label={t('changeLanguage')} className="flex rounded-full bg-white/[0.06] p-0.5">
+              {(['en', 'tr'] as const).map((option) => {
+                const active = language === option;
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    onClick={() => setLanguage(option)}
+                    aria-pressed={active}
+                    className={`rounded-full px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider transition-colors ${
+                      active ? 'bg-white/[0.18] text-white' : 'text-white/45 hover:text-white/85'
+                    }`}
+                  >
+                    {option === 'en' ? 'EN' : 'TR'}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

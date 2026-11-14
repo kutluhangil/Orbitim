@@ -1,3 +1,5 @@
+import { assetUrl } from '../lib/assets';
+
 export type EvidenceClass = 'observed' | 'calculated' | 'operational' | 'reference';
 
 export interface SourceCopy {
@@ -55,7 +57,7 @@ export const SOURCE_REGISTRY: readonly SourceRecord[] = [
     evidence: 'observed',
     title: 'Rendered surfaces and moon models',
     provider: 'NASA / USGS / JPL · Solar System Scope CC BY 4.0',
-    sourceUrl: '/textures/ATTRIBUTION.md',
+    sourceUrl: assetUrl('/textures/ATTRIBUTION.md'),
     updateModel: { en: 'Versioned project assets', tr: 'Sürümlü proje varlıkları' },
     scope: {
       en: 'Published global mosaics and official NASA 3D Resources models where coverage permits.',

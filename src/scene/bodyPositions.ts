@@ -27,7 +27,12 @@ export function updatePositions(registry: PositionRegistry, date: Date): void {
       const parent = registry.get(record.parent!)!;
       const parentRecord = getBodyRecord(record.parent!);
       const parentRadius = sceneRadiusOf(record.parent!);
-      const distance = moonOrbitToScene(record.orbitRadiusKm!, parentRadius, parentRecord.radiusKm);
+      const distance = moonOrbitToScene(
+        record.orbitRadiusKm!,
+        parentRadius,
+        parentRecord.radiusKm,
+        parentRecord.rings?.outerRadii
+      );
 
       // Where a real theory exists, place the moon on its true instantaneous
       // bearing and compress only the radius. The direction is an equatorial-of-

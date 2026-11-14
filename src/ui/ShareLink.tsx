@@ -25,14 +25,14 @@ function currentState(): ShareState {
   };
 }
 
-/**
- * Copies a link to exactly what is on screen — this body, this instant, this
- * rate. The instant is stamped at the click, so the shared sky is the one the
- * sharer is looking at, not whatever it drifts to afterwards.
- */
 type Status = 'idle' | 'copied' | 'address-bar';
 
-export function ShareLink() {
+interface ShareLinkProps {
+  /** Embedded mode strips outer pill chrome when hosted inside a grouped glass bar. */
+  embedded?: boolean;
+}
+
+export function ShareLink({ embedded = false }: ShareLinkProps) {
   const [status, setStatus] = useState<Status>('idle');
   const { t } = useTranslation();
 
@@ -44,8 +44,6 @@ export function ShareLink() {
 
   const share = async () => {
     const state = currentState();
-    // Always update the address bar first, so the link is recoverable even if
-    // the clipboard is blocked (an insecure context, or a denied permission).
     replaceShareState(state);
     try {
       await navigator.clipboard.writeText(shareUrl(state));
@@ -61,10 +59,15 @@ export function ShareLink() {
     <button
       type="button"
       onClick={share}
-      className="pointer-events-auto flex h-10 items-center gap-2 rounded-full border border-white/10 bg-black/70 px-3.5 text-[10px] uppercase tracking-[0.2em] text-white/70 backdrop-blur-xl transition-colors hover:border-sky-300/50 hover:text-sky-100"
+      aria-label={t('shareView')}
+      className={
+        embedded
+          ? 'flex h-8 items-center gap-1.5 rounded-full px-3 text-[11px] font-medium tracking-wide text-white/75 transition-colors hover:bg-white/[0.09] hover:text-white'
+          : 'apple-glass-pill pointer-events-auto flex h-10 items-center gap-2 rounded-full border px-3.5 text-[11px] font-medium tracking-wide text-white/80 transition-colors hover:text-white'
+      }
     >
       {status === 'copied' ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Link2 className="h-3.5 w-3.5" />}
-      {label}
+      <span>{status === 'idle' && embedded ? label.split(' ')[0] : label}</span>
     </button>
   );
 }

@@ -1,4 +1,4 @@
-import { readApiJson } from './readApiJson';
+import { fetchStaticSnapshot } from './staticData';
 
 export type ExoplanetMethod =
   | 'all'
@@ -42,16 +42,26 @@ export interface ExoplanetPage {
   fetchedAt: string;
 }
 
-interface ExoplanetPayload {
+const METHOD_FILTERS: Record<ExoplanetMethod, string | null> = {
+  all: null,
+  astrometry: 'Astrometry',
+  'disk-kinematics': 'Disk Kinematics',
+  'eclipse-timing-variations': 'Eclipse Timing Variations',
+  'orbital-brightness-modulation': 'Orbital Brightness Modulation',
+  'pulsar-timing': 'Pulsar Timing',
+  'pulsation-timing-variations': 'Pulsation Timing Variations',
+  transit: 'Transit',
+  'transit-timing-variations': 'Transit Timing Variations',
+  'radial-velocity': 'Radial Velocity',
+  imaging: 'Imaging',
+  microlensing: 'Microlensing'
+};
+
+interface ExoplanetSnapshot {
   records?: unknown;
-  total?: unknown;
-  page?: unknown;
-  limit?: unknown;
   source?: unknown;
   sourceUrl?: unknown;
   fetchedAt?: unknown;
-  error?: unknown;
-  detail?: unknown;
 }
 
 function nullableNumber(value: unknown): value is number | null {
@@ -75,30 +85,51 @@ function isExoplanetRecord(value: unknown): value is ExoplanetRecord {
     && nullableNumber(record.eccentricity);
 }
 
+let cachedSnapshot: { records: ExoplanetRecord[]; source: string; sourceUrl: string; fetchedAt: string } | null = null;
+
+async function loadCatalogue(signal?: AbortSignal) {
+  if (cachedSnapshot) return cachedSnapshot;
+  const payload = await fetchStaticSnapshot<ExoplanetSnapshot>('exoplanets.json', signal);
+  if (!Array.isArray(payload.records) || !payload.records.every(isExoplanetRecord)
+    || typeof payload.source !== 'string' || typeof payload.sourceUrl !== 'string' || typeof payload.fetchedAt !== 'string') {
+    throw new Error('NASA Exoplanet Archive snapshot did not have the expected shape.');
+  }
+  const fetchedAt = new Date(payload.fetchedAt);
+  if (Number.isNaN(fetchedAt.getTime())) {
+    throw new Error(`NASA Exoplanet Archive snapshot has an invalid fetchedAt timestamp: ${payload.fetchedAt}`);
+  }
+  cachedSnapshot = {
+    records: payload.records,
+    source: payload.source,
+    sourceUrl: payload.sourceUrl,
+    fetchedAt: fetchedAt.toISOString()
+  };
+  return cachedSnapshot;
+}
+
 export async function fetchExoplanets(
   { q = '', method = 'all', page = 0, limit = 48 }: { q?: string; method?: ExoplanetMethod; page?: number; limit?: number },
   signal?: AbortSignal
 ): Promise<ExoplanetPage> {
-  const query = new URLSearchParams({ q, method, page: String(page), limit: String(limit) });
-  const response = await fetch(`/api/exoplanets?${query}`, { signal });
-  const payload = await readApiJson<ExoplanetPayload>(response, 'NASA Exoplanet Archive endpoint');
-  if (!response.ok) throw new Error(`${String(payload.error ?? 'NASA Exoplanet Archive request failed.')}${payload.detail ? ` ${String(payload.detail)}` : ''}`);
-  if (!Array.isArray(payload.records) || !payload.records.every(isExoplanetRecord) || typeof payload.total !== 'number' || !Number.isSafeInteger(payload.total)
-    || typeof payload.page !== 'number' || !Number.isSafeInteger(payload.page) || typeof payload.limit !== 'number' || !Number.isSafeInteger(payload.limit)
-    || typeof payload.source !== 'string' || typeof payload.sourceUrl !== 'string' || typeof payload.fetchedAt !== 'string') {
-    throw new Error('NASA Exoplanet Archive response did not have the expected shape.');
-  }
-  const fetchedAt = new Date(payload.fetchedAt);
-  if (Number.isNaN(fetchedAt.getTime()) || fetchedAt.toISOString() !== payload.fetchedAt) {
-    throw new Error(`NASA Exoplanet Archive response has an invalid fetchedAt timestamp: ${payload.fetchedAt}`);
-  }
+  const snapshot = await loadCatalogue(signal);
+  const needle = q.trim().toUpperCase();
+  const discoveryMethod = METHOD_FILTERS[method] ?? null;
+
+  const filtered = snapshot.records.filter((record) => {
+    if (needle && !record.name.toUpperCase().includes(needle) && !record.hostName.toUpperCase().includes(needle)) {
+      return false;
+    }
+    return discoveryMethod === null || record.discoveryMethod === discoveryMethod;
+  });
+
+  const start = page * limit;
   return {
-    records: payload.records,
-    total: payload.total,
-    page: payload.page,
-    limit: payload.limit,
-    source: payload.source,
-    sourceUrl: payload.sourceUrl,
-    fetchedAt: payload.fetchedAt
+    records: filtered.slice(start, start + limit),
+    total: filtered.length,
+    page,
+    limit,
+    source: snapshot.source,
+    sourceUrl: snapshot.sourceUrl,
+    fetchedAt: snapshot.fetchedAt
   };
 }

@@ -164,7 +164,7 @@ export function SatellitePanel() {
       aria-label={t('satellites')}
       /* Bottom left on desktop: the info panel owns the right column and the
          body rail ends above this, so the three never overlap. */
-      className="pointer-events-auto fixed bottom-24 left-6 z-20 w-56 rounded-2xl border border-white/10 bg-black/55 backdrop-blur-xl"
+      className="apple-glass apple-scroll pointer-events-auto fixed bottom-20 left-5 z-20 w-56 rounded-[22px] border"
     >
       <button
         type="button"
