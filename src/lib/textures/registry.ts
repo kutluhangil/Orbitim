@@ -15,6 +15,8 @@ export interface BodyTextureSet {
   map: Record<Lod, string>;
   /** Radar surface mosaic when an opaque atmosphere hides the ground (Venus). */
   surfaceMap?: string;
+  /** Tangent-space surface normal map, loaded in linear space (`NoColorSpace`). */
+  normalMap?: Record<Lod, string> | string;
   /** City lights, Earth only. */
   emissiveMap?: Record<Lod, string>;
   /** Ocean/land roughness, low over sea for the sun-glint. Earth only. */
@@ -40,11 +42,12 @@ export const TEXTURES: Partial<Record<BodyId, BodyTextureSet>> = {
   // featureless sulphuric-yellow ball, and the surface is never seen through it.
   // Magellan's 8K radar surface plate is wired separately for radar inspection.
   venus: {
-    map: { far: `${T}/2k_venus_atmosphere.webp`, near: `${T}/2k_venus_atmosphere.webp` },
+    map: { far: `${T}/2k_venus_atmosphere.webp`, near: `${T}/4k_venus_atmosphere.webp` },
     surfaceMap: `${T}/8k_venus_surface.jpg`
   },
   earth: {
     map: { far: `${T}/2k_earth_daymap.jpg`, near: `${T}/8k_earth_daymap.jpg` },
+    normalMap: `${T}/4k_earth_normal.webp`,
     emissiveMap: { far: `${T}/8k_earth_nightmap.jpg`, near: `${T}/8k_earth_nightmap.jpg` },
     roughnessMap: `${T}/earth_roughness.webp`,
     cloudMap: `${T}/8k_earth_clouds.jpg`
@@ -60,7 +63,10 @@ export const TEXTURES: Partial<Record<BodyId, BodyTextureSet>> = {
   },
   uranus: { map: { far: `${T}/2k_uranus.jpg`, near: `${T}/2k_uranus.jpg` } },
   neptune: { map: { far: `${T}/2k_neptune.jpg`, near: `${T}/2k_neptune.jpg` } },
-  moon: { map: { far: `${T}/2k_moon.jpg`, near: `${T}/8k_moon.jpg` } },
+  moon: {
+    map: { far: `${T}/2k_moon.jpg`, near: `${T}/8k_moon.jpg` },
+    normalMap: `${T}/moon_normal.webp`
+  },
   // NASA 3D Resources equirectangular maps, built from Galileo/Voyager imaging.
   // These are the published global mosaics; partial-coverage products are not
   // used as if they were complete worlds. See public/textures/ATTRIBUTION.md.

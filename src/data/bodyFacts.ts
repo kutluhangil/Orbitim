@@ -2,9 +2,10 @@ import type { BodyId } from '../lib/ephemeris/bodies';
 
 /**
  * Static fact sheet. Every value is from the NASA Planetary Fact Sheet
- * (https://nssdc.gsfc.nasa.gov/planetary/factsheet/) or the NASA mission pages.
- * Live values — distance, phase, magnitude — are never stored here; they are
- * computed from the ephemeris at render time.
+ * (https://nssdc.gsfc.nasa.gov/planetary/factsheet/), NASA Science moon pages
+ * (https://science.nasa.gov/solar-system/moons/), or JPL Solar System Dynamics
+ * (https://ssd.jpl.nasa.gov/sats/). Live values — distance, phase, magnitude —
+ * are never stored here; they are computed from the ephemeris at render time.
  */
 export interface BodyFacts {
   tagline: string;
@@ -82,7 +83,7 @@ export const BODY_FACTS: Record<BodyId, BodyFacts> = {
     meanTemp: '−110 °C',
     dayLength: '9.93 hours',
     yearLength: '11.86 years',
-    moons: 101,
+    moons: 115,
     atmosphere: 'Hydrogen 90%, helium 10%',
     activeMissions: ['Juno', 'JUICE (cruise)', 'Europa Clipper (cruise)']
   },
@@ -92,8 +93,8 @@ export const BODY_FACTS: Record<BodyId, BodyFacts> = {
     gravity: '9.0 m/s²',
     meanTemp: '−140 °C',
     dayLength: '10.66 hours',
-    yearLength: '29.46 years',
-    moons: 274,
+    yearLength: '29.45 years',
+    moons: 293,
     atmosphere: 'Hydrogen 96%, helium 3%',
     activeMissions: ['None in orbit since Cassini ended in 2017']
   },
@@ -104,7 +105,7 @@ export const BODY_FACTS: Record<BodyId, BodyFacts> = {
     meanTemp: '−195 °C',
     dayLength: '17.24 hours, retrograde',
     yearLength: '84.01 years',
-    moons: 28,
+    moons: 29,
     atmosphere: 'Hydrogen 83%, helium 15%, methane 2%',
     activeMissions: ['None. Visited once, by Voyager 2 in 1986']
   },
@@ -194,7 +195,7 @@ export const BODY_FACTS: Record<BodyId, BodyFacts> = {
     yearLength: '0.32 days around Mars',
     moons: null,
     atmosphere: 'None',
-    activeMissions: ['MMX (launch 2026)']
+    activeMissions: ['MMX (cruise, arrival 2027)']
   },
   deimos: {
     tagline: 'Smaller of the two Martian moons, barely 12 km across.',
@@ -276,7 +277,7 @@ export const BODY_FACTS: Record<BodyId, BodyFacts> = {
   tethys: {
     tagline: 'An ice-rich Saturnian moon dominated by the Odysseus impact basin and Ithaca Chasma.',
     massKg: '6.176 × 10^20 kg',
-    gravity: '0.145 m/s²',
+    gravity: '0.146 m/s²',
     meanTemp: '−187 °C',
     dayLength: '45.3 hours, tidally locked',
     yearLength: '1.888 days around Saturn',
@@ -320,7 +321,7 @@ export const BODY_FACTS: Record<BodyId, BodyFacts> = {
   titania: {
     tagline: 'The largest moon of Uranus, cut by great canyons of ice.',
     massKg: '3.40 × 10^21 kg',
-    gravity: '0.379 m/s²',
+    gravity: '0.365 m/s²',
     meanTemp: '−203 °C',
     dayLength: '8.71 days, tidally locked',
     yearLength: '8.71 days around Uranus',
@@ -331,7 +332,7 @@ export const BODY_FACTS: Record<BodyId, BodyFacts> = {
   oberon: {
     tagline: 'The outermost large moon of Uranus, dark and heavily cratered.',
     massKg: '3.08 × 10^21 kg',
-    gravity: '0.346 m/s²',
+    gravity: '0.354 m/s²',
     meanTemp: '−203 °C',
     dayLength: '13.46 days, tidally locked',
     yearLength: '13.46 days around Uranus',

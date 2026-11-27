@@ -175,6 +175,125 @@ canvas {
   animation: body-name-reveal 2600ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+/* Continuous west-to-east equirectangular globe rotation for BodyDisc. */
+@keyframes globe-spin {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: -200% 50%;
+  }
+}
+
+.globe-spin {
+  animation: globe-spin 22s linear infinite;
+  will-change: background-position;
+}
+
+.group:hover .globe-spin-hover,
+.group\/moon:hover .globe-spin-hover,
+.globe-spin-hover:hover {
+  animation: globe-spin 18s linear infinite;
+  will-change: background-position;
+}
+
+/* Shimmering deep-space aurora & starlight behind translucent glass overlays. */
+@keyframes cosmos-shimmer {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(1.5%, -1.5%, 0) scale(1.045);
+  }
+}
+
+.cosmos-shimmer {
+  animation: cosmos-shimmer 14s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes stardust-twinkle {
+  0%,
+  100% {
+    opacity: 0.24;
+  }
+  50% {
+    opacity: 0.56;
+  }
+}
+
+.stardust-twinkle {
+  animation: stardust-twinkle 7s ease-in-out infinite;
+  will-change: opacity;
+}
+
+/* Celestial bloom ring pulse during the Landing -> Simulation warp transition. */
+@keyframes warp-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  32% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+
+.warp-flash {
+  animation: warp-flash 680ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+/* Crisp Apple spring entrance animations for overlays, cards and HUD. */
+@keyframes glass-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.glass-modal-in {
+  animation: glass-modal-in 440ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes card-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.card-rise {
+  animation: card-rise 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes hud-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.hud-in {
+  animation: hud-enter 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rise,
   .sweep::after,
@@ -182,7 +301,17 @@ canvas {
   .hud-corner,
   .value-flash,
   .scan-drift,
-  .body-name-reveal {
+  .body-name-reveal,
+  .globe-spin,
+  .group:hover .globe-spin-hover,
+  .group\/moon:hover .globe-spin-hover,
+  .globe-spin-hover:hover,
+  .cosmos-shimmer,
+  .stardust-twinkle,
+  .warp-flash,
+  .glass-modal-in,
+  .card-rise,
+  .hud-in {
     animation: none;
   }
 }
@@ -190,54 +319,62 @@ canvas {
 /* Apple Liquid Glass system surfaces & calm transparent scrollbars. */
 .apple-glass {
   background: linear-gradient(
-    155deg,
-    rgba(255, 255, 255, 0.09) 0%,
-    rgba(255, 255, 255, 0.03) 48%,
-    rgba(10, 14, 24, 0.44) 100%
+    152deg,
+    rgba(255, 255, 255, 0.115) 0%,
+    rgba(255, 255, 255, 0.04) 42%,
+    rgba(8, 13, 26, 0.48) 100%
   );
-  border-color: rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(28px) saturate(185%) brightness(1.06);
-  -webkit-backdrop-filter: blur(28px) saturate(185%) brightness(1.06);
+  border-color: rgba(255, 255, 255, 0.17);
+  backdrop-filter: blur(34px) saturate(195%) brightness(1.07);
+  -webkit-backdrop-filter: blur(34px) saturate(195%) brightness(1.07);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.04),
-    0 24px 48px -16px rgba(0, 0, 0, 0.58);
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    0 28px 64px -18px rgba(0, 0, 0, 0.62);
 }
 
 .apple-glass-pill {
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.11) 0%,
-    rgba(255, 255, 255, 0.045) 55%,
-    rgba(12, 16, 26, 0.42) 100%
+    rgba(255, 255, 255, 0.13) 0%,
+    rgba(255, 255, 255, 0.05) 52%,
+    rgba(10, 15, 28, 0.44) 100%
   );
-  border-color: rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(24px) saturate(180%) brightness(1.05);
-  -webkit-backdrop-filter: blur(24px) saturate(180%) brightness(1.05);
+  border-color: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(28px) saturate(190%) brightness(1.06);
+  -webkit-backdrop-filter: blur(28px) saturate(190%) brightness(1.06);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.04),
-    0 14px 36px -12px rgba(0, 0, 0, 0.55);
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    0 16px 38px -12px rgba(0, 0, 0, 0.58);
 }
 
 .apple-glass-light {
   background: linear-gradient(
     160deg,
-    rgba(255, 255, 255, 0.84) 0%,
-    rgba(246, 249, 255, 0.68) 100%
+    rgba(255, 255, 255, 0.86) 0%,
+    rgba(244, 248, 255, 0.72) 100%
   );
-  border-color: rgba(15, 23, 42, 0.1);
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border-color: rgba(15, 23, 42, 0.11);
+  backdrop-filter: blur(30px) saturate(185%);
+  -webkit-backdrop-filter: blur(30px) saturate(185%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
     0 18px 40px -14px rgba(15, 23, 42, 0.16);
 }
 
 .apple-glass-sub {
-  background: rgba(255, 255, 255, 0.045);
-  border: 1px solid rgba(255, 255, 255, 0.085);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background: linear-gradient(
+    158deg,
+    rgba(255, 255, 255, 0.075) 0%,
+    rgba(255, 255, 255, 0.028) 55%,
+    rgba(10, 16, 30, 0.28) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.115);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 12px 30px -16px rgba(0, 0, 0, 0.45);
 }
 
 .apple-scroll {

@@ -6,6 +6,8 @@ interface BodyDiscProps {
   id: BodyId;
   /** Tailwind size classes for the disc, e.g. `h-14 w-14`. */
   className?: string;
+  /** Continuously spin the equirectangular surface map like a living 3D globe. */
+  rotating?: boolean;
 }
 
 /**
@@ -17,33 +19,52 @@ interface BodyDiscProps {
  * Pure CSS, no WebGL — it is a chip for the dossier header, not a second render
  * of the sphere already on screen.
  */
-export function BodyDisc({ id, className }: BodyDiscProps) {
+export function BodyDisc({ id, className, rotating = false }: BodyDiscProps) {
   const record = getBodyRecord(id);
   const textureUrl = getTextureSet(id)?.map.far ?? null;
   const glow = ATMOSPHERES[id]?.color ?? record.color;
+  const isStar = record.kind === 'star';
 
   return (
     <div
       className={`relative shrink-0 overflow-hidden rounded-full ${className ?? ''}`}
-      style={{ boxShadow: `0 0 28px -6px ${glow}`, backgroundColor: record.color }}
+      style={{
+        boxShadow: isStar
+          ? `0 0 32px -4px ${glow}, inset 0 0 10px rgba(255,244,214,0.45)`
+          : `0 0 28px -6px ${glow}, inset 0 0 10px -2px ${glow}55`,
+        backgroundColor: record.color
+      }}
     >
       {textureUrl && (
         <span
-          className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url(${textureUrl})` }}
+          className={`absolute inset-0 ${rotating ? 'globe-spin' : 'globe-spin-hover'}`}
+          style={{
+            backgroundImage: `url(${textureUrl})`,
+            backgroundSize: '200% 100%',
+            backgroundRepeat: 'repeat-x',
+            backgroundPosition: '25% 50%'
+          }}
           aria-hidden
         />
       )}
-      {/* Fake sphere: a highlight upper-left falling to a shadowed limb. */}
+      {/* Spherical limb curvature, crescent terminator depth, and sunlit dome. */}
       <span
         className="absolute inset-0"
         style={{
-          background:
-            'radial-gradient(circle at 34% 30%, rgba(255,255,255,0.35), rgba(255,255,255,0) 42%), radial-gradient(circle at 70% 74%, rgba(0,0,0,0.72), rgba(0,0,0,0) 60%)'
+          background: isStar
+            ? 'radial-gradient(circle at 36% 32%, rgba(255,255,240,0.42), rgba(255,190,85,0.06) 52%, rgba(120,35,0,0.45) 100%)'
+            : 'radial-gradient(circle at 30% 28%, rgba(255,255,255,0.38), rgba(255,255,255,0.07) 26%, rgba(255,255,255,0) 48%), radial-gradient(circle at 74% 72%, rgba(2,6,18,0.88) 0%, rgba(2,6,18,0.5) 36%, rgba(2,6,18,0.06) 64%, rgba(0,0,0,0) 78%), radial-gradient(circle at 50% 50%, transparent 56%, rgba(0,0,0,0.48) 100%)'
         }}
         aria-hidden
       />
-      <span className="absolute inset-0 rounded-full ring-1 ring-inset ring-white/10" aria-hidden />
+      {/* Subtle atmospheric rim + Apple glass edge glint. */}
+      <span
+        className="absolute inset-0 rounded-full ring-1 ring-inset ring-white/20"
+        style={{
+          boxShadow: 'inset 1px 1px 2px rgba(255,255,255,0.28)'
+        }}
+        aria-hidden
+      />
     </div>
   );
 }

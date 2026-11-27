@@ -110,9 +110,11 @@ export function BodyRail() {
                     isActive ? 'brightness-110 saturate-110' : 'brightness-75 saturate-75 group-hover:brightness-100 group-hover:saturate-100'
                   }`}
                 />
-                <span className={`pointer-events-none absolute bottom-full left-1/2 mb-3 -translate-x-1/2 whitespace-nowrap rounded-full border px-3 py-1.5 text-[9px] uppercase tracking-[0.2em] opacity-0 shadow-lg transition-[opacity,transform] duration-150 group-hover:-translate-y-0.5 group-hover:opacity-100 group-focus-visible:-translate-y-0.5 group-focus-visible:opacity-100 ${tooltip}`}>
-                  {name}
-                </span>
+                {!(moons.length > 0 && moonDockOpen) && (
+                  <span className={`pointer-events-none absolute bottom-full left-1/2 mb-3 -translate-x-1/2 whitespace-nowrap rounded-full border px-3 py-1.5 text-[9px] uppercase tracking-[0.2em] opacity-0 shadow-lg transition-[opacity,transform] duration-150 group-hover:-translate-y-0.5 group-hover:opacity-100 group-focus-visible:-translate-y-0.5 group-focus-visible:opacity-100 ${tooltip}`}>
+                    {name}
+                  </span>
+                )}
               </button>
 
               {moons.length > 0 && (
@@ -138,10 +140,9 @@ export function BodyRail() {
                   role="group"
                   aria-label={t('moonsOf', { body: name })}
                   onKeyDown={closeMoonDock}
-                  className={`pointer-events-auto absolute bottom-[calc(100%+0.85rem)] left-1/2 z-50 -translate-x-1/2 rounded-[1.15rem] border p-1.5 shadow-2xl backdrop-blur-xl ${moonDock}`}
+                  className={`pointer-events-auto absolute bottom-[calc(100%+0.75rem)] left-1/2 z-50 -translate-x-1/2 rounded-[1.25rem] border px-2.5 pb-2 pt-1.5 before:absolute before:inset-x-0 before:-bottom-4 before:h-4 before:content-[''] ${moonDock}`}
                 >
-                  <span className={`absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 border-b border-r ${light ? 'border-slate-300 bg-white' : 'border-white/15 bg-black'}`} aria-hidden />
-                  <span className={`mb-1 block px-2 pt-0.5 text-center text-[7px] uppercase tracking-[0.2em] ${light ? 'text-slate-400' : 'text-white/38'}`}>
+                  <span className={`mb-1.5 block whitespace-nowrap px-1.5 text-center text-[8px] font-medium uppercase tracking-[0.18em] ${light ? 'text-slate-500' : 'text-white/55'}`}>
                     {t('moonsOf', { body: name })}
                   </span>
                   <ul className="relative flex items-end gap-1">

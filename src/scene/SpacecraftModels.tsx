@@ -71,7 +71,7 @@ function JamesWebbModel({ displayRadius }: { displayRadius: number }) {
   );
 
   const shieldLayers = useMemo(() => Array.from({ length: 5 }, (_, index) => index), []);
-  const modelScale = displayRadius / 2.75;
+  const modelScale = displayRadius / 3.85;
 
   return (
     <group scale={modelScale} rotation={[0.28, -0.58, -0.1]}>

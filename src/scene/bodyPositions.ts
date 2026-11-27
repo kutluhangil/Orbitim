@@ -56,7 +56,7 @@ export function updatePositions(registry: PositionRegistry, date: Date): void {
       target.set(
         parent.x + distance * Math.cos(angle),
         parent.y + distance * Math.sin(angle) * Math.sin(inclination),
-        parent.z + distance * Math.sin(angle) * Math.cos(inclination)
+        parent.z - distance * Math.sin(angle) * Math.cos(inclination)
       );
       continue;
     }

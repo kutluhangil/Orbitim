@@ -11,13 +11,15 @@ const PERIOD_DAYS: Record<string, number> = {
   venus: 224.7,
   earth: 365.256,
   mars: 686.98,
-  ceres: 1681.6,
+  ceres: 1680.05,
   jupiter: 4332.59,
   saturn: 10759.22,
   uranus: 30688.5,
   neptune: 60182,
   pluto: 90560
 };
+
+const SLATE_SKY = new THREE.Color('#94a3b8');
 
 interface OrbitPathProps {
   id: BodyId;
@@ -34,34 +36,48 @@ interface OrbitPathProps {
 export function OrbitPath({ id, date, highlighted }: OrbitPathProps) {
   const record = getBodyRecord(id);
 
-  const points = useMemo(() => {
+  const trace = useMemo(() => {
     const period = PERIOD_DAYS[id];
     if (!period) return null;
     const samples = 512;
-    const traced: THREE.Vector3[] = [];
+    const points: THREE.Vector3[] = [];
+    const vertexColors: [number, number, number, number][] = [];
+
+    const base = new THREE.Color(record.color);
+    const muted = base.clone().lerp(SLATE_SKY, 0.45);
+    const wakeTint = muted.clone().lerp(base, 0.32);
+    const farTint = muted.clone().lerp(SLATE_SKY, 0.38);
+    const tint = new THREE.Color();
+
     for (let i = 0; i <= samples; i++) {
-      const sampleDate = new Date(date.getTime() + (i / samples) * period * 86400000);
+      const u = i / samples;
+      const sampleDate = new Date(date.getTime() + u * period * 86400000);
       const [x, y, z] = heliocentricToScene(getBodyState(id, sampleDate).heliocentric);
-      traced.push(new THREE.Vector3(x, y, z));
+      points.push(new THREE.Vector3(x, y, z));
+
+      const glow = Math.pow(0.5 + 0.5 * Math.cos(u * Math.PI * 2), 1.35);
+      tint.copy(farTint).lerp(wakeTint, glow);
+      const alpha = 0.16 + 0.84 * glow;
+      vertexColors.push([tint.r, tint.g, tint.b, alpha]);
     }
-    return traced;
+    return { points, vertexColors };
     // The trace is recomputed only when the body changes; a fixed epoch keeps
     // the line stable while simulated time runs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, [id, record.color]);
 
-  if (!points) return null;
+  if (!trace) return null;
 
   return (
     <Line
-      points={points}
-      color={record.color}
+      points={trace.points}
+      vertexColors={trace.vertexColors}
       transparent
       /* The traces are scaffolding, not subject: faint enough that the planets
          and the star field read first, and only the focused orbit is drawn up
          to where it can be followed by eye. */
-      opacity={highlighted ? 0.34 : 0.075}
-      lineWidth={highlighted ? 1.2 : 0.9}
+      opacity={highlighted ? 0.28 : 0.11}
+      lineWidth={highlighted ? 1.05 : 0.7}
       depthWrite={false}
     />
   );

@@ -86,7 +86,7 @@ function MinorBodyMarker({ body, dot }: { body: MinorBody; dot: THREE.Texture })
       {/* The orbit is in absolute scene coordinates and must stay put; only the
           marker rides the body's moving position. */}
       {orbitsVisible && (
-        <Line points={orbitPoints} color={color} transparent opacity={0.06} lineWidth={0.7} depthWrite={false} />
+        <Line points={orbitPoints} color={color} transparent opacity={0.045} lineWidth={0.55} depthWrite={false} />
       )}
 
       <group ref={group}>

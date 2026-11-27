@@ -34,9 +34,9 @@ const SATELLITE_STANDOFF = 1600 * KM_TO_SCENE;
 const CHASE_BEHIND = 0.8;
 const CHASE_ABOVE = 0.6;
 /** Framing distance for the intentionally display-scaled deep-space vehicles. */
-const SPACECRAFT_STANDOFF = 5.8;
+const SPACECRAFT_STANDOFF = 1.65;
 /** Prevents a wheel zoom from crossing the display model's silhouette. */
-const SPACECRAFT_MIN_DISTANCE = 1.8;
+const SPACECRAFT_MIN_DISTANCE = 0.55;
 /** Camera position and look-at point of the whole-system view. */
 const OVERVIEW_POSITION = new THREE.Vector3(0, 340, 720);
 /** Vertical field of view the scene was framed at, and the aspect it assumes. */

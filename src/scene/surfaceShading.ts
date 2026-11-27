@@ -48,22 +48,23 @@ const ZONAL_DRIFT: Partial<Record<BodyId, number>> = {
  * Luminance-derived screen-space micro-relief strength for rocky and icy
  * worlds, so craters, scarps and tectonic ridges catch low-angle terminator
  * sunlight cleanly in 4K/8K close-ups without inventing unseen topography.
+ * Disabled automatically whenever a genuine elevation normalMap is bound.
  */
 const SOLID_RELIEF_STRENGTH: Partial<Record<BodyId, number>> = {
-  mercury: 0.42,
-  moon: 0.46,
-  mars: 0.34,
-  earth: 0.24,
-  ceres: 0.44,
-  pluto: 0.36,
-  charon: 0.4,
-  io: 0.28,
-  europa: 0.38,
-  ganymede: 0.36,
-  callisto: 0.42,
-  enceladus: 0.38,
-  rhea: 0.4,
-  iapetus: 0.36
+  mercury: 0.32,
+  moon: 0.3,
+  mars: 0.26,
+  earth: 0.16,
+  ceres: 0.34,
+  pluto: 0.28,
+  charon: 0.3,
+  io: 0.2,
+  europa: 0.28,
+  ganymede: 0.26,
+  callisto: 0.32,
+  enceladus: 0.28,
+  rhea: 0.3,
+  iapetus: 0.26
 };
 
 const VARYINGS = /* glsl */ `
@@ -278,7 +279,8 @@ export function useBodyShading(
   registry: PositionRegistry,
   atmosphereColor?: string | null,
   cloudShadowMap?: THREE.Texture | null,
-  ringShadow?: RingShadow | null
+  ringShadow?: RingShadow | null,
+  hasNormalMap?: boolean
 ): BodyShading {
   const casters = useMemo(() => solarOccludersFor(id), [id]);
   const drifts = ZONAL_DRIFT[id] !== undefined;
@@ -328,6 +330,9 @@ export function useBodyShading(
   // The cloud map is shared with the shell and only resident at the near level,
   // so the sampler follows it in and out rather than being fixed at compile.
   uniforms.uCloudShadow.value = cloudShadowMap ?? NO_CLOUD;
+  // Genuine elevation normal maps (Moon LOLA, Earth) replace albedo-derived
+  // micro-relief cleanly without recompiling the surface shader.
+  uniforms.uReliefStrength.value = hasNormalMap ? 0 : reliefStrength;
   if (ringShadow) {
     uniforms.uRingNormal.value.copy(ringShadow.normal);
     uniforms.uRingInner.value = ringShadow.inner;
@@ -469,18 +474,31 @@ export function useBodyShading(
       uniform float uReliefStrength;
       uniform float uReliefRoughnessMask;
     `;
+    // Scale-invariant screen-space bump mapping (Mikkelsen / Three.js
+    // perturbNormalArb): normalizing the view-space derivatives prevents
+    // albedo noise and JPEG edges from blowing up at orbital distances.
     const RELIEF_NORMAL_FRAGMENT = /* glsl */ `
-      {
-        vec3 dpx = dFdx( vViewPosition );
-        vec3 dpy = dFdy( vViewPosition );
-        float orbitimLum = dot( diffuseColor.rgb, vec3( 0.299, 0.587, 0.114 ) );
-        vec3 r1 = cross( dpy, normal );
-        vec3 r2 = cross( normal, dpx );
-        float det = dot( dpx, r1 );
-        if ( abs( det ) > 1e-8 ) {
-          vec3 grad = ( r1 * dFdx( orbitimLum ) + r2 * dFdy( orbitimLum ) ) / det;
-          float mask = uReliefRoughnessMask > 0.5 ? smoothstep( 0.45, 0.85, roughnessFactor ) : 1.0;
-          normal = normalize( normal - grad * ( uReliefStrength * mask ) );
+      if ( uReliefStrength > 0.0 ) {
+        vec3 dpx = dFdx( - vViewPosition );
+        vec3 dpy = dFdy( - vViewPosition );
+        float lenX = length( dpx );
+        float lenY = length( dpy );
+        if ( lenX > 1e-10 && lenY > 1e-10 ) {
+          vec3 vSigmaX = dpx / lenX;
+          vec3 vSigmaY = dpy / lenY;
+          vec3 R1 = cross( vSigmaY, normal );
+          vec3 R2 = cross( normal, vSigmaX );
+          float fFaceDir = gl_FrontFacing ? 1.0 : -1.0;
+          float fDet = dot( vSigmaX, R1 ) * fFaceDir;
+          if ( abs( fDet ) > 1e-6 ) {
+            float orbitimLum = dot( diffuseColor.rgb, vec3( 0.299, 0.587, 0.114 ) );
+            float mask = uReliefRoughnessMask > 0.5 ? smoothstep( 0.45, 0.85, roughnessFactor ) : 1.0;
+            float hScale = uReliefStrength * mask;
+            float dHx = clamp( dFdx( orbitimLum ) * hScale, -0.35, 0.35 );
+            float dHy = clamp( dFdy( orbitimLum ) * hScale, -0.35, 0.35 );
+            vec3 vGrad = sign( fDet ) * ( dHx * R1 + dHy * R2 );
+            normal = normalize( abs( fDet ) * normal - vGrad );
+          }
         }
       }
     `;

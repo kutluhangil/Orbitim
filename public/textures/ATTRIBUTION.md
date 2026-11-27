@@ -1,13 +1,30 @@
 # Texture attribution
 
-All planetary, lunar, solar and star map textures in this directory are by
-**Solar System Scope** (https://www.solarsystemscope.com/textures/), released under
-**CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/).
+Planetary, lunar, solar and star map textures in this directory come from
+**Solar System Scope** (https://www.solarsystemscope.com/textures/, **CC BY 4.0**,
+https://creativecommons.org/licenses/by/4.0/) unless documented in a dedicated
+section below.
 
-They are based on NASA elevation and imagery data.
+Files are encoded as JPEG or WebP for practical browser delivery:
+- `8k_jupiter.jpg` (4096×2048), `8k_saturn.jpg` (4096×2048),
+  `4k_venus_atmosphere.webp` (4096×2048, converted from SSS `4k_venus_atmosphere.jpg`)
+  and `4k_earth_normal.webp` (4096×2048 tangent-space normal map, downsampled
+  from SSS `8k_earth_normal_map.tif`) are from Solar System Scope (**CC BY 4.0**).
 
-Files are re-encoded at a lower JPEG quality to keep download sizes practical.
-No other modification was made.
+## Moon colour and elevation normals (NASA SVS CGI Moon Kit)
+
+`8k_moon.jpg` (8192×4096), `2k_moon.jpg` (2048×1024) and `moon_normal.webp`
+(4096×2048) are derived from **NASA Scientific Visualization Studio**
+[CGI Moon Kit (SVS 4720)](https://svs.gsfc.nasa.gov/4720), public domain
+(credit: **NASA / Goddard Space Flight Center / Ernie Wright**):
+
+- **Colour (`8k_moon.jpg`, `2k_moon.jpg`)** — Converted from
+  `lroc_color_poles_8k.tif`, built from the **LROC** (Lunar Reconnaissance
+  Orbiter Camera) Hapke Normalized WAC Mosaic with polar fill from LOLA's LDAM.
+- **Tangent-space normal map (`moon_normal.webp`)** — Generated via a
+  latitude-corrected ($\cos\phi$) 3×3 Sobel gradient over `ldem_16_uint.tif`,
+  the 16 px/degree **LOLA** (Lunar Orbiter Laser Altimeter) 16-bit global
+  elevation grid (0.5 m vertical resolution), downsampled cleanly to 4096×2048.
 
 ## Mars elevation
 
@@ -23,17 +40,20 @@ does not derive relief from the coloured Mars albedo or exaggerate the height.
 
 ## Galilean moon surfaces
 
-`nasa_io.jpg`, `nasa_europa.jpg`, `nasa_ganymede.jpg` and
-`nasa_callisto.jpg` are NASA 3D Resources global equirectangular texture maps
-(published June 2, 2025), credited to **USGS, JPL and Caltech**. They are based
-on Galileo and Voyager observations and JPL/Caltech generated planetary maps.
+`nasa_io.jpg` (4096×2048) is generated from the **USGS Astrogeology Science
+Center** Galileo SSI / Voyager Color Merged global mosaic
+(`Io_GalileoSSI-Voyager_Global_Mosaic_ClrMerge_1km.tif`, 1 km/px, Simple
+Cylindrical, public domain; credit: **USGS / NASA / JPL-Caltech**).
 
-- **Io** uses the Galileo-colour global mosaic.
-- **Europa**, **Ganymede** and **Callisto** use published USGS Voyager mosaics.
+`nasa_europa.jpg`, `nasa_ganymede.jpg` and `nasa_callisto.jpg` are NASA 3D
+Resources global equirectangular texture maps (published June 2, 2025), credited
+to **USGS, JPL and Caltech**. They are based on Galileo and Voyager observations
+and JPL/Caltech generated planetary maps.
 
-The files are kept at NASA's supplied 1440×720 resolution; no colour or missing
-surface detail was fabricated. Partial-coverage maps for other moons are not
-used as full globes.
+- **Io** uses the USGS Galileo SSI / Voyager 1 km color-merged global mosaic.
+- **Europa**, **Ganymede** and **Callisto** use published USGS Voyager mosaics at
+  NASA's supplied 1440×720 resolution; no colour or missing surface detail was
+  fabricated. Partial-coverage maps for other moons are not used as full globes.
 
 ## Dwarf-planet surfaces
 
@@ -53,7 +73,10 @@ colour was invented.
 
 ## Saturnian moon surfaces
 
-`enceladus.jpg`, `rhea.jpg` and `iapetus.jpg` are real global mosaics, public
+`enceladus.jpg` (4096×2048) is derived from the **NASA / JPL-Caltech / Space
+Science Institute / Lunar and Planetary Institute (Paul Schenk)** **Cassini**
+ISS 100 m/px global color mosaic (**PIA18435**, public domain, aligned to 0°
+prime meridian). `rhea.jpg` and `iapetus.jpg` are real global mosaics, public
 domain: NASA / JPL / SSI **Cassini** ISS imagery (Iapetus and Rhea filled in
 with **Voyager**), via USGS Astrogeology. Mimas and the Uranian moons use the
 published NASA 3D resources documented below rather than an invented procedural

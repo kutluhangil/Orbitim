@@ -65,7 +65,9 @@ const ELEMENTS: Partial<Record<BodyId, LaplaceElements>> = {
   phobos: { a: 9371.9, e: 0.01541, iDeg: 1.0598, nodeDeg: 170.1135, argpDeg: 215.6771, mDeg: 189.3686, periodDays: 0.3187, nodePeriodYears: 2.3, apsePeriodYears: 1.1, poleRaDeg: 317.7, poleDecDeg: 52.9 },
   deimos: { a: 23457.9, e: 0.00032, iDeg: 1.7913, nodeDeg: 55.7624, argpDeg: 198.3430, mDeg: 5.2871, periodDays: 1.2625, nodePeriodYears: 56.2, apsePeriodYears: 0.0, poleRaDeg: 316.6, poleDecDeg: 53.5 },
   titan: { a: 1221863, e: 0.02866, iDeg: 0.3315, nodeDeg: 25.4020, argpDeg: 182.8480, mDeg: 163.4697, periodDays: 15.945448, nodePeriodYears: 687.37, apsePeriodYears: 346.68, poleRaDeg: 36.4, poleDecDeg: 84.0 },
-  triton: { a: 354763.5, e: 0.00014, iDeg: 157.1725, nodeDeg: 176.7718, argpDeg: 75.1043, mDeg: 342.6295, periodDays: 5.876994, nodePeriodYears: 340.379, apsePeriodYears: 0.0, poleRaDeg: 299.8, poleDecDeg: 43.1 },
+  // Triton: JPL SSD NEP098 nodal advance period 675.2 yr; draconitic period
+  // 5.876714 d pairs with sidereal 5.876854 d under an advancing retrograde node.
+  triton: { a: 354763.5, e: 0.00014, iDeg: 157.1725, nodeDeg: 176.7718, argpDeg: 75.1043, mDeg: 342.6295, periodDays: 5.876714, nodePeriodYears: 675.2, apsePeriodYears: 0.0, poleRaDeg: 299.8, poleDecDeg: 43.1 },
   // Charon on Pluto's equatorial (Laplace) plane. A tidally locked binary, so
   // its orbit is stable — no modelled node or apse precession.
   charon: { a: 19595.8, e: 0.00016, iDeg: 0.0841, nodeDeg: 9.4425, argpDeg: 146.1497, mDeg: 148.5287, periodDays: 6.38723, nodePeriodYears: 0, apsePeriodYears: 0, poleRaDeg: 132.993, poleDecDeg: -6.163 },
@@ -75,7 +77,7 @@ const ELEMENTS: Partial<Record<BodyId, LaplaceElements>> = {
   // referring it to the equator keeps the epoch exact and drifts only slowly.
   mimas: { a: 185536.5, e: 0.01974, iDeg: 1.5708, nodeDeg: 172.9984, argpDeg: 333.1763, mDeg: 42.1585, periodDays: 0.9424218, nodePeriodYears: 0, apsePeriodYears: 0, poleRaDeg: 40.589, poleDecDeg: 83.537 },
   enceladus: { a: 238037.1, e: 0.00477, iDeg: 0.0098, nodeDeg: 309.0791, argpDeg: 224.0118, mDeg: 9.2926, periodDays: 1.370218, nodePeriodYears: 0, apsePeriodYears: 0, poleRaDeg: 40.589, poleDecDeg: 83.537 },
-  rhea: { a: 527107.2, e: 0.00101, iDeg: 0.3186, nodeDeg: 346.1671, argpDeg: 224.8876, mDeg: 201.1158, periodDays: 4.518212, nodePeriodYears: 0, apsePeriodYears: 0, poleRaDeg: 40.589, poleDecDeg: 83.537 },
+  rhea: { a: 527107.2, e: 0.00101, iDeg: 0.3186, nodeDeg: 346.1671, argpDeg: 224.8876, mDeg: 201.1158, periodDays: 4.517503, nodePeriodYears: 0, apsePeriodYears: 0, poleRaDeg: 40.589, poleDecDeg: 83.537 },
   iapetus: { a: 3560863.4, e: 0.0283, iDeg: 15.4701, nodeDeg: 253.5208, argpDeg: 348.8122, mDeg: 207.5624, periodDays: 79.3215, nodePeriodYears: 0, apsePeriodYears: 0, poleRaDeg: 40.589, poleDecDeg: 83.537 },
 
   // Uranus's major moons, referred to Uranus's pole. Uranus spins retrograde, so
@@ -106,7 +108,7 @@ const HORIZONS_SEEDS: Partial<Record<BodyId, HorizonsSeed>> = {
   tethys: {
     positionKm: { x: 217033.7614667597, y: -199135.8387922731, z: -9396.03083113896 },
     velocityKmPerSec: { x: 7.600784783756903, y: 8.343467080564723, z: -1.204113666047753 },
-    periodDays: 1.888
+    periodDays: 1.887802
   },
   dione: {
     positionKm: { x: 228548.6335990705, y: -299408.2715142818, z: 2227.807713695493 },
@@ -196,6 +198,43 @@ export function horizonsMoonVectorKm(id: BodyId, date: Date): Vec3 | null {
 }
 
 /**
+ * Instantaneous orbital angular-momentum unit normal (r × v / |r × v|) in EQJ
+ * for moons propagated via Laplace elements.
+ */
+export function laplaceOrbitNormal(id: BodyId, date: Date): Vec3 | null {
+  const el = ELEMENTS[id];
+  if (!el) return null;
+
+  const days = (date.getTime() - EPOCH_MS) / 86400000;
+  const years = days / DAYS_PER_YEAR;
+  // Retrograde orbits (i > 90°, cos i < 0) advance their ascending node under J2.
+  const nodeSign = el.iDeg > 90 ? 1 : -1;
+  const node = (el.nodeDeg + nodeSign * secularDeg(el.nodePeriodYears, years)) * DEG;
+  const inc = el.iDeg * DEG;
+
+  const hx = Math.sin(inc) * Math.sin(node);
+  const hy = -Math.sin(inc) * Math.cos(node);
+  const hz = Math.cos(inc);
+
+  const { pole, nodeAxis, yAxis } = laplaceBasis(el);
+  return normalize({
+    x: hx * nodeAxis.x + hy * yAxis.x + hz * pole.x,
+    y: hx * nodeAxis.y + hy * yAxis.y + hz * pole.y,
+    z: hx * nodeAxis.z + hy * yAxis.z + hz * pole.z
+  });
+}
+
+function laplaceBasis(el: LaplaceElements): { pole: Vec3; nodeAxis: Vec3; yAxis: Vec3 } {
+  const dec = el.poleDecDeg * DEG;
+  const ra = el.poleRaDeg * DEG;
+  const pole: Vec3 = { x: Math.cos(dec) * Math.cos(ra), y: Math.cos(dec) * Math.sin(ra), z: Math.sin(dec) };
+  // Ascending node of the Laplace plane on the EQJ equator: ẑ × pole.
+  const nodeAxis = normalize({ x: -pole.y, y: pole.x, z: 0 });
+  const yAxis = cross(pole, nodeAxis);
+  return { pole, nodeAxis, yAxis };
+}
+
+/**
  * Parent-relative position from the mean-element model, in kilometres and EQJ.
  * The direction drives the compressed scene while the magnitude is retained for
  * the live distance readouts, avoiding the former unrelated circular model.
@@ -208,7 +247,10 @@ export function laplaceMoonVectorKm(id: BodyId, date: Date): Vec3 | null {
   const years = days / DAYS_PER_YEAR;
 
   const meanAnomaly = (el.mDeg + (360 / el.periodDays) * days) * DEG;
-  const node = (el.nodeDeg - secularDeg(el.nodePeriodYears, years)) * DEG;
+  // Oblate-primary J2 secular nodal rate is proportional to -cos(i):
+  // prograde orbits regress (-), while retrograde orbits (i > 90°) advance (+).
+  const nodeSign = el.iDeg > 90 ? 1 : -1;
+  const node = (el.nodeDeg + nodeSign * secularDeg(el.nodePeriodYears, years)) * DEG;
   const argp = (el.argpDeg + secularDeg(el.apsePeriodYears, years)) * DEG;
   const inc = el.iDeg * DEG;
 
@@ -229,12 +271,7 @@ export function laplaceMoonVectorKm(id: BodyId, date: Date): Vec3 | null {
   const py = x1 * sO + y1 * ci * cO;
   const pz = y1 * si;
 
-  // Laplace-plane basis expressed in EQJ.
-  const dec = el.poleDecDeg * DEG, ra = el.poleRaDeg * DEG;
-  const pole: Vec3 = { x: Math.cos(dec) * Math.cos(ra), y: Math.cos(dec) * Math.sin(ra), z: Math.sin(dec) };
-  // Ascending node of the Laplace plane on the EQJ equator: ẑ × pole.
-  const nodeAxis = normalize({ x: -pole.y, y: pole.x, z: 0 });
-  const yAxis = cross(pole, nodeAxis);
+  const { pole, nodeAxis, yAxis } = laplaceBasis(el);
 
   return {
     x: el.a * (px * nodeAxis.x + py * yAxis.x + pz * pole.x),

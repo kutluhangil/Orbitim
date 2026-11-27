@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Html, Line } from '@react-three/drei';
@@ -64,8 +64,21 @@ function CraftMarker({ craft }: { craft: Craft }) {
   const select = useSpacecraftSelection((state) => state.select);
   const { t } = useTranslation();
   const [labelOffsetX, labelOffsetY] = LABEL_OFFSETS[craft.id] ?? [0, -18];
+  const [hovered, setHovered] = useState(false);
 
-  const interactive = phase === 'overview' && selectedId !== craft.id;
+  const interactive = selectedId !== craft.id;
+
+  useEffect(() => {
+    if (!interactive) setHovered(false);
+  }, [interactive]);
+
+  useEffect(() => {
+    if (!hovered) return;
+    document.body.style.cursor = 'pointer';
+    return () => {
+      document.body.style.cursor = '';
+    };
+  }, [hovered]);
 
   const inspect = () => {
     select(craft.id);
@@ -80,11 +93,11 @@ function CraftMarker({ craft }: { craft: Craft }) {
 
   const onCraftOver = (event: ThreeEvent<PointerEvent>) => {
     event.stopPropagation();
-    document.body.style.cursor = 'pointer';
+    setHovered(true);
   };
 
   const onCraftOut = () => {
-    document.body.style.cursor = '';
+    setHovered(false);
   };
 
   const orbitPoints = useMemo(() => {
@@ -158,7 +171,7 @@ function CraftMarker({ craft }: { craft: Craft }) {
       >
         {interactive && (
           <mesh>
-            <sphereGeometry args={[1.15, 16, 12]} />
+            <sphereGeometry args={[0.52, 16, 12]} />
             <meshBasicMaterial transparent opacity={0} depthWrite={false} />
           </mesh>
         )}
@@ -166,12 +179,29 @@ function CraftMarker({ craft }: { craft: Craft }) {
         <Suspense fallback={null}>
           <DeepSpaceCraftModel
             id={craft.id}
-            displayRadius={craft.id === 'jwst' ? 1.35 : craft.id.startsWith('voyager') ? 1.28 : 1.15}
+            displayRadius={craft.id === 'jwst' ? 0.36 : 0.42}
           />
         </Suspense>
 
+        {hovered && interactive && (
+          <Html position={[0, 0.56, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
+            <div
+              className={`pointer-events-none flex -translate-y-2.5 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] ${
+                light ? 'apple-glass-light text-slate-800' : 'apple-glass-pill text-white/95'
+              }`}
+            >
+              <span
+                className="h-1.5 w-1.5 shrink-0 rounded-full"
+                style={{ backgroundColor: craft.color }}
+                aria-hidden
+              />
+              <span>{craft.name}</span>
+            </div>
+          </Html>
+        )}
+
         {phase === 'overview' && selectedId !== craft.id && (
-          <Html position={[0, 1.6, 0]} center zIndexRange={[10, 0]}>
+          <Html position={[0, 1.1, 0]} center zIndexRange={[10, 0]}>
             <button
               type="button"
               onClick={inspect}

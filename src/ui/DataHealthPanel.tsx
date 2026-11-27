@@ -47,49 +47,54 @@ const COPY = {
   }
 } as const;
 
-function SourceCard({ source, language }: { source: SourceRecord; language: 'en' | 'tr' }) {
+function SourceCard({ source, index, language }: { source: SourceRecord; index: number; language: 'en' | 'tr' }) {
   const copy = COPY[language];
   const style = EVIDENCE_STYLE[source.evidence];
   const Icon = style.icon;
   const label = copy[source.evidence];
 
   return (
-    <article className="rounded-2xl border border-white/10 bg-white/[0.035] p-4 shadow-sm shadow-black/20">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[8px] uppercase tracking-[0.16em] ${style.tone}`}>
-            <Icon className="h-3 w-3" aria-hidden />
-            {label}
+    <article
+      style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
+      className="apple-glass-sub card-rise flex flex-col justify-between rounded-[1.45rem] p-5 transition-[border-color,background-color,transform] duration-250 hover:-translate-y-0.5 hover:border-white/22 hover:bg-white/[0.065]"
+    >
+      <div>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[8px] uppercase tracking-[0.14em] ${style.tone}`}>
+              <Icon className="h-3 w-3 shrink-0" aria-hidden />
+              {label}
+            </div>
+            <h3 className="mt-3 text-[14.5px] font-normal tracking-tight text-white">{source.title}</h3>
+            <p className="mt-1 font-mono text-[9.5px] uppercase tracking-[0.12em] text-sky-100/72">{source.provider}</p>
           </div>
-          <h3 className="mt-3 text-[14px] font-normal tracking-tight text-white">{source.title}</h3>
-          <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.12em] text-sky-100/65">{source.provider}</p>
+          <a
+            href={source.sourceUrl}
+            target={source.sourceUrl.startsWith('http') ? '_blank' : undefined}
+            rel={source.sourceUrl.startsWith('http') ? 'noreferrer' : undefined}
+            aria-label={`${copy.source}: ${source.provider}`}
+            className="apple-glass-pill flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-white/60 transition-colors hover:border-sky-300/45 hover:text-sky-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+          >
+            <ArrowUpRight className="h-4 w-4" aria-hidden />
+          </a>
         </div>
-        <a
-          href={source.sourceUrl}
-          target={source.sourceUrl.startsWith('http') ? '_blank' : undefined}
-          rel={source.sourceUrl.startsWith('http') ? 'noreferrer' : undefined}
-          aria-label={`${copy.source}: ${source.provider}`}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 text-white/45 transition-colors hover:border-sky-300/45 hover:text-sky-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
-        >
-          <ArrowUpRight className="h-4 w-4" aria-hidden />
-        </a>
+        <dl className="mt-4 space-y-2.5 text-[11.5px] leading-relaxed">
+          <div className="rounded-xl bg-white/[0.025] px-3 py-2">
+            <dt className="font-mono text-[8px] uppercase tracking-[0.16em] text-white/45">{copy.update}</dt>
+            <dd className="mt-0.5 text-white/80">{source.updateModel[language]}</dd>
+          </div>
+          <div className="rounded-xl bg-white/[0.025] px-3 py-2">
+            <dt className="font-mono text-[8px] uppercase tracking-[0.16em] text-white/45">{copy.scope}</dt>
+            <dd className="mt-0.5 text-white/80">{source.scope[language]}</dd>
+          </div>
+          {source.limitation && (
+            <div className="rounded-xl bg-amber-300/[0.055] px-3 py-2">
+              <dt className="font-mono text-[8px] uppercase tracking-[0.16em] text-amber-200/70">{copy.limitation}</dt>
+              <dd className="mt-0.5 text-amber-50/88">{source.limitation[language]}</dd>
+            </div>
+          )}
+        </dl>
       </div>
-      <dl className="mt-4 space-y-3 border-t border-white/8 pt-3 text-[11px] leading-relaxed">
-        <div>
-          <dt className="font-mono text-[8px] uppercase tracking-[0.16em] text-white/38">{copy.update}</dt>
-          <dd className="mt-0.5 text-white/73">{source.updateModel[language]}</dd>
-        </div>
-        <div>
-          <dt className="font-mono text-[8px] uppercase tracking-[0.16em] text-white/38">{copy.scope}</dt>
-          <dd className="mt-0.5 text-white/73">{source.scope[language]}</dd>
-        </div>
-        {source.limitation && (
-          <div>
-            <dt className="font-mono text-[8px] uppercase tracking-[0.16em] text-amber-100/55">{copy.limitation}</dt>
-            <dd className="mt-0.5 text-amber-50/80">{source.limitation[language]}</dd>
-          </div>
-        )}
-      </dl>
     </article>
   );
 }
@@ -120,38 +125,76 @@ export function DataHealthPanel({ onClose }: DataHealthPanelProps) {
       role="dialog"
       aria-modal="true"
       aria-label={copy.title}
-      className="pointer-events-auto fixed inset-0 z-[70] overflow-y-auto bg-black/88 px-3 py-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md sm:px-6 sm:py-8"
+      className="apple-scroll pointer-events-auto fixed inset-0 z-[70] overflow-y-auto bg-slate-950/55 px-3 py-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-2xl sm:px-6 sm:py-8"
     >
-      <div className="mx-auto max-w-6xl rounded-[1.8rem] border border-white/12 bg-[#07090d]/95 p-5 shadow-2xl shadow-black/70 sm:p-8">
-        <header className="flex items-start justify-between gap-6 border-b border-white/10 pb-6">
+      <div
+        className="cosmos-shimmer pointer-events-none fixed inset-0"
+        aria-hidden
+        style={{
+          backgroundImage:
+            'radial-gradient(ellipse 60% 45% at 16% 14%, rgba(52,211,153,0.12), transparent 65%), radial-gradient(ellipse 52% 44% at 84% 18%, rgba(56,189,248,0.14), transparent 62%), radial-gradient(ellipse 46% 36% at 50% 90%, rgba(167,139,250,0.1), transparent 60%)'
+        }}
+      />
+      <div
+        className="stardust-twinkle pointer-events-none fixed inset-0"
+        aria-hidden
+        style={{
+          backgroundImage:
+            'radial-gradient(1px 1px at 18% 20%, rgba(255,255,255,0.72), transparent), radial-gradient(1.5px 1.5px at 76% 14%, rgba(186,230,253,0.78), transparent), radial-gradient(1px 1px at 44% 64%, rgba(255,255,255,0.58), transparent), radial-gradient(1.5px 1.5px at 88% 78%, rgba(224,242,254,0.74), transparent), radial-gradient(1px 1px at 24% 82%, rgba(255,255,255,0.62), transparent)'
+        }}
+      />
+
+      <div className="apple-glass glass-modal-in relative mx-auto max-w-6xl rounded-[2rem] border p-5 sm:p-8">
+        <header className="flex flex-wrap items-start justify-between gap-6 border-b border-white/10 pb-6">
           <div className="max-w-2xl">
-            <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-sky-200/65">{copy.eyebrow}</p>
-            <h2 className="mt-2 text-balance text-[clamp(1.7rem,4vw,3rem)] font-extralight tracking-[-0.035em] text-white">{copy.title}</h2>
-            <p className="mt-3 max-w-xl text-[13px] leading-relaxed text-white/58">{copy.body}</p>
+            <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-sky-200/75">{copy.eyebrow}</p>
+            <h2 className="mt-2 text-balance text-[clamp(1.7rem,4vw,3rem)] font-extralight tracking-[-0.035em] text-white">
+              {copy.title}
+            </h2>
+            <p className="mt-3 max-w-xl text-[13px] leading-relaxed text-white/65">{copy.body}</p>
           </div>
           <button
             ref={closeRef}
             type="button"
             onClick={onClose}
-            className="flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-white/12 px-3.5 text-[9px] uppercase tracking-[0.15em] text-white/70 transition-colors hover:border-sky-300/45 hover:text-sky-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+            className="apple-glass-pill flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-[9.5px] uppercase tracking-[0.15em] text-white/80 transition-colors hover:border-sky-300/45 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
           >
             <X className="h-3.5 w-3.5" aria-hidden />
             {copy.close}
           </button>
         </header>
 
-        <div className="mt-6 space-y-8">
+        <div className="mt-5 flex flex-wrap gap-2">
+          {groups.map(({ kind, items }) => {
+            const style = EVIDENCE_STYLE[kind];
+            const Icon = style.icon;
+            return (
+              <div
+                key={kind}
+                className="apple-glass-sub inline-flex items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[10px] tracking-[0.06em] text-white/80"
+              >
+                <Icon className="h-3.5 w-3.5 text-sky-200/80" aria-hidden />
+                <span>{copy[kind]}</span>
+                <span className="font-mono text-[10px] text-white/45">{items.length}</span>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="mt-7 space-y-8">
           {groups.map(({ kind, items }) => (
             <section key={kind} aria-label={copy[kind]}>
-              <h3 className="font-mono text-[10px] uppercase tracking-[0.2em] text-white/46">{copy[kind]}</h3>
-              <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                {items.map((source) => <SourceCard key={source.id} source={source} language={language} />)}
+              <h3 className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/55">{copy[kind]}</h3>
+              <div className="mt-3 grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+                {items.map((source, index) => (
+                  <SourceCard key={source.id} source={source} index={index} language={language} />
+                ))}
               </div>
             </section>
           ))}
         </div>
 
-        <p className="mt-7 border-t border-white/10 pt-4 text-[10px] leading-relaxed text-white/40">{copy.note}</p>
+        <p className="mt-7 border-t border-white/10 pt-4 text-[10.5px] leading-relaxed text-white/48">{copy.note}</p>
       </div>
     </section>
   );

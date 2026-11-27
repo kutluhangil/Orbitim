@@ -53,6 +53,11 @@ function releaseNearTextures(set: BodyTextureSet): void {
   // small enough that keeping every one costs little.
   if (set.map.near !== set.map.far) release(set.map.near);
   if (set.emissiveMap && set.emissiveMap.near !== set.emissiveMap.far) release(set.emissiveMap.near);
+  if (typeof set.normalMap === 'string') {
+    release(set.normalMap);
+  } else if (set.normalMap && set.normalMap.near !== set.normalMap.far) {
+    release(set.normalMap.near);
+  }
   release(set.roughnessMap);
   release(set.heightMap);
   release(set.cloudMap);
@@ -60,6 +65,7 @@ function releaseNearTextures(set: BodyTextureSet): void {
 
 export interface BodyTextures {
   map: THREE.Texture | null;
+  normalMap: THREE.Texture | null;
   emissiveMap: THREE.Texture | null;
   roughnessMap: THREE.Texture | null;
   heightMap: THREE.Texture | null;
@@ -71,6 +77,7 @@ export interface BodyTextures {
 
 const EMPTY: BodyTextures = {
   map: null,
+  normalMap: null,
   emissiveMap: null,
   roughnessMap: null,
   heightMap: null,
@@ -100,12 +107,22 @@ export function useBodyTexture(id: BodyId, requestedLod: Lod): BodyTextures {
       return;
     }
     let cancelled = false;
+    let nearResolved = false;
     const useRadarSurface = id === 'venus' && venusRadar && !!set.surfaceMap;
+
+    const normalUrlFor = (level: Lod): string | null => {
+      if (!set.normalMap) return null;
+      if (typeof set.normalMap === 'string') return level === 'near' ? set.normalMap : null;
+      return set.normalMap[level];
+    };
 
     const apply = (level: Lod) => {
       const albedoUrl = useRadarSurface ? set.surfaceMap! : set.map[level];
+      const normalUrl = normalUrlFor(level);
       return Promise.all([
         load(albedoUrl, THREE.SRGBColorSpace),
+        // Normal maps store tangent-space XYZ vectors, so they must stay linear.
+        normalUrl ? load(normalUrl, THREE.NoColorSpace) : Promise.resolve(null),
         set.emissiveMap && highQuality
           ? load(set.emissiveMap[level], THREE.SRGBColorSpace)
           : Promise.resolve(null),
@@ -123,19 +140,21 @@ export function useBodyTexture(id: BodyId, requestedLod: Lod): BodyTextures {
         // Elevation is a measured scalar field, never a colour channel. It is
         // close-view data only: at system scale physical relief is sub-pixel.
         set.heightMap && level === 'near' ? load(set.heightMap, THREE.NoColorSpace) : Promise.resolve(null)
-      ]).then(([map, emissiveMap, cloudMap, ringMap, roughnessMap, heightMap]) => {
+      ]).then(([map, normalMap, emissiveMap, cloudMap, ringMap, roughnessMap, heightMap]) => {
         if (cancelled) return;
+        if (level === 'near') nearResolved = true;
         setTextures((prev) => {
           // A local cache or a fast connection can resolve the 8K request
           // before the 2K preview. Never let the late preview downgrade a body
-          // that has already reached its near level.
-          if (level === 'far' && prev.resolvedLod === 'near' && !useRadarSurface) return prev;
+          // that has already reached its near level in this visit.
+          if (level === 'far' && nearResolved && !useRadarSurface) return prev;
           return {
             map,
+            normalMap,
             emissiveMap,
-            roughnessMap: roughnessMap ?? prev.roughnessMap,
-            heightMap: heightMap ?? prev.heightMap,
-            cloudMap: cloudMap ?? prev.cloudMap,
+            roughnessMap,
+            heightMap,
+            cloudMap,
             ringMap,
             resolvedLod: level
           };

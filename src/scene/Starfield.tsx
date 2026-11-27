@@ -293,6 +293,7 @@ const SKY_VERTEX = /* glsl */ `
 
 const SKY_FRAGMENT = /* glsl */ `
   uniform sampler2D uMap;
+  uniform float uTime;
   varying vec2 vUv;
   varying vec3 vLocalDir;
 
@@ -350,18 +351,32 @@ const SKY_FRAGMENT = /* glsl */ `
     float detail = fbm(dir * 13.0 + cloud * 1.4);
     float rift = smoothstep(0.43, 0.74, detail) * thinBand * (0.45 + 0.55 * coreWeight);
 
+    // Slow cosmic nebula drift and ionized filament iridescence.
+    float drift = uTime * 0.015;
+    float filamentFlow = fbm(dir * 8.5 + vec3(drift, -drift * 0.72, drift * 0.54));
+    float ionWave = 0.5 + 0.5 * sin(uTime * 0.18 + filamentFlow * 6.28318 + cloud * 3.1);
+    float corePulse = 0.94 + 0.06 * sin(uTime * 0.14 + cloud * 2.4);
+
     // Subtle deep-space backdrop gradient + astronomical Milky Way hues.
     vec3 deepVoid = vec3(0.004, 0.006, 0.014);
-    vec3 outerArmHue = vec3(0.095, 0.135, 0.245);
-    vec3 coreBulgeHue = vec3(0.32, 0.23, 0.16);
-    vec3 nebulaGlow = vec3(0.11, 0.075, 0.145);
+    vec3 outerArmHue = mix(vec3(0.088, 0.132, 0.245), vec3(0.082, 0.175, 0.275), ionWave * 0.55);
+    vec3 coreBulgeHue = vec3(0.32, 0.23, 0.16) * corePulse;
+    vec3 nebulaGlow = mix(vec3(0.11, 0.075, 0.145), vec3(0.155, 0.085, 0.185), ionWave);
 
     vec3 bandHue = mix(outerArmHue, coreBulgeHue, coreWeight * 0.78);
     float wispy = bandMask * smoothstep(0.28, 0.82, cloud);
     vec3 sky = deepVoid;
     sky += plate * 0.72;
     sky += bandHue * (boosted * 0.36 + wispy * (0.11 + 0.16 * coreWeight));
-    sky += nebulaGlow * bandMask * smoothstep(0.54, 0.86, detail) * 0.08;
+    sky += nebulaGlow * bandMask * smoothstep(0.50, 0.86, detail) * (0.075 + 0.045 * ionWave);
+
+    // Delicate glittering background stardust scintillation at cosmic scale.
+    float dustCells = vnoise(dir * 115.0 + vec3(0.3, 0.7, 1.1));
+    float dustShimmer = vnoise(dir * 34.0 + vec3(uTime * 0.22, -uTime * 0.17, uTime * 0.13));
+    float microDust = smoothstep(0.76, 0.95, dustCells) * smoothstep(0.38, 0.90, dustShimmer);
+    float dustWeight = (0.14 + 0.86 * bandMask) * (0.28 + 0.72 * boosted);
+    vec3 dustTint = mix(vec3(0.72, 0.86, 1.0), vec3(1.0, 0.89, 0.74), coreWeight * 0.68);
+    sky += dustTint * microDust * dustWeight * 0.095;
 
     // Dark interstellar dust lanes absorb background starlight along the midplane.
     sky *= 1.0 - rift * 0.68;
@@ -511,13 +526,14 @@ export function Starfield() {
       vertexShader: SKY_VERTEX,
       fragmentShader: SKY_FRAGMENT,
       uniforms: {
-        uMap: { value: texture }
+        uMap: { value: texture },
+        uTime: timeUniform
       },
       side: THREE.BackSide,
       depthWrite: false,
       toneMapped: false
     });
-  }, [texture]);
+  }, [texture, timeUniform]);
 
   useEffect(() => () => skyMaterial?.dispose(), [skyMaterial]);
 

@@ -143,7 +143,7 @@ function CometBody({ comet, coma, tail }: CometBodyProps) {
       {/* The orbit is in absolute scene coordinates; only the nucleus, coma and
           tail ride the comet's moving position. */}
       {orbitsVisible && orbitPoints && (
-        <Line points={orbitPoints} color="#8fb3c7" transparent opacity={0.07} lineWidth={0.8} depthWrite={false} />
+        <Line points={orbitPoints} color="#8fb3c7" transparent opacity={0.055} lineWidth={0.65} depthWrite={false} />
       )}
 
       <group ref={group}>

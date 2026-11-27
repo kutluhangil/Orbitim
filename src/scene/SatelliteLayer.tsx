@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
+import { Html } from '@react-three/drei';
 import { propagate } from 'satellite.js';
 import type { SatelliteData } from '../services/tle';
 import { assetUrl } from '../lib/assets';
 import { getSpinAxis } from '../lib/ephemeris/rotation';
 import { useFlight } from '../flight/useFlight';
 import { useSimTime } from './useSimTime';
+import { useViewSettings } from './viewSettings';
 import { getSatelliteGroup, useSatelliteGroups } from './satelliteGroups';
 import { useSatelliteSelection } from './satelliteSelection';
 import { useSiteSelection } from './siteSelection';
@@ -36,7 +38,7 @@ const SATELLITE_VERTEX_DECLARATIONS = /* glsl */ `
 `;
 
 const SATELLITE_POINT_SIZE = /* glsl */ `
-  vPulse = 0.72 + sin( uTime * ( 1.4 + aPhase * 0.9 ) + aPhase * 6.2831853 ) * 0.28;
+  vPulse = 0.8 + sin( uTime * ( 1.4 + aPhase * 0.9 ) + aPhase * 6.2831853 ) * 0.2;
   gl_PointSize = size * vPulse;
 `;
 
@@ -64,6 +66,15 @@ interface SatelliteLayerProps {
   registry: PositionRegistry;
 }
 
+interface HoveredSatellite {
+  key: string;
+  groupId: string;
+  name: string;
+  color: string;
+  index: number;
+  attribute: THREE.BufferAttribute;
+}
+
 /**
  * Real satellites around Earth. Positions come from SGP4 propagation of
  * CelesTrak TLEs in the Earth-centred inertial frame, which is the same frame
@@ -75,16 +86,45 @@ export function SatelliteLayer({ registry }: SatelliteLayerProps) {
   const phase = useFlight((s) => s.phase);
   const engaged = target === 'earth' && phase !== 'overview';
   const enabled = useSatelliteGroups((s) => s.enabled);
+  const light = useViewSettings((s) => s.theme === 'light');
   const group = useRef<THREE.Group>(null);
+  const hoverMarker = useRef<THREE.Group>(null);
   const pole = useMemo(() => new THREE.Vector3(), []);
   const north = useMemo(() => new THREE.Vector3(0, 1, 0), []);
   const { camera, raycaster } = useThree();
+  const [hovered, setHovered] = useState<HoveredSatellite | null>(null);
+  const hoveredKeyRef = useRef<string | null>(null);
+
+  const handleHover = useCallback((next: HoveredSatellite) => {
+    if (hoveredKeyRef.current === next.key) return;
+    hoveredKeyRef.current = next.key;
+    setHovered(next);
+  }, []);
+
+  const handleHoverEnd = useCallback((groupId: string) => {
+    if (!hoveredKeyRef.current?.startsWith(`${groupId}:`)) return;
+    hoveredKeyRef.current = null;
+    setHovered(null);
+  }, []);
 
   // Leaving Earth takes the satellite panel and the followed object with it,
   // rather than leaving a dossier on screen for something no longer drawn.
   useEffect(() => {
-    if (!engaged) useSatelliteSelection.getState().clear();
+    if (!engaged) {
+      useSatelliteSelection.getState().clear();
+      hoveredKeyRef.current = null;
+      setHovered(null);
+    }
   }, [engaged]);
+
+  const hasHover = hovered !== null;
+  useEffect(() => {
+    if (!hasHover) return;
+    document.body.style.cursor = 'pointer';
+    return () => {
+      document.body.style.cursor = '';
+    };
+  }, [hasHover]);
 
   useFrame(() => {
     if (!engaged || !group.current) return;
@@ -95,6 +135,18 @@ export function SatelliteLayer({ registry }: SatelliteLayerProps) {
     // Earth pole as the globe instead of the former ecliptic 23.44° tilt.
     pole.set(axis.x, axis.z, -axis.y).normalize();
     group.current.quaternion.setFromUnitVectors(north, pole);
+
+    if (hovered && hoverMarker.current) {
+      const x = hovered.attribute.getX(hovered.index);
+      const y = hovered.attribute.getY(hovered.index);
+      const z = hovered.attribute.getZ(hovered.index);
+      if (x === 0 && y === 0 && z === 0) {
+        hoveredKeyRef.current = null;
+        setHovered(null);
+      } else {
+        hoverMarker.current.position.set(x, y, z);
+      }
+    }
 
     // Points are picked by proximity to the ray, not by any surface, so the
     // threshold is what makes a satellite tappable at all. It is set from the
@@ -110,8 +162,34 @@ export function SatelliteLayer({ registry }: SatelliteLayerProps) {
   return (
     <group ref={group}>
       {enabled.map((id) => (
-        <SatelliteGroupPoints key={id} groupId={id} />
+        <SatelliteGroupPoints key={id} groupId={id} onHover={handleHover} onHoverEnd={handleHoverEnd} />
       ))}
+
+      {hovered && (
+        <group
+          ref={hoverMarker}
+          position={[
+            hovered.attribute.getX(hovered.index),
+            hovered.attribute.getY(hovered.index),
+            hovered.attribute.getZ(hovered.index)
+          ]}
+        >
+          <Html center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
+            <div
+              className={`pointer-events-none flex -translate-y-4 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.12em] ${
+                light ? 'apple-glass-light text-slate-800' : 'apple-glass-pill text-white/95'
+              }`}
+            >
+              <span
+                className="h-1.5 w-1.5 shrink-0 rounded-full"
+                style={{ backgroundColor: hovered.color }}
+                aria-hidden
+              />
+              <span>{hovered.name}</span>
+            </div>
+          </Html>
+        </group>
+      )}
 
       <SatelliteFocus />
     </group>
@@ -150,7 +228,15 @@ function useSatelliteSprite(glyph: string): THREE.Texture | null {
  * every frame into a single points buffer, so adding a group costs one draw
  * call regardless of how many objects it carries.
  */
-function SatelliteGroupPoints({ groupId }: { groupId: string }) {
+function SatelliteGroupPoints({
+  groupId,
+  onHover,
+  onHoverEnd
+}: {
+  groupId: string;
+  onHover: (sat: HoveredSatellite) => void;
+  onHoverEnd: (groupId: string) => void;
+}) {
   const definition = getSatelliteGroup(groupId);
   const sprite = useSatelliteSprite(definition.glyph);
   const load = useSatelliteGroups((s) => s.load);
@@ -161,6 +247,8 @@ function SatelliteGroupPoints({ groupId }: { groupId: string }) {
   useEffect(() => {
     load(groupId);
   }, [groupId, load]);
+
+  useEffect(() => () => onHoverEnd(groupId), [groupId, onHoverEnd]);
 
   const count = satellites?.length ?? 0;
   const positions = useMemo(() => new Float32Array(Math.max(count, 1) * 3), [count]);
@@ -234,8 +322,35 @@ function SatelliteGroupPoints({ groupId }: { groupId: string }) {
     select({ groupId, data });
   };
 
+  const onHoverMove = (event: ThreeEvent<PointerEvent>) => {
+    if (event.index === undefined || !points.current) return;
+    const data = satellites[event.index];
+    if (!data) return;
+    const attr = points.current.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const x = attr.getX(event.index);
+    const y = attr.getY(event.index);
+    const z = attr.getZ(event.index);
+    if (x === 0 && y === 0 && z === 0) {
+      onHoverEnd(groupId);
+      return;
+    }
+    event.stopPropagation();
+    onHover({
+      key: `${groupId}:${event.index}`,
+      groupId,
+      name: data.name,
+      color: definition.color,
+      index: event.index,
+      attribute: attr
+    });
+  };
+
+  const onHoverOut = () => {
+    onHoverEnd(groupId);
+  };
+
   return (
-    <points ref={points} onClick={onPick}>
+    <points ref={points} onClick={onPick} onPointerMove={onHoverMove} onPointerOut={onHoverOut}>
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
         <bufferAttribute attach="attributes-aPhase" args={[phases, 1]} />
@@ -243,10 +358,10 @@ function SatelliteGroupPoints({ groupId }: { groupId: string }) {
       <pointsMaterial
         color={definition.color}
         map={sprite ?? undefined}
-        size={groupId === 'stations' ? 0.038 : 0.024}
+        size={groupId === 'stations' ? 0.022 : 0.013}
         sizeAttenuation
         transparent
-        opacity={0.92}
+        opacity={0.86}
         depthWrite={false}
         blending={THREE.AdditiveBlending}
         toneMapped={false}

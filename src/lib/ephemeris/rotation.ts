@@ -1,7 +1,7 @@
 import { MakeTime, RotationAxis } from 'astronomy-engine';
 import { gstime } from 'satellite.js';
 import { getBodyRecord, type BodyId } from './bodies';
-import { horizonsPoleDirection, laplacePoleDirection } from './moonElements';
+import { horizonsPoleDirection, laplaceOrbitNormal, laplacePoleDirection } from './moonElements';
 
 /** J2000.0 epoch, the reference instant for all spin angles. */
 export const J2000_MS = Date.UTC(2000, 0, 1, 12, 0, 0);
@@ -76,6 +76,18 @@ export function getSpinAxis(id: BodyId, date: Date): EquatorialDirection {
   if (record.engineBody) {
     const north = RotationAxis(record.engineBody, MakeTime(date)).north;
     return { x: north.x, y: north.y, z: north.z };
+  }
+
+  // Tidally locked moons on markedly inclined orbits (e.g. Triton at 157.2°
+  // to Neptune's equator) spin about their instantaneous orbital normal rather
+  // than their parent's Laplace pole. Negative rotationHours follows the IAU
+  // north-of-invariable-plane convention (-h = -(r × v)).
+  if (id === 'triton') {
+    const orbitNormal = laplaceOrbitNormal(id, date);
+    if (orbitNormal) {
+      const sign = record.rotationHours < 0 ? -1 : 1;
+      return { x: sign * orbitNormal.x, y: sign * orbitNormal.y, z: sign * orbitNormal.z };
+    }
   }
 
   const laplacePole = laplacePoleDirection(id);

@@ -59,8 +59,9 @@ const RECORDS: BodyRecord[] = [
   { id: 'mars', name: 'Mars', kind: 'planet', engineBody: Body.Mars, radiusKm: 3396.2, polarRadiusKm: 3376.2, axialTiltDeg: 25.19, rotationHours: 24.6229, color: '#d1603d' },
 
   // Ceres orbits within the asteroid belt; a dwarf planet carried by its real
-  // heliocentric elements rather than a shipped theory.
-  { id: 'ceres', name: 'Ceres', kind: 'dwarf', engineBody: null, radiusKm: 469.7, axialTiltDeg: 4, rotationHours: 9.074, elements: elementsAtEpoch({ semiMajorAU: 2.7658, eccentricity: 0.0785, inclinationDeg: 10.593, ascendingNodeDeg: 80.393, argPerihelionDeg: 73.597, meanAnomalyDeg: 287.42 }), color: '#9a9086' },
+  // heliocentric elements rather than a shipped theory. NASA Dawn biaxial
+  // ellipsoid radii (482.6 km equatorial, 445.6 km polar).
+  { id: 'ceres', name: 'Ceres', kind: 'dwarf', engineBody: null, radiusKm: 482.6, polarRadiusKm: 445.6, axialTiltDeg: 4, rotationHours: 9.074, elements: elementsAtEpoch({ semiMajorAU: 2.7658, eccentricity: 0.0785, inclinationDeg: 10.593, ascendingNodeDeg: 80.393, argPerihelionDeg: 73.597, meanAnomalyDeg: 287.42 }), color: '#9a9086' },
 
   // Juno radio occultations published in 2026 narrowed Jupiter's equatorial
   // radius by 4 km from the previous adopted figure. The polar figure retains
@@ -75,7 +76,9 @@ const RECORDS: BodyRecord[] = [
 
   // Pluto has an astronomy-engine theory; its moon Charon follows in the moon
   // block below (parent must precede child for the position update).
-  { id: 'pluto', name: 'Pluto', kind: 'dwarf', engineBody: Body.Pluto, radiusKm: 1188.3, axialTiltDeg: 122.53, rotationHours: -153.2928, color: '#c8a884' },
+  // RotationAxis(Body.Pluto).north already points along the inverted right-hand-rule
+  // positive spin pole (dec -6.163 deg), so rotationHours is positive.
+  { id: 'pluto', name: 'Pluto', kind: 'dwarf', engineBody: Body.Pluto, radiusKm: 1188.3, axialTiltDeg: 122.53, rotationHours: 153.2928, color: '#c8a884' },
 
   { id: 'moon', name: 'Moon', kind: 'moon', engineBody: Body.Moon, parent: 'earth', radiusKm: 1737.4, axialTiltDeg: 6.68, rotationHours: 655.72, orbitRadiusKm: 384400, orbitDays: 27.3217, orbitInclinationDeg: 5.145, color: '#cfcfcf' },
 
@@ -89,16 +92,16 @@ const RECORDS: BodyRecord[] = [
   { id: 'phobos', name: 'Phobos', kind: 'moon', engineBody: null, parent: 'mars', radiusKm: 11.27, shapeAxesKm: [27, 22, 18], axialTiltDeg: 0, rotationHours: 7.65, orbitRadiusKm: 9376, orbitDays: 0.3189, orbitInclinationDeg: 1.08, nasaModelUrl: '/models/phobos.glb', color: '#8a7f74' },
   { id: 'deimos', name: 'Deimos', kind: 'moon', engineBody: null, parent: 'mars', radiusKm: 6.2, shapeAxesKm: [15, 12, 11], axialTiltDeg: 0, rotationHours: 30.31, orbitRadiusKm: 23463, orbitDays: 1.2624, orbitInclinationDeg: 1.79, nasaModelUrl: '/models/deimos.glb', color: '#9a8f84' },
   { id: 'triton', name: 'Triton', kind: 'moon', engineBody: null, parent: 'neptune', radiusKm: 1353.4, axialTiltDeg: 0, rotationHours: -141.0, orbitRadiusKm: 354759, orbitDays: -5.877, orbitInclinationDeg: 156.9, nasaModelUrl: '/models/triton.glb', color: '#c9d6d6' },
-  { id: 'charon', name: 'Charon', kind: 'moon', engineBody: null, parent: 'pluto', radiusKm: 606, axialTiltDeg: 0, rotationHours: -153.2928, orbitRadiusKm: 19596, orbitDays: 6.3872, orbitInclinationDeg: 0.08, color: '#b7afa4' },
+  { id: 'charon', name: 'Charon', kind: 'moon', engineBody: null, parent: 'pluto', radiusKm: 606, axialTiltDeg: 0, rotationHours: 153.2928, orbitRadiusKm: 19596, orbitDays: 6.3872, orbitInclinationDeg: 0.08, color: '#b7afa4' },
 
   { id: 'mimas', name: 'Mimas', kind: 'moon', engineBody: null, parent: 'saturn', radiusKm: 198.2, axialTiltDeg: 0, rotationHours: 22.618, orbitRadiusKm: 185540, orbitDays: 0.9424, orbitInclinationDeg: 1.57, nasaModelUrl: '/models/mimas.glb', color: '#c8c8cc' },
   { id: 'enceladus', name: 'Enceladus', kind: 'moon', engineBody: null, parent: 'saturn', radiusKm: 252.1, axialTiltDeg: 0, rotationHours: 32.885, orbitRadiusKm: 238040, orbitDays: 1.3702, orbitInclinationDeg: 0.01, color: '#eef4f5' },
-  { id: 'tethys', name: 'Tethys', kind: 'moon', engineBody: null, parent: 'saturn', radiusKm: 536.3, axialTiltDeg: 0, rotationHours: 45.312, orbitRadiusKm: 294670, orbitDays: 1.8878, orbitInclinationDeg: 1.091, nasaModelUrl: '/models/tethys.glb', color: '#d8d6d1' },
-  { id: 'dione', name: 'Dione', kind: 'moon', engineBody: null, parent: 'saturn', radiusKm: 562.5, axialTiltDeg: 0, rotationHours: 65.686, orbitRadiusKm: 377420, orbitDays: 2.736915, orbitInclinationDeg: 0.028, nasaModelUrl: '/models/dione.glb', color: '#c7c5c1' },
-  { id: 'rhea', name: 'Rhea', kind: 'moon', engineBody: null, parent: 'saturn', radiusKm: 763.8, axialTiltDeg: 0, rotationHours: 108.437, orbitRadiusKm: 527110, orbitDays: 4.5182, orbitInclinationDeg: 0.32, color: '#c4c2be' },
+  { id: 'tethys', name: 'Tethys', kind: 'moon', engineBody: null, parent: 'saturn', radiusKm: 531.1, axialTiltDeg: 0, rotationHours: 45.312, orbitRadiusKm: 294670, orbitDays: 1.8878, orbitInclinationDeg: 1.091, nasaModelUrl: '/models/tethys.glb', color: '#d8d6d1' },
+  { id: 'dione', name: 'Dione', kind: 'moon', engineBody: null, parent: 'saturn', radiusKm: 561.4, axialTiltDeg: 0, rotationHours: 65.686, orbitRadiusKm: 377420, orbitDays: 2.736915, orbitInclinationDeg: 0.028, nasaModelUrl: '/models/dione.glb', color: '#c7c5c1' },
+  { id: 'rhea', name: 'Rhea', kind: 'moon', engineBody: null, parent: 'saturn', radiusKm: 763.8, axialTiltDeg: 0, rotationHours: 108.420, orbitRadiusKm: 527110, orbitDays: 4.5175, orbitInclinationDeg: 0.32, color: '#c4c2be' },
   { id: 'iapetus', name: 'Iapetus', kind: 'moon', engineBody: null, parent: 'saturn', radiusKm: 734.5, axialTiltDeg: 0, rotationHours: 1903.7, orbitRadiusKm: 3560840, orbitDays: 79.3215, orbitInclinationDeg: 15.47, color: '#9a8a72' },
 
-  { id: 'titania', name: 'Titania', kind: 'moon', engineBody: null, parent: 'uranus', radiusKm: 788.4, axialTiltDeg: 0, rotationHours: 208.941, orbitRadiusKm: 436300, orbitDays: 8.7059, orbitInclinationDeg: 0.34, nasaModelUrl: '/models/titania.glb', color: '#a9a29a' },
+  { id: 'titania', name: 'Titania', kind: 'moon', engineBody: null, parent: 'uranus', radiusKm: 788.9, axialTiltDeg: 0, rotationHours: 208.941, orbitRadiusKm: 436300, orbitDays: 8.7059, orbitInclinationDeg: 0.34, nasaModelUrl: '/models/titania.glb', color: '#a9a29a' },
   { id: 'oberon', name: 'Oberon', kind: 'moon', engineBody: null, parent: 'uranus', radiusKm: 761.4, axialTiltDeg: 0, rotationHours: 323.118, orbitRadiusKm: 583500, orbitDays: 13.4632, orbitInclinationDeg: 0.1, nasaModelUrl: '/models/oberon.glb', color: '#9c948c' },
   { id: 'miranda', name: 'Miranda', kind: 'moon', engineBody: null, parent: 'uranus', radiusKm: 235.8, axialTiltDeg: 0, rotationHours: 33.923, orbitRadiusKm: 129900, orbitDays: 1.4135, nasaModelUrl: '/models/miranda.glb', color: '#a8a8ac' }
 ];

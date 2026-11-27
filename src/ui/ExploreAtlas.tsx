@@ -200,21 +200,28 @@ export function ExploreAtlas({ onClose }: ExploreAtlasProps) {
       aria-modal="true"
       aria-label={copy.eyebrow}
       ref={dialogRef}
-      className="pointer-events-auto fixed inset-0 z-50 overflow-y-auto bg-[#030611] text-slate-100"
+      className="apple-scroll pointer-events-auto fixed inset-0 z-50 overflow-y-auto bg-slate-950/65 text-slate-100 backdrop-blur-2xl"
     >
       <div
-        className="pointer-events-none fixed inset-0 opacity-80"
+        className="cosmos-shimmer pointer-events-none fixed inset-0"
         aria-hidden
         style={{
           backgroundImage:
-            'radial-gradient(circle at 15% 15%, rgba(125,211,252,0.12), transparent 28rem), radial-gradient(circle at 84% 12%, rgba(248,195,106,0.08), transparent 24rem), linear-gradient(115deg, transparent 0 38%, rgba(125,211,252,0.045) 38.2% 38.3%, transparent 38.5% 100%)'
+            'radial-gradient(ellipse 58% 44% at 14% 12%, rgba(56,189,248,0.16), transparent 65%), radial-gradient(ellipse 50% 42% at 86% 16%, rgba(167,139,250,0.12), transparent 62%), radial-gradient(ellipse 48% 36% at 72% 88%, rgba(251,191,36,0.08), transparent 60%)'
         }}
       />
-      <div className="pointer-events-none fixed inset-0 opacity-20 [background-image:radial-gradient(rgba(186,230,253,0.7)_0.75px,transparent_0.75px)] [background-size:20px_20px]" aria-hidden />
+      <div
+        className="stardust-twinkle pointer-events-none fixed inset-0"
+        aria-hidden
+        style={{
+          backgroundImage:
+            'radial-gradient(1px 1px at 12% 24%, rgba(255,255,255,0.72), transparent), radial-gradient(1.5px 1.5px at 82% 18%, rgba(186,230,253,0.78), transparent), radial-gradient(1px 1px at 36% 62%, rgba(255,255,255,0.58), transparent), radial-gradient(1.5px 1.5px at 90% 72%, rgba(224,242,254,0.72), transparent), radial-gradient(1px 1px at 22% 86%, rgba(255,255,255,0.62), transparent)'
+        }}
+      />
 
-      <div className="relative mx-auto min-h-full max-w-7xl px-4 pb-12 pt-[calc(env(safe-area-inset-top)+1rem)] sm:px-6 lg:px-10">
-        <header className="flex items-center justify-between gap-4 border-b border-sky-100/10 pb-4">
-          <span className="flex min-w-0 items-center gap-3 font-mono text-[10px] uppercase tracking-[0.25em] text-sky-100/80 sm:tracking-[0.34em]">
+      <div className="glass-modal-in relative mx-auto min-h-full max-w-7xl px-4 pb-12 pt-[calc(env(safe-area-inset-top)+1rem)] sm:px-6 lg:px-10">
+        <header className="flex items-center justify-between gap-4 border-b border-white/10 pb-4">
+          <span className="flex min-w-0 items-center gap-3 font-mono text-[10px] uppercase tracking-[0.25em] text-sky-100/85 sm:tracking-[0.34em]">
             <Compass className="h-4 w-4 shrink-0" aria-hidden />
             <span className="truncate">{copy.eyebrow}</span>
           </span>
@@ -222,7 +229,7 @@ export function ExploreAtlas({ onClose }: ExploreAtlasProps) {
             ref={closeRef}
             type="button"
             onClick={onClose}
-            className="flex shrink-0 items-center gap-2 rounded-full border border-white/12 bg-white/[0.045] px-3 py-2 text-[10px] uppercase tracking-[0.16em] text-white/70 transition-colors hover:border-sky-300/45 hover:text-sky-100"
+            className="apple-glass-pill flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 py-2 text-[10px] uppercase tracking-[0.16em] text-white/80 transition-colors hover:border-sky-300/45 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
           >
             <X className="h-3.5 w-3.5" aria-hidden />
             <span className="hidden sm:inline">{copy.close}</span>
@@ -230,41 +237,41 @@ export function ExploreAtlas({ onClose }: ExploreAtlasProps) {
           </button>
         </header>
 
-        <main className="pt-10 sm:pt-14">
-          <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-14">
+        <main className="pt-8 sm:pt-12">
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12">
             <div className="min-w-0">
-              <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-sky-300/70">{copy.current}</p>
-              <h1 id="explore-atlas-title" className="mt-4 max-w-3xl text-balance text-4xl font-extralight tracking-[-0.04em] text-white sm:text-6xl lg:text-7xl">
+              <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-sky-300/75">{copy.current}</p>
+              <h1 id="explore-atlas-title" className="mt-3 max-w-3xl text-balance text-4xl font-extralight tracking-[-0.04em] text-white sm:text-6xl lg:text-7xl">
                 {copy.title}
               </h1>
-              <p className="mt-5 max-w-2xl text-[15px] leading-7 text-slate-300/70 sm:text-[17px]">{copy.body}</p>
+              <p className="mt-4 max-w-2xl text-[15px] leading-7 text-slate-200/72 sm:text-[16px]">{copy.body}</p>
 
-              <section aria-labelledby="atlas-ruler" className="mt-10 border-y border-sky-100/10 py-5">
-                <div className="flex items-center justify-between gap-4">
-                  <h2 id="atlas-ruler" className="font-mono text-[9px] uppercase tracking-[0.23em] text-slate-400">{copy.ruler}</h2>
-                  <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-sky-200/65">{copy.unknown}</span>
+              <section aria-labelledby="atlas-ruler" className="apple-glass-sub mt-8 rounded-[1.4rem] p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 id="atlas-ruler" className="font-mono text-[9px] uppercase tracking-[0.23em] text-slate-300/70">{copy.ruler}</h2>
+                  <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-sky-200/75">{copy.unknown}</span>
                 </div>
-                <ol className="mt-5 grid grid-cols-3 gap-3" aria-label={copy.route}>
+                <ol className="mt-4 grid grid-cols-3 gap-3" aria-label={copy.route}>
                   {copy.routeLabels.map((label, index) => (
                     <li key={label} className="relative pt-4">
-                      {index < 2 && <span className="absolute left-3 right-0 top-0 h-px bg-gradient-to-r from-sky-200/70 to-sky-200/10" aria-hidden />}
-                      <span className="absolute left-0 top-[-3px] h-1.5 w-1.5 rounded-full bg-sky-200" aria-hidden />
-                      <span className="block font-mono text-[9px] uppercase tracking-[0.14em] text-slate-500">{index === 0 ? '0 AU' : index === 1 ? '4.24 LY' : '100K LY'}</span>
-                      <span className="mt-1 block text-[12px] text-slate-200/80">{label}</span>
+                      {index < 2 && <span className="absolute left-3 right-0 top-0 h-px bg-gradient-to-r from-sky-200/65 to-sky-200/10" aria-hidden />}
+                      <span className="absolute left-0 top-[-3px] h-1.5 w-1.5 rounded-full bg-sky-200 shadow-[0_0_8px_rgba(186,230,253,0.85)]" aria-hidden />
+                      <span className="block font-mono text-[9px] uppercase tracking-[0.14em] text-slate-400/80">{index === 0 ? '0 AU' : index === 1 ? '4.24 LY' : '100K LY'}</span>
+                      <span className="mt-1 block text-[12px] text-slate-100/85">{label}</span>
                     </li>
                   ))}
                 </ol>
               </section>
 
-              <nav aria-label={copy.route} className="mt-8 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+              <nav aria-label={copy.route} className="mt-7 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
                 <FilterButton active={chapter === 'all'} onClick={() => selectChapter('all')} label={copy.all} />
                 {CHAPTERS.map((id) => (
                   <FilterButton key={id} active={chapter === id} onClick={() => selectChapter(id)} label={copy[id]} icon={<ChapterIcon chapter={id} />} />
                 ))}
               </nav>
 
-              <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {visibleEntries.map((entry) => {
+              <div className="mt-5 grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+                {visibleEntries.map((entry, index) => {
                   const text = atlasText(entry, language);
                   const active = selected.id === entry.id;
                   const style = EVIDENCE_STYLE[entry.evidence];
@@ -275,22 +282,27 @@ export function ExploreAtlas({ onClose }: ExploreAtlasProps) {
                       onClick={() => selectEntry(entry)}
                       aria-pressed={active}
                       aria-label={interpolate(copy.select, text.title)}
-                      className={`group min-h-48 rounded-[1.4rem] border p-5 text-left transition-[border-color,background-color,transform] duration-200 hover:-translate-y-0.5 focus-visible:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200/70 ${
+                      style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
+                      className={`card-rise group flex min-h-48 flex-col justify-between rounded-[1.45rem] border p-5 text-left transition-[border-color,background-color,transform,box-shadow] duration-250 hover:-translate-y-0.5 focus-visible:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200/70 ${
                         active
-                          ? 'border-sky-200/45 bg-sky-200/[0.075] shadow-[0_1rem_3rem_rgba(56,189,248,0.08)]'
-                          : 'border-white/10 bg-white/[0.025] hover:border-white/25 hover:bg-white/[0.05]'
+                          ? 'apple-glass border-sky-200/45 bg-sky-300/[0.11] shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_20px_40px_-18px_rgba(56,189,248,0.28)]'
+                          : 'apple-glass-sub hover:border-white/25 hover:bg-white/[0.075]'
                       }`}
                     >
-                      <span className="flex items-center justify-between gap-3">
-                        <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-1 font-mono text-[8px] uppercase tracking-[0.15em] ${style.chip}`}>
-                          <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} aria-hidden />
+                      <span className="flex w-full flex-wrap items-center justify-between gap-2">
+                        <span className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 font-mono text-[8px] uppercase tracking-[0.12em] ${style.chip}`}>
+                          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${style.dot}`} aria-hidden />
                           {copy[entry.evidence]}
                         </span>
-                        <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate-500">{localizedDistance(entry.distance, language)}</span>
+                        <span className="shrink-0 whitespace-nowrap font-mono text-[9px] uppercase tracking-[0.14em] text-slate-400/80">
+                          {localizedDistance(entry.distance, language)}
+                        </span>
                       </span>
-                      <span className="mt-7 block text-[10px] uppercase tracking-[0.2em] text-sky-200/65">{text.eyebrow}</span>
-                      <span className="mt-2 block text-xl font-light tracking-tight text-white">{text.title}</span>
-                      <span className="mt-2 block text-[12px] leading-5 text-slate-300/55">{text.summary}</span>
+                      <div className="mt-6">
+                        <span className="block text-[9.5px] uppercase tracking-[0.2em] text-sky-200/72">{text.eyebrow}</span>
+                        <span className="mt-1.5 block text-[19px] font-light tracking-tight text-white">{text.title}</span>
+                        <span className="mt-2 block text-[12px] leading-relaxed text-slate-200/65">{text.summary}</span>
+                      </div>
                     </button>
                   );
                 })}
@@ -308,24 +320,26 @@ export function ExploreAtlas({ onClose }: ExploreAtlasProps) {
               )}
             </div>
 
-            <aside className="h-fit rounded-[1.5rem] border border-white/12 bg-[#07101e]/85 p-5 shadow-2xl shadow-black/30 backdrop-blur-xl lg:sticky lg:top-6">
-              <div className="flex items-center justify-between gap-3">
-                <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-1 font-mono text-[8px] uppercase tracking-[0.16em] ${EVIDENCE_STYLE[selected.evidence].chip}`}>
-                  <span className={`h-1.5 w-1.5 rounded-full ${EVIDENCE_STYLE[selected.evidence].dot}`} aria-hidden />
+            <aside className="apple-glass h-fit rounded-[1.6rem] border p-6 lg:sticky lg:top-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 font-mono text-[8px] uppercase tracking-[0.12em] ${EVIDENCE_STYLE[selected.evidence].chip}`}>
+                  <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${EVIDENCE_STYLE[selected.evidence].dot}`} aria-hidden />
                   {copy[selected.evidence]}
                 </span>
-                <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-slate-500">{localizedDistance(selected.distance, language)}</span>
+                <span className="shrink-0 whitespace-nowrap font-mono text-[9px] uppercase tracking-[0.15em] text-slate-400/85">
+                  {localizedDistance(selected.distance, language)}
+                </span>
               </div>
-              <p className="mt-6 font-mono text-[9px] uppercase tracking-[0.22em] text-sky-200/65">{selectedText.eyebrow}</p>
+              <p className="mt-6 font-mono text-[9px] uppercase tracking-[0.22em] text-sky-200/72">{selectedText.eyebrow}</p>
               <h2 className="mt-2 text-3xl font-extralight tracking-[-0.03em] text-white">{selectedText.title}</h2>
-              <p className="mt-4 text-[14px] leading-6 text-slate-300/70">{selectedText.detail}</p>
+              <p className="mt-4 text-[13.5px] leading-6 text-slate-200/75">{selectedText.detail}</p>
 
               <section className="mt-6 border-t border-white/10 pt-5" aria-labelledby="atlas-facts">
-                <h3 id="atlas-facts" className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-400">{copy.facts}</h3>
+                <h3 id="atlas-facts" className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-300/70">{copy.facts}</h3>
                 <ul className="mt-3 space-y-2.5">
                   {selectedText.facts.map((fact) => (
-                    <li key={fact} className="flex gap-2 text-[12px] leading-5 text-slate-200/75">
-                      <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-sky-300/80" aria-hidden />
+                    <li key={fact} className="flex gap-2.5 text-[12px] leading-5 text-slate-100/80">
+                      <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-sky-300/85" aria-hidden />
                       {fact}
                     </li>
                   ))}
@@ -336,7 +350,7 @@ export function ExploreAtlas({ onClose }: ExploreAtlasProps) {
                 href={selected.source.url}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-7 flex min-h-11 items-center justify-between gap-3 rounded-xl border border-sky-300/20 bg-sky-300/[0.055] px-3.5 text-[10px] uppercase tracking-[0.14em] text-sky-100 transition-colors hover:border-sky-300/50 hover:bg-sky-300/[0.1]"
+                className="mt-7 flex min-h-11 items-center justify-between gap-3 rounded-full border border-sky-200/25 bg-sky-300/[0.1] px-4 text-[10px] uppercase tracking-[0.14em] text-sky-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-colors hover:border-sky-200/50 hover:bg-sky-300/[0.18]"
               >
                 <span className="min-w-0 truncate">{copy.source} · {selected.source.label}</span>
                 <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden />
@@ -344,8 +358,8 @@ export function ExploreAtlas({ onClose }: ExploreAtlasProps) {
             </aside>
           </div>
 
-          <footer className="mt-12 flex items-center gap-3 border-t border-white/10 pt-5 text-[11px] leading-5 text-slate-400/70">
-            <BookOpen className="h-4 w-4 shrink-0 text-sky-300/70" aria-hidden />
+          <footer className="mt-12 flex items-center gap-3 border-t border-white/10 pt-5 text-[11px] leading-5 text-slate-300/65">
+            <BookOpen className="h-4 w-4 shrink-0 text-sky-300/75" aria-hidden />
             <span>{copy.current} · {copy.unknown}</span>
           </footer>
         </main>
@@ -356,7 +370,7 @@ export function ExploreAtlas({ onClose }: ExploreAtlasProps) {
 
 function AtlasModuleLoading({ language }: { language: 'en' | 'tr' }) {
   return (
-    <div role="status" className="mt-10 flex min-h-32 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.025] px-5 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-slate-400">
+    <div role="status" className="apple-glass-sub mt-10 flex min-h-32 items-center justify-center rounded-2xl px-5 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-slate-300/75">
       {language === 'tr' ? 'Kaynak görünümü yükleniyor…' : 'Loading source view…'}
     </div>
   );
@@ -368,8 +382,10 @@ function FilterButton({ active, label, icon, onClick }: { active: boolean; label
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`flex h-10 shrink-0 items-center gap-2 rounded-full border px-3 text-[10px] uppercase tracking-[0.14em] transition-colors ${
-        active ? 'border-sky-200/35 bg-sky-200/12 text-sky-100' : 'border-white/10 bg-white/[0.02] text-slate-400 hover:border-white/25 hover:text-slate-100'
+      className={`flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-[10px] uppercase tracking-[0.14em] transition-all ${
+        active
+          ? 'apple-glass-pill border-sky-200/40 bg-sky-300/18 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]'
+          : 'border-white/10 bg-white/[0.035] text-slate-300/70 hover:border-white/25 hover:bg-white/[0.07] hover:text-white'
       }`}
     >
       {icon}

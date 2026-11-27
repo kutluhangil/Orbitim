@@ -31,7 +31,7 @@ interface ViewSettingsState {
 }
 
 export const useViewSettings = create<ViewSettingsState>((set) => ({
-  orbitsVisible: true,
+  orbitsVisible: false,
   figuresVisible: true,
   theme: 'dark',
   mode: 'explore',

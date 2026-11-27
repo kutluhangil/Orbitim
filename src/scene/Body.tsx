@@ -57,6 +57,12 @@ const SURFACE_ROUGHNESS: Partial<Record<BodyId, number>> = {
   neptune: 0.78
 };
 
+/** Gentle physical normal-map scale per body (tangent-space relief). */
+const NORMAL_SCALE: Partial<Record<BodyId, [number, number]>> = {
+  moon: [0.85, 0.85],
+  earth: [1.0, 1.0]
+};
+
 /**
  * Elevation bounds from PDS MGS MOLA MEGT90N000EB: a global 16 px/degree
  * median-topography product in meters, converted to a linear 4K data map.
@@ -114,8 +120,13 @@ export function Body({ id, registry, onSelect }: BodyProps) {
     registry,
     ATMOSPHERES[id]?.color ?? null,
     textures.cloudMap,
-    ringShadow
+    ringShadow,
+    Boolean(textures.normalMap)
   );
+  const normalScale = useMemo(() => {
+    const pair = NORMAL_SCALE[id] ?? [0.75, 0.75];
+    return new THREE.Vector2(pair[0], pair[1]);
+  }, [id]);
   const relief = useMoonRelief(id);
   const surfaceMaterial = useMemo(
     () => (relief ? mergePatches([shading.surface, relief]) : shading.surface),
@@ -186,8 +197,10 @@ export function Body({ id, registry, onSelect }: BodyProps) {
               <SunSurface map={textures.map} />
             ) : (
               <meshStandardMaterial
-                key={`${id}-${surfaceMaterial.customProgramCacheKey()}-${Boolean(textures.map)}-${Boolean(textures.emissiveMap)}-${Boolean(textures.roughnessMap)}-${Boolean(textures.heightMap)}`}
+                key={`${id}-${surfaceMaterial.customProgramCacheKey()}-${Boolean(textures.map)}-${Boolean(textures.normalMap)}-${Boolean(textures.emissiveMap)}-${Boolean(textures.roughnessMap)}-${Boolean(textures.heightMap)}`}
                 map={textures.map ?? undefined}
+                normalMap={textures.normalMap ?? undefined}
+                normalScale={normalScale}
                 /* The registry colour is the fallback for a body with neither a
                    published map nor a generated surface; anything that supplies its
                    own albedo must not be tinted by it a second time. */

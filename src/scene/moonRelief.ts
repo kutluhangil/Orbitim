@@ -209,19 +209,29 @@ const FRAGMENT_DECLARATIONS = /* glsl */ `
 
   /**
    * Bends the shading normal by the gradient of a height field that the surface
-   * has no texture coordinates for. The screen-space derivatives of the view
-   * position give a basis at this pixel, so the relief needs one evaluation of
-   * the terrain rather than the three a finite-difference gradient would take.
+   * has no texture coordinates for. Normalized view-space derivatives keep the
+   * perturbation scale-invariant across camera distances (Mikkelsen / Three.js
+   * perturbNormalArb), avoiding 1/pixel blowup at orbital range.
    */
   vec3 mrPerturbNormal( vec3 surfaceNormal, vec3 positionView, float height ) {
     vec3 dpx = dFdx( positionView );
     vec3 dpy = dFdy( positionView );
-    vec3 r1 = cross( dpy, surfaceNormal );
-    vec3 r2 = cross( surfaceNormal, dpx );
-    float determinant = dot( dpx, r1 );
-    if ( abs( determinant ) < 1e-8 ) return surfaceNormal;
-    vec3 gradient = ( r1 * dFdx( height ) + r2 * dFdy( height ) ) / determinant;
-    return normalize( surfaceNormal - gradient );
+    float lenX = length( dpx );
+    float lenY = length( dpy );
+    if ( lenX < 1e-10 || lenY < 1e-10 ) return surfaceNormal;
+
+    vec3 vSigmaX = dpx / lenX;
+    vec3 vSigmaY = dpy / lenY;
+    vec3 r1 = cross( vSigmaY, surfaceNormal );
+    vec3 r2 = cross( surfaceNormal, vSigmaX );
+    float faceDir = gl_FrontFacing ? 1.0 : -1.0;
+    float determinant = dot( vSigmaX, r1 ) * faceDir;
+    if ( abs( determinant ) < 1e-6 ) return surfaceNormal;
+
+    float dHx = clamp( dFdx( height ), -0.8, 0.8 );
+    float dHy = clamp( dFdy( height ), -0.8, 0.8 );
+    vec3 gradient = sign( determinant ) * ( dHx * r1 + dHy * r2 );
+    return normalize( abs( determinant ) * surfaceNormal - gradient );
   }
 `;
 

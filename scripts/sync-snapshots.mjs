@@ -139,6 +139,7 @@ async function syncHorizons() {
         MAKE_EPHEM: 'YES',
         EPHEM_TYPE: 'VECTORS',
         CENTER: "'@sun'",
+        REF_PLANE: "'FRAME'",
         START_TIME: `'${asUtcMinute(now)}'`,
         STOP_TIME: `'${asUtcMinute(stop)}'`,
         STEP_SIZE: "'1m'",

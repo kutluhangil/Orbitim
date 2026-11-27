@@ -161,7 +161,7 @@ function App() {
       <SceneRoot />
 
       {entered ? (
-        <>
+        <div className="pointer-events-none fixed inset-0 z-20 hud-in">
           <BodyRail />
           {/* One dossier at a time, in one place: a satellite is read instead of
               the world it is orbiting, not alongside it. */}
@@ -176,7 +176,7 @@ function App() {
           <ViewControls onOpenAtlas={openAtlas} onOpenDataHealth={openDataHealth} onOpenJourneys={openJourneys} />
           <MobileCockpitControl onOpenAtlas={openAtlas} onOpenDataHealth={openDataHealth} onOpenJourneys={openJourneys} />
           <TimeControls />
-        </>
+        </div>
       ) : (
         <Landing onEnter={() => setEntered(true)} />
       )}
