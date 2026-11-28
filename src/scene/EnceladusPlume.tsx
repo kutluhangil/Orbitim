@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 
@@ -91,6 +91,13 @@ export function EnceladusPlume({ radius }: EnceladusPlumeProps) {
     }),
     []
   );
+
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+      material.dispose();
+    };
+  }, [geometry, material]);
 
   useFrame(({ clock }) => {
     material.uniforms.uTime.value = clock.getElapsedTime();

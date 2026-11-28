@@ -1,7 +1,8 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { ALL_BODIES, type BodyId } from '../lib/ephemeris/bodies';
 import { useFlight } from '../flight/useFlight';
+import { fetchSpaceWeather } from '../services/nasaDonki';
 import { AsteroidBelt } from './AsteroidBelt';
 import { Comets } from './Comets';
 import { MinorBodies } from './MinorBodies';
@@ -14,6 +15,9 @@ import { CameraRig } from './CameraRig';
 import { SatelliteLayer } from './SatelliteLayer';
 import { LaplaceResonance } from './LaplaceResonance';
 import { createPositionRegistry, updatePositions } from './bodyPositions';
+import { useMinorObjectSelection } from './minorObjectSelection';
+import { useSpacecraftSelection } from './spacecraftSelection';
+import { useSolarActivity } from './solarActivity';
 import { useSimTime } from './useSimTime';
 import { useViewSettings } from './viewSettings';
 
@@ -33,6 +37,21 @@ export function SolarSystem() {
   const orbitsVisible = useViewSettings((s) => s.orbitsVisible);
   const light = useViewSettings((s) => s.theme === 'light');
   const scientific = useViewSettings((s) => s.mode === 'scientific');
+
+  // Seed solar corona/prominence activity from the DONKI snapshot on startup so
+  // the Sun responds to observed activity in every experience mode, not only Now.
+  useEffect(() => {
+    if (useSolarActivity.getState().updatedAt) return;
+    const controller = new AbortController();
+    void fetchSpaceWeather(controller.signal)
+      .then((snapshot) => {
+        if (!controller.signal.aborted) useSolarActivity.getState().setSnapshot(snapshot);
+      })
+      .catch(() => {
+        // Quiet solar baseline remains active when offline.
+      });
+    return () => controller.abort();
+  }, []);
 
   useFrame((_, delta) => {
     useSimTime.getState().advance(delta);
@@ -66,17 +85,33 @@ export function SolarSystem() {
 
       <AsteroidBelt />
 
-      <MinorBodies />
+      <MinorBodies registry={registry} />
 
       <Spacecraft />
 
-      <Comets />
+      <Comets registry={registry} />
 
       {ALL_BODIES.map((body) => (
-        <Body key={body.id} id={body.id} registry={registry} onSelect={(id: BodyId) => flyTo(id)} />
+        <Body
+          key={body.id}
+          id={body.id}
+          registry={registry}
+          onSelect={(id: BodyId) => {
+            useSpacecraftSelection.getState().clear();
+            useMinorObjectSelection.getState().clear();
+            flyTo(id);
+          }}
+        />
       ))}
 
-      <BodyLabels registry={registry} onSelect={(id: BodyId) => flyTo(id)} />
+      <BodyLabels
+        registry={registry}
+        onSelect={(id: BodyId) => {
+          useSpacecraftSelection.getState().clear();
+          useMinorObjectSelection.getState().clear();
+          flyTo(id);
+        }}
+      />
 
       <SatelliteLayer registry={registry} />
 

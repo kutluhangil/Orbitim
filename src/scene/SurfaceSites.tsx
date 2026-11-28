@@ -4,6 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import type { SiteKind, SurfaceSite } from '../data/missions';
 import { useSiteSelection } from './siteSelection';
+import { type AppLanguage, useLanguage } from '../ui/i18n';
 
 interface SurfaceSitesProps {
   sites: readonly SurfaceSite[];
@@ -59,18 +60,28 @@ function siteToLocal(site: SurfaceSite, radius: number): THREE.Vector3 {
   );
 }
 
-const SITE_KIND_LABELS: Record<SiteKind, string> = {
-  crewed: 'Crewed landing',
-  landing: 'Landing',
-  rover: 'Rover',
-  'sample-return': 'Sample return',
-  impact: 'Impact',
-  launch: 'Launch site'
+const SITE_KIND_LABELS: Record<AppLanguage, Record<SiteKind, string>> = {
+  en: {
+    crewed: 'Crewed landing',
+    landing: 'Landing',
+    rover: 'Rover',
+    'sample-return': 'Sample return',
+    impact: 'Impact',
+    launch: 'Launch site'
+  },
+  tr: {
+    crewed: 'İnsanlı iniş',
+    landing: 'İniş',
+    rover: 'Gezgin araç',
+    'sample-return': 'Örnek getirme',
+    impact: 'Çarpma',
+    launch: 'Fırlatma üssü'
+  }
 };
 
 /** The date the site was reached, read in UTC so it never shifts locally. */
-function formatSiteDate(iso: string): string {
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', {
+function formatSiteDate(iso: string, language: AppLanguage): string {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString(language === 'tr' ? 'tr-TR' : 'en-GB', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -79,10 +90,10 @@ function formatSiteDate(iso: string): string {
 }
 
 /** Signed latitude and longitude in the hemisphere form used on mission maps. */
-function formatCoordinates(site: SurfaceSite): string {
-  const lat = `${Math.abs(site.lat).toFixed(2)}° ${site.lat >= 0 ? 'N' : 'S'}`;
-  const lon = `${Math.abs(site.lon).toFixed(2)}° ${site.lon >= 0 ? 'E' : 'W'}`;
-  return `${lat}, ${lon}`;
+function formatCoordinates(site: SurfaceSite, language: AppLanguage): string {
+  const ns = language === 'tr' ? (site.lat >= 0 ? 'K' : 'G') : (site.lat >= 0 ? 'N' : 'S');
+  const ew = language === 'tr' ? (site.lon >= 0 ? 'D' : 'B') : (site.lon >= 0 ? 'E' : 'W');
+  return `${Math.abs(site.lat).toFixed(2)}° ${ns}, ${Math.abs(site.lon).toFixed(2)}° ${ew}`;
 }
 
 /**
@@ -106,6 +117,7 @@ export function SurfaceSites({ sites, radius }: SurfaceSitesProps) {
   const selected = useSiteSelection((s) => s.selected);
   const select = useSiteSelection((s) => s.select);
   const clear = useSiteSelection((s) => s.clear);
+  const language = useLanguage((s) => s.language);
 
   const positions = useMemo(
     () => new Map(sites.map((site) => [site.id, siteToLocal(site, radius)])),
@@ -301,14 +313,14 @@ export function SurfaceSites({ sites, radius }: SurfaceSitesProps) {
               ref={detail}
               role="dialog"
               aria-modal="false"
-              aria-label={`${selectedSite.name} exploration details`}
+              aria-label={language === 'tr' ? `${selectedSite.name} keşif detayları` : `${selectedSite.name} exploration details`}
               style={{ opacity: 0, borderColor: `${KIND_COLORS[selectedSite.kind]}55` }}
               className="pointer-events-none absolute left-0 top-0 w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl border bg-black/85 p-4 text-left text-white shadow-2xl shadow-black/60 backdrop-blur-xl transition-opacity duration-200"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-[9px] uppercase tracking-[0.24em] text-white/35">
-                    Exploration
+                    {language === 'tr' ? 'Keşif' : 'Exploration'}
                   </p>
                   <h3 className="mt-1 truncate text-[17px] font-light tracking-tight">
                     {selectedSite.name}
@@ -317,36 +329,36 @@ export function SurfaceSites({ sites, radius }: SurfaceSitesProps) {
                     className="mt-1 text-[9px] uppercase tracking-[0.18em]"
                     style={{ color: KIND_COLORS[selectedSite.kind] }}
                   >
-                    {SITE_KIND_LABELS[selectedSite.kind]} · {selectedSite.agency}
+                    {SITE_KIND_LABELS[language][selectedSite.kind]} · {selectedSite.agency}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={clear}
-                  aria-label={`Close ${selectedSite.name} details`}
+                  aria-label={language === 'tr' ? `${selectedSite.name} detaylarını kapat` : `Close ${selectedSite.name} details`}
                   className="-mr-1 -mt-1 shrink-0 rounded-full border border-white/10 px-2 py-1 text-[9px] uppercase tracking-[0.16em] text-white/45 transition-colors hover:border-white/25 hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sky-300"
                 >
-                  Close
+                  {language === 'tr' ? 'Kapat' : 'Close'}
                 </button>
               </div>
 
               <p className="mt-3 text-[11px] leading-relaxed text-white/65">
-                {selectedSite.summary}
+                {language === 'tr' && selectedSite.summaryTr ? selectedSite.summaryTr : selectedSite.summary}
               </p>
 
               <dl className="mt-3 border-t border-white/10 pt-2">
                 <div className="flex items-start justify-between gap-4 py-1">
-                  <dt className="text-[9px] uppercase tracking-[0.18em] text-white/30">Date</dt>
+                  <dt className="text-[9px] uppercase tracking-[0.18em] text-white/30">{language === 'tr' ? 'Tarih' : 'Date'}</dt>
                   <dd className="text-right text-[10px] text-white/65">
-                    {formatSiteDate(selectedSite.date)}
+                    {formatSiteDate(selectedSite.date, language)}
                   </dd>
                 </div>
                 <div className="flex items-start justify-between gap-4 py-1">
                   <dt className="text-[9px] uppercase tracking-[0.18em] text-white/30">
-                    Coordinates
+                    {language === 'tr' ? 'Koordinatlar' : 'Coordinates'}
                   </dt>
                   <dd className="text-right font-mono text-[10px] tabular-nums text-white/65">
-                    {formatCoordinates(selectedSite)}
+                    {formatCoordinates(selectedSite, language)}
                   </dd>
                 </div>
               </dl>

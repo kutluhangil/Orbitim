@@ -2,9 +2,10 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Html, Line } from '@react-three/drei';
-import { SPACECRAFT, spacecraftOrbit, spacecraftPosition, type Spacecraft as Craft } from '../data/spacecraft';
+import { isSpacecraftActive, SPACECRAFT, spacecraftOrbit, spacecraftPosition, type Spacecraft as Craft } from '../data/spacecraft';
+import { getBodyRecord } from '../lib/ephemeris/bodies';
 import { getHeliocentric } from '../lib/ephemeris/positions';
-import { heliocentricToScene } from '../lib/scale';
+import { heliocentricToScene, moonOrbitToScene } from '../lib/scale';
 import { sceneRadiusOf } from './bodyPositions';
 import { useFlight } from '../flight/useFlight';
 import { useSimTime } from './useSimTime';
@@ -65,6 +66,14 @@ function CraftMarker({ craft }: { craft: Craft }) {
   const { t } = useTranslation();
   const [labelOffsetX, labelOffsetY] = LABEL_OFFSETS[craft.id] ?? [0, -18];
   const [hovered, setHovered] = useState(false);
+  const [launched, setLaunched] = useState(() => isSpacecraftActive(craft, useSimTime.getState().date));
+  const launchedRef = useRef(launched);
+  const moonClearance = useMemo(() => {
+    const earth = getBodyRecord('earth');
+    const moon = getBodyRecord('moon');
+    const moonOrbit = moonOrbitToScene(moon.orbitRadiusKm!, sceneRadiusOf('earth'), earth.radiusKm);
+    return moonOrbit + sceneRadiusOf('moon') + 1.4;
+  }, []);
 
   const interactive = selectedId !== craft.id;
 
@@ -122,22 +131,30 @@ function CraftMarker({ craft }: { craft: Craft }) {
   );
 
   useFrame(() => {
-    if (!group.current) return;
     const date = useSimTime.getState().date;
+    const active = isSpacecraftActive(craft, date);
+    if (active !== launchedRef.current) {
+      launchedRef.current = active;
+      setLaunched(active);
+    }
+    if (!group.current) return;
+    group.current.visible = active;
+    if (!active) return;
+
     const position = spacecraftPosition(craft, date, live);
     let [x, y, z] = heliocentricToScene(position);
 
-    // Earth is rendered at an exaggerated scene radius (2.2), which swallows the
-    // real Sun-Earth L2 offset (~0.35 compressed units). Clear Lagrange craft
-    // outward along the same radial bearing so JWST never overlaps Earth's disc
-    // or intercepts clicks aimed at Earth.
+    // Earth and the Moon are rendered at exaggerated scene radii, which would
+    // otherwise swallow the real Sun-Earth L2 offset (~0.35 compressed units)
+    // or place JWST inside the Moon's orbit. Clear Lagrange craft outward along
+    // the exact anti-sunward Sun-Earth L2 bearing beyond the Moon's orbit.
     if (craft.model.kind === 'lagrange') {
       const [ex, ey, ez] = heliocentricToScene(getHeliocentric('earth', date));
       const dx = x - ex;
       const dy = y - ey;
       const dz = z - ez;
       const sep = Math.hypot(dx, dy, dz);
-      const minSep = sceneRadiusOf('earth') + 2.4;
+      const minSep = moonClearance;
       if (sep < minSep) {
         const dirLen = sep > 1e-5 ? sep : Math.hypot(ex, ey, ez) || 1;
         const ux = (sep > 1e-5 ? dx : ex) / dirLen;
@@ -159,17 +176,18 @@ function CraftMarker({ craft }: { craft: Craft }) {
 
   return (
     <group>
-      {orbitPoints && orbitsVisible && (
+      {launched && orbitPoints && orbitsVisible && (
         <Line points={orbitPoints} color={craft.color} transparent opacity={0.2} lineWidth={0.8} depthWrite={false} />
       )}
 
       <group
         ref={group}
-        onClick={interactive ? onCraftClick : undefined}
-        onPointerOver={interactive ? onCraftOver : undefined}
-        onPointerOut={interactive ? onCraftOut : undefined}
+        visible={launched}
+        onClick={launched && interactive ? onCraftClick : undefined}
+        onPointerOver={launched && interactive ? onCraftOver : undefined}
+        onPointerOut={launched && interactive ? onCraftOut : undefined}
       >
-        {interactive && (
+        {launched && interactive && (
           <mesh>
             <sphereGeometry args={[0.52, 16, 12]} />
             <meshBasicMaterial transparent opacity={0} depthWrite={false} />
@@ -183,7 +201,7 @@ function CraftMarker({ craft }: { craft: Craft }) {
           />
         </Suspense>
 
-        {hovered && interactive && (
+        {launched && hovered && interactive && (
           <Html position={[0, 0.56, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
             <div
               className={`pointer-events-none flex -translate-y-2.5 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] ${
@@ -200,7 +218,7 @@ function CraftMarker({ craft }: { craft: Craft }) {
           </Html>
         )}
 
-        {phase === 'overview' && selectedId !== craft.id && (
+        {launched && phase === 'overview' && selectedId !== craft.id && (
           <Html position={[0, 1.1, 0]} center zIndexRange={[10, 0]}>
             <button
               type="button"

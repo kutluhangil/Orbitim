@@ -37,7 +37,7 @@ export const BODY_FACTS: Record<BodyId, BodyFacts> = {
     massKg: '3.301 × 10^23 kg',
     gravity: '3.7 m/s²',
     meanTemp: '167 °C mean, −180 °C to 430 °C',
-    dayLength: '4 222.6 hours',
+    dayLength: '4 222.6 h (solar) · 1 407.6 h sidereal',
     yearLength: '88.0 days',
     moons: 0,
     atmosphere: 'Trace exosphere: oxygen, sodium, hydrogen',
@@ -48,7 +48,7 @@ export const BODY_FACTS: Record<BodyId, BodyFacts> = {
     massKg: '4.867 × 10^24 kg',
     gravity: '8.9 m/s²',
     meanTemp: '464 °C',
-    dayLength: '2 802 hours, retrograde',
+    dayLength: '2 802 h (solar) · 5 832.5 h sidereal, retrograde',
     yearLength: '224.7 days',
     moons: 0,
     atmosphere: 'Carbon dioxide 96%, nitrogen 3.5%, sulphuric acid cloud',
@@ -125,7 +125,7 @@ export const BODY_FACTS: Record<BodyId, BodyFacts> = {
     massKg: '7.346 × 10^22 kg',
     gravity: '1.6 m/s²',
     meanTemp: '−20 °C mean, −173 °C to 127 °C',
-    dayLength: '708.7 hours',
+    dayLength: '708.7 h (solar) · 655.7 h sidereal',
     yearLength: '27.32 days around Earth',
     moons: null,
     atmosphere: 'Effectively none',
@@ -352,3 +352,225 @@ export const BODY_FACTS: Record<BodyId, BodyFacts> = {
     activeMissions: ['None. Seen once, by Voyager 2 in 1986']
   }
 };
+
+type LocalizedFactsOverride = Partial<
+  Pick<BodyFacts, 'tagline' | 'meanTemp' | 'dayLength' | 'yearLength' | 'atmosphere' | 'activeMissions'>
+>;
+
+const BODY_FACTS_TR: Record<BodyId, LocalizedFactsOverride> = {
+  sun: {
+    tagline: 'Sistemi bir arada tutan G tipi anakol yıldızı.',
+    meanTemp: '5 500 °C yüzey, 15 000 000 °C çekirdek',
+    dayLength: 'Ekvatorda 25,4 gün',
+    atmosphere: 'Hidrojen %73, helyum %25'
+  },
+  mercury: {
+    tagline: 'En küçük ve en hızlı gezegen — her 88 günde bir yıl.',
+    meanTemp: '167 °C ort., −180 °C ile 430 °C arası',
+    dayLength: '4 222,6 sa (güneş günü) · 1 407,6 sa yıldız günü',
+    yearLength: '88,0 gün',
+    atmosphere: 'İz ekzosfer: oksijen, sodyum, hidrojen',
+    activeMissions: ['BepiColombo (Merkür yörünge girişi Kasım 2026)']
+  },
+  venus: {
+    tagline: 'Kontrolsüz sera etkisi, kurşunu eritecek sıcaklık ve ters yönde dönüş.',
+    dayLength: '2 802 sa (güneş günü) · 5 832,5 sa yıldız günü, ters',
+    yearLength: '224,7 gün',
+    atmosphere: 'Karbondioksit %96, azot %3,5, sülfürik asit bulutları',
+    activeMissions: ['Yok. Akatsuki görevleri Eylül 2025’te sona erdi']
+  },
+  earth: {
+    tagline: 'Yaşamın var olduğu bilinen tek yer.',
+    dayLength: '23,93 saat (yıldız günü)',
+    yearLength: '365,26 gün',
+    atmosphere: 'Azot %78, oksijen %21',
+    activeMissions: ['Uluslararası Uzay İstasyonu', 'Tiangong', 'Starlink', 'Landsat 9']
+  },
+  mars: {
+    tagline: 'Soğuk çöl dünyası; kendi gezegenimizden sonra en çok ziyaret edilen yer.',
+    dayLength: '24,62 saat',
+    yearLength: '687 gün',
+    atmosphere: 'Karbondioksit %95, azot %2,8'
+  },
+  jupiter: {
+    tagline: 'Diğer tüm gezegenlerin toplamından daha kütleli gaz devi.',
+    dayLength: '9,93 saat',
+    yearLength: '11,86 yıl',
+    atmosphere: 'Hidrojen %90, helyum %10',
+    activeMissions: ['Juno', 'JUICE (yolculukta)', 'Europa Clipper (yolculukta)']
+  },
+  saturn: {
+    tagline: '280 000 km genişliğinde, yalnızca ~10 m kalınlığında su buzu halkaları.',
+    dayLength: '10,66 saat',
+    yearLength: '29,45 yıl',
+    atmosphere: 'Hidrojen %96, helyum %3',
+    activeMissions: ['2017’de Cassini’nin sonundan beri yörüngede görev yok']
+  },
+  uranus: {
+    tagline: 'Yan yatmış bir buz devi; Güneş’in çevresinde yuvarlanarak döner.',
+    dayLength: '17,24 saat, ters',
+    yearLength: '84,01 yıl',
+    atmosphere: 'Hidrojen %83, helyum %15, metan %2',
+    activeMissions: ['Yok. Yalnızca 1986’da Voyager 2 tarafından ziyaret edildi']
+  },
+  neptune: {
+    tagline: 'Güneş Sistemi’nin en hızlı rüzgârları, saatte 2 000 km’nin üzerinde.',
+    dayLength: '16,11 saat',
+    yearLength: '164,8 yıl',
+    atmosphere: 'Hidrojen %80, helyum %19, metan %1,5',
+    activeMissions: ['Yok. Yalnızca 1989’da Voyager 2 tarafından ziyaret edildi']
+  },
+  moon: {
+    tagline: 'Dünya’nın tek doğal uydusu; gelgit kilitli.',
+    meanTemp: '−20 °C ort., −173 °C ile 127 °C arası',
+    dayLength: '708,7 sa (güneş günü) · 655,7 sa yıldız günü',
+    yearLength: 'Dünya çevresinde 27,32 gün',
+    atmosphere: 'Neredeyse yok'
+  },
+  io: {
+    tagline: 'Bilinen en volkanik gök cismi, 400’den fazla yanardağ.',
+    dayLength: '42,5 saat, gelgit kilitli',
+    yearLength: 'Jüpiter çevresinde 1,77 gün',
+    atmosphere: 'İnce kükürt dioksit',
+    activeMissions: ['Juno yakın geçişleri']
+  },
+  europa: {
+    tagline: 'Buz kabuğunun altında Dünya okyanuslarının iki katı tuzlu su.',
+    dayLength: '85,2 saat, gelgit kilitli',
+    yearLength: 'Jüpiter çevresinde 3,55 gün',
+    atmosphere: 'Çok ince oksijen',
+    activeMissions: ['Europa Clipper (varış 2030)']
+  },
+  ganymede: {
+    tagline: 'Güneş Sistemi’nin en büyük uydusu ve manyetik alana sahip tek uydu.',
+    dayLength: '171,7 saat, gelgit kilitli',
+    yearLength: 'Jüpiter çevresinde 7,15 gün',
+    atmosphere: 'İnce oksijen',
+    activeMissions: ['JUICE (yörünge girişi 2034)']
+  },
+  callisto: {
+    tagline: 'Güneş Sistemi’nin en yoğun kraterli yüzeyi.',
+    dayLength: '400,5 saat, gelgit kilitli',
+    yearLength: 'Jüpiter çevresinde 16,69 gün',
+    atmosphere: 'İnce karbondioksit',
+    activeMissions: ['JUICE yakın geçişleri']
+  },
+  titan: {
+    tagline: 'Kalın azot atmosferi, sıvı metan gölleri ve nehirleri.',
+    dayLength: '382,7 saat, gelgit kilitli',
+    yearLength: 'Satürn çevresinde 15,95 gün',
+    atmosphere: 'Azot %95, metan %5',
+    activeMissions: ['Dragonfly (fırlatma 2028)']
+  },
+  phobos: {
+    tagline: 'İçe doğru sarmal çiziyor; 50 milyon yıl içinde Mars’a çarpacak ya da parçalanacak.',
+    dayLength: '7,65 saat, gelgit kilitli',
+    yearLength: 'Mars çevresinde 0,32 gün',
+    atmosphere: 'Yok',
+    activeMissions: ['MMX (yolculukta, varış 2027)']
+  },
+  deimos: {
+    tagline: 'İki Mars uydusunun küçüğü, yalnızca ~12 km çapında.',
+    dayLength: '30,3 saat, gelgit kilitli',
+    yearLength: 'Mars çevresinde 1,26 gün',
+    atmosphere: 'Yok',
+    activeMissions: ['Yok']
+  },
+  triton: {
+    tagline: 'Ters yörüngede döner — azot gayzerli, yakalanmış bir Kuiper Kuşağı cismi.',
+    dayLength: '141 saat, gelgit kilitli',
+    yearLength: 'Neptün çevresinde 5,88 gün, ters',
+    atmosphere: 'İnce azot',
+    activeMissions: ['Yok. Yalnızca 1989’da Voyager 2 tarafından ziyaret edildi']
+  },
+  ceres: {
+    tagline: 'En büyük asteroit ve Neptün yörüngesinin içindeki tek cüce gezegen.',
+    dayLength: '9,07 saat',
+    yearLength: '4,6 yıl',
+    atmosphere: 'İz su buharı',
+    activeMissions: ['Yok. 2015–2018 arasında Dawn yörüngesinde kaldı']
+  },
+  pluto: {
+    tagline: 'Bilinen en büyük Kuiper Kuşağı dünyası; 2015’te New Horizons ziyaret etti.',
+    dayLength: '153,3 saat, ters',
+    yearLength: '248,0 yıl',
+    atmosphere: 'Metan ve karbonmonoksit içeren ince azot',
+    activeMissions: ['Yok. Yalnızca 2015’te New Horizons yakın geçiş yaptı']
+  },
+  charon: {
+    tagline: 'Plüton’un yarısı büyüklüğünde — ikisi aralarındaki bir kütle merkezi çevresinde döner.',
+    dayLength: '6,39 gün, gelgit kilitli',
+    yearLength: 'Plüton çevresinde 6,39 gün',
+    atmosphere: 'Yok',
+    activeMissions: ['Yok. Yalnızca 2015’te New Horizons yakın geçiş yaptı']
+  },
+  mimas: {
+    tagline: '“Ölüm Yıldızı” uydusu — çapının üçte biri genişliğinde Herschel krateri.',
+    dayLength: '22,6 saat, gelgit kilitli',
+    yearLength: 'Satürn çevresinde 0,94 gün',
+    atmosphere: 'Yok',
+    activeMissions: ['Yok. 2004–2017 arasında Cassini tarafından incelendi']
+  },
+  enceladus: {
+    tagline: 'Buzun altında küresel bir okyanus saklar; güney kutbundan gayzerler fışkırır.',
+    dayLength: '32,9 saat, gelgit kilitli',
+    yearLength: 'Satürn çevresinde 1,37 gün',
+    atmosphere: 'Gayzerlerden kaynaklı ince su buharı',
+    activeMissions: ['Yok. 2004–2017 arasında Cassini tarafından incelendi']
+  },
+  tethys: {
+    tagline: 'Odysseus çarpma havzası ve Ithaca Chasma ile öne çıkan buzca zengin Satürn uydusu.',
+    dayLength: '45,3 saat, gelgit kilitli',
+    yearLength: 'Satürn çevresinde 1,888 gün',
+    atmosphere: 'Yok',
+    activeMissions: ['Yok. 2004–2017 arasında Cassini tarafından incelendi']
+  },
+  dione: {
+    tagline: 'Parlak buz yarıkları ve tektonik çatlaklarla kaplı Satürn uydusu.',
+    dayLength: '65,7 saat, gelgit kilitli',
+    yearLength: 'Satürn çevresinde 2,737 gün',
+    atmosphere: 'İz oksijen',
+    activeMissions: ['Yok. 2004–2017 arasında Cassini tarafından incelendi']
+  },
+  rhea: {
+    tagline: 'Satürn’ün ikinci en büyük uydusu; yaşlı, kraterli bir buz küresi.',
+    dayLength: '4,52 gün, gelgit kilitli',
+    yearLength: 'Satürn çevresinde 4,52 gün',
+    atmosphere: 'İz oksijen ve karbondioksit',
+    activeMissions: ['Yok. 2004–2017 arasında Cassini tarafından incelendi']
+  },
+  iapetus: {
+    tagline: 'İki yüzlü — bir yarımküresi kömür karası, diğeri parlak buz.',
+    dayLength: '79,3 gün, gelgit kilitli',
+    yearLength: 'Satürn çevresinde 79,3 gün',
+    atmosphere: 'Yok',
+    activeMissions: ['Yok. 2004–2017 arasında Cassini tarafından incelendi']
+  },
+  titania: {
+    tagline: 'Uranüs’ün en büyük uydusu; dev buz kanyonlarıyla bölünmüş.',
+    dayLength: '8,71 gün, gelgit kilitli',
+    yearLength: 'Uranüs çevresinde 8,71 gün',
+    atmosphere: 'Olası iz karbondioksit',
+    activeMissions: ['Yok. Yalnızca 1986’da Voyager 2 görüntüledi']
+  },
+  oberon: {
+    tagline: 'Uranüs’ün en dış büyük uydusu; karanlık ve yoğun kraterli.',
+    dayLength: '13,46 gün, gelgit kilitli',
+    yearLength: 'Uranüs çevresinde 13,46 gün',
+    atmosphere: 'Yok',
+    activeMissions: ['Yok. Yalnızca 1986’da Voyager 2 görüntüledi']
+  },
+  miranda: {
+    tagline: 'Uçurumlar ve teraslardan oluşan yama bohçası — bilinen en tuhaf yüzey.',
+    dayLength: '1,41 gün, gelgit kilitli',
+    yearLength: 'Uranüs çevresinde 1,41 gün',
+    atmosphere: 'Yok',
+    activeMissions: ['Yok. Yalnızca 1986’da Voyager 2 görüntüledi']
+  }
+};
+
+export function getBodyFacts(id: BodyId, language: 'en' | 'tr'): BodyFacts {
+  const base = BODY_FACTS[id];
+  if (language !== 'tr') return base;
+  return { ...base, ...BODY_FACTS_TR[id] };
+}

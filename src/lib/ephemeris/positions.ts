@@ -50,7 +50,7 @@ function moonHeliocentric(id: BodyId, date: Date): EquatorialVec {
   const parent = getHeliocentric(getBodyRecord(record.parent).id, date);
 
   if (record.id === 'moon') {
-    const geo = GeoVector(Body.Moon, MakeTime(date), true);
+    const geo = GeoVector(Body.Moon, MakeTime(date), false);
     return { x: parent.x + geo.x, y: parent.y + geo.y, z: parent.z + geo.z };
   }
 
@@ -177,7 +177,7 @@ export function getBodyState(id: BodyId, date: Date): BodyState {
 export function moonDirection(id: BodyId, date: Date): EquatorialVec | null {
   const record = getBodyRecord(id);
   if (record.id === 'moon') {
-    const g = GeoVector(Body.Moon, MakeTime(date), true);
+    const g = GeoVector(Body.Moon, MakeTime(date), false);
     return unit({ x: g.x, y: g.y, z: g.z });
   }
   if (record.parent === 'jupiter' && (id === 'io' || id === 'europa' || id === 'ganymede' || id === 'callisto')) {

@@ -106,5 +106,3 @@ paylaşılabilir değer o.
 **Soğuk-başlangıç siyahlığı.** Landing'i atlayan paylaşım linki soğuk sahneye
 giriyor, ~9 sn siyah sonra render. Bu sahnenin mevcut karakteri (landing arkasında
 ısınıyordu). Doku sıkıştırma (Faz 8) bunu bir miktar hafifletir.
-</content>
-</invoke>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { getStarfieldTexture } from '../lib/textures/registry';
@@ -510,6 +510,7 @@ function StarLayer({ buffers, opacity, pixelRatioRef, timeRef }: StarLayerProps)
  */
 export function Starfield() {
   const [texture, setTexture] = useState<THREE.Texture | null>(null);
+  const textureRef = useRef<THREE.Texture | null>(null);
   const stars = useMemo(createStars, []);
   const brightStars = useMemo(createBrightStars, []);
   const figures = useMemo(createFigures, []);
@@ -547,6 +548,7 @@ export function Starfield() {
       loaded.colorSpace = THREE.SRGBColorSpace;
       setTexture((prev) => {
         if (prev && prev !== loaded) prev.dispose();
+        textureRef.current = loaded;
         return loaded;
       });
     });
@@ -554,6 +556,13 @@ export function Starfield() {
       cancelled = true;
     };
   }, [skyTextureUrl]);
+
+  useEffect(() => {
+    return () => {
+      textureRef.current?.dispose();
+      textureRef.current = null;
+    };
+  }, []);
 
   useFrame((state) => {
     timeUniform.value = state.clock.elapsedTime;

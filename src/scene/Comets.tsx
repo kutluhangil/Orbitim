@@ -5,6 +5,10 @@ import { Html, Line } from '@react-three/drei';
 import { COMETS, type Comet } from '../data/comets';
 import { orbitSample, propagateElements, semiMajorAxisAU } from '../lib/ephemeris/cometOrbit';
 import { heliocentricToScene } from '../lib/scale';
+import { useFlight } from '../flight/useFlight';
+import { sceneRadiusOf, type PositionRegistry } from './bodyPositions';
+import { useMinorObjectSelection, writeMinorObjectPosition } from './minorObjectSelection';
+import { useSpacecraftSelection } from './spacecraftSelection';
 import { useSimTime } from './useSimTime';
 import { useViewSettings } from './viewSettings';
 import { assetUrl } from '../lib/assets';
@@ -48,13 +52,13 @@ function useEffectTexture(url: string): THREE.Texture | null {
   return texture;
 }
 
-export function Comets() {
+export function Comets({ registry }: { registry: PositionRegistry }) {
   const coma = useEffectTexture(assetUrl('/effects/comet-coma.webp'));
   const tail = useEffectTexture(assetUrl('/effects/comet-tail.webp'));
   return (
     <group>
       {COMETS.map((comet) => (
-        <CometBody key={comet.id} comet={comet} coma={coma} tail={tail} />
+        <CometBody key={comet.id} comet={comet} coma={coma} tail={tail} registry={registry} />
       ))}
     </group>
   );
@@ -64,15 +68,25 @@ interface CometBodyProps {
   comet: Comet;
   coma: THREE.Texture | null;
   tail: THREE.Texture | null;
+  registry: PositionRegistry;
 }
 
-function CometBody({ comet, coma, tail }: CometBodyProps) {
+function CometBody({ comet, coma, tail, registry }: CometBodyProps) {
   const group = useRef<THREE.Group>(null);
   const comaRef = useRef<THREE.Sprite>(null);
   const tailRef = useRef<THREE.Mesh>(null);
-  const { camera } = useThree();
+  const labelRef = useRef<HTMLButtonElement>(null);
+  const { camera, size } = useThree();
   const orbitsVisible = useViewSettings((s) => s.orbitsVisible);
   const light = useViewSettings((s) => s.theme === 'light');
+  const selected = useMinorObjectSelection((s) => s.selected);
+  const isSelected = selected?.kind === 'comet' && selected.id === comet.id;
+
+  const inspect = () => {
+    useSpacecraftSelection.getState().clear();
+    useMinorObjectSelection.getState().select('comet', comet.id);
+    useFlight.getState().returnToOverview();
+  };
 
   // Plane translated so its near edge sits on the nucleus; the tail texture
   // streams to the right from that edge, so +x is the anti-sunward direction.
@@ -85,7 +99,9 @@ function CometBody({ comet, coma, tail }: CometBodyProps) {
       toCam: new THREE.Vector3(),
       up: new THREE.Vector3(),
       side: new THREE.Vector3(),
-      basis: new THREE.Matrix4()
+      basis: new THREE.Matrix4(),
+      projSelf: new THREE.Vector3(),
+      projOcc: new THREE.Vector3()
     }),
     []
   );
@@ -105,6 +121,32 @@ function CometBody({ comet, coma, tail }: CometBodyProps) {
     const rAU = Math.hypot(helio.x, helio.y, helio.z);
     const [x, y, z] = heliocentricToScene(helio);
     group.current.position.set(x, y, z);
+    writeMinorObjectPosition('comet', comet.id, group.current.position);
+
+    // Hide the flat screen-space label when behind the focused planet disc.
+    if (labelRef.current) {
+      const flight = useFlight.getState();
+      let occluded = false;
+      if (flight.target && flight.phase !== 'overview') {
+        const occPos = registry.get(flight.target);
+        if (occPos) {
+          const distSelf = camera.position.distanceTo(group.current.position);
+          const distOcc = camera.position.distanceTo(occPos);
+          if (distSelf > distOcc) {
+            const perspective = camera as THREE.PerspectiveCamera;
+            const tangent = 2 * Math.tan((perspective.fov * Math.PI) / 360);
+            const occPxRadius = sceneRadiusOf(flight.target) / ((tangent * distOcc) / size.height);
+            scratch.projSelf.copy(group.current.position).project(camera);
+            scratch.projOcc.copy(occPos).project(camera);
+            const dx = (scratch.projSelf.x - scratch.projOcc.x) * 0.5 * size.width;
+            const dy = (scratch.projSelf.y - scratch.projOcc.y) * 0.5 * size.height;
+            occluded = Math.hypot(dx, dy) < occPxRadius;
+          }
+        }
+      }
+      labelRef.current.style.opacity = occluded ? '0' : '1';
+      labelRef.current.style.pointerEvents = occluded ? 'none' : 'auto';
+    }
 
     // A rough activity curve: outgassing roughly follows the inverse square of
     // heliocentric distance, clamped to one. Far out a comet is a bare nucleus.
@@ -146,7 +188,24 @@ function CometBody({ comet, coma, tail }: CometBodyProps) {
         <Line points={orbitPoints} color="#8fb3c7" transparent opacity={0.055} lineWidth={0.65} depthWrite={false} />
       )}
 
-      <group ref={group}>
+      <group
+        ref={group}
+        onClick={(event) => {
+          if (event.delta > 4) return;
+          event.stopPropagation();
+          inspect();
+        }}
+        onPointerOver={() => {
+          document.body.style.cursor = 'pointer';
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = '';
+        }}
+      >
+      <mesh>
+        <sphereGeometry args={[1.1, 10, 8]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
       {tail && (
         <mesh ref={tailRef} geometry={tailGeometry}>
           <meshBasicMaterial
@@ -170,15 +229,21 @@ function CometBody({ comet, coma, tail }: CometBodyProps) {
         center
         distanceFactor={30}
         zIndexRange={[10, 0]}
-        style={{ pointerEvents: 'none' }}
       >
-        <span
-          className={`whitespace-nowrap text-[10px] uppercase tracking-[0.18em] ${
-            light ? 'text-slate-600' : 'text-sky-100/70'
+        <button
+          ref={labelRef}
+          type="button"
+          onClick={inspect}
+          className={`cursor-pointer whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] uppercase tracking-[0.18em] transition-colors ${
+            isSelected
+              ? 'bg-sky-300/20 text-white'
+              : light
+                ? 'text-slate-600 hover:text-sky-700'
+                : 'text-sky-100/70 hover:text-white'
           }`}
         >
           {comet.name}
-        </span>
+        </button>
       </Html>
       </group>
     </group>

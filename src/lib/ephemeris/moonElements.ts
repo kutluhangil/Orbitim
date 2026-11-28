@@ -52,39 +52,39 @@ interface LaplaceElements {
 }
 
 /**
- * Osculating elements at epoch 2000-Jan-1.5 TDB, referred to each moon's local
- * Laplace plane. The angular elements were derived from JPL Horizons geometric
- * state vectors at the epoch — far tighter than the rounded mean-element tables,
- * and validated back against Horizons to under 0.06° over the following days,
- * Triton's retrograde motion included. Precession periods are the JPL SSD mean
- * values; prograde satellites regress their node and advance their apse (the
- * oblate-primary secular convention applied below). Periods are magnitudes;
- * retrograde motion comes from iDeg > 90.
+ * Osculating elements at epoch 2026-Jan-01 12:00 TDB (JD 2461042.0), referred
+ * to each moon's local Laplace plane. Angular elements were derived from JPL
+ * Horizons geometric state vectors at the 2026 epoch and validated back against
+ * Horizons across 2026–2029 to well under 1° (including Mars's fast inner moons,
+ * Saturn's resonant inner moons, Uranus's tilted system and Triton's retrograde
+ * nodal advance). Precession periods are JPL SSD longitude-of-periapsis (ϖ) and
+ * ascending-node (Ω) periods; the propagator converts them into dω/dt and true
+ * anomalistic mean motion so secular drift never double-counts sidereal motion.
  */
 const ELEMENTS: Partial<Record<BodyId, LaplaceElements>> = {
-  phobos: { a: 9371.9, e: 0.01541, iDeg: 1.0598, nodeDeg: 170.1135, argpDeg: 215.6771, mDeg: 189.3686, periodDays: 0.3187, nodePeriodYears: 2.3, apsePeriodYears: 1.1, poleRaDeg: 317.7, poleDecDeg: 52.9 },
-  deimos: { a: 23457.9, e: 0.00032, iDeg: 1.7913, nodeDeg: 55.7624, argpDeg: 198.3430, mDeg: 5.2871, periodDays: 1.2625, nodePeriodYears: 56.2, apsePeriodYears: 0.0, poleRaDeg: 316.6, poleDecDeg: 53.5 },
-  titan: { a: 1221863, e: 0.02866, iDeg: 0.3315, nodeDeg: 25.4020, argpDeg: 182.8480, mDeg: 163.4697, periodDays: 15.945448, nodePeriodYears: 687.37, apsePeriodYears: 346.68, poleRaDeg: 36.4, poleDecDeg: 84.0 },
-  // Triton: JPL SSD NEP098 nodal advance period 675.2 yr; draconitic period
-  // 5.876714 d pairs with sidereal 5.876854 d under an advancing retrograde node.
-  triton: { a: 354763.5, e: 0.00014, iDeg: 157.1725, nodeDeg: 176.7718, argpDeg: 75.1043, mDeg: 342.6295, periodDays: 5.876714, nodePeriodYears: 675.2, apsePeriodYears: 0.0, poleRaDeg: 299.8, poleDecDeg: 43.1 },
+  phobos: { a: 9377.8, e: 0.01487, iDeg: 1.0855, nodeDeg: 349.962, argpDeg: 208.3521, mDeg: 216.3762, periodDays: 0.31891023, nodePeriodYears: 2.265, apsePeriodYears: 2.265, poleRaDeg: 317.681, poleDecDeg: 52.886 },
+  deimos: { a: 23458.1, e: 0.00028, iDeg: 1.7894, nodeDeg: 242.6811, argpDeg: 205.5692, mDeg: 73.6955, periodDays: 1.2624407, nodePeriodYears: 54.5, apsePeriodYears: 54.5, poleRaDeg: 316.65, poleDecDeg: 53.52 },
+  titan: { a: 1222271.4, e: 0.02907, iDeg: 0.2958, nodeDeg: 15.7487, argpDeg: 205.9667, mDeg: 3.5475, periodDays: 15.94542068, nodePeriodYears: 703.0, apsePeriodYears: 703.0, poleRaDeg: 36.41, poleDecDeg: 83.94 },
+  // Triton: JPL SSD NEP098 nodal advance period 675.2 yr; retrograde motion
+  // comes from iDeg > 90 with a positive sidereal period.
+  triton: { a: 354839.8, e: 0.00034, iDeg: 156.8235, nodeDeg: 191.4884, argpDeg: 82.8431, mDeg: 349.5781, periodDays: 5.8768541, nodePeriodYears: 675.2, apsePeriodYears: 0.0, poleRaDeg: 299.36, poleDecDeg: 43.46 },
   // Charon on Pluto's equatorial (Laplace) plane. A tidally locked binary, so
   // its orbit is stable — no modelled node or apse precession.
-  charon: { a: 19595.8, e: 0.00016, iDeg: 0.0841, nodeDeg: 9.4425, argpDeg: 146.1497, mDeg: 148.5287, periodDays: 6.38723, nodePeriodYears: 0, apsePeriodYears: 0, poleRaDeg: 132.993, poleDecDeg: -6.163 },
+  charon: { a: 19594.3, e: 0.00019, iDeg: 0.082, nodeDeg: 11.144, argpDeg: 122.0835, mDeg: 125.8461, periodDays: 6.3872304, nodePeriodYears: 0, apsePeriodYears: 0, poleRaDeg: 132.993, poleDecDeg: -6.163 },
 
-  // Saturn's mid-sized moons, referred to Saturn's equatorial pole. Iapetus is
-  // far enough out that its true Laplace plane is tilted toward Saturn's orbit;
-  // referring it to the equator keeps the epoch exact and drifts only slowly.
-  mimas: { a: 185536.5, e: 0.01974, iDeg: 1.5708, nodeDeg: 172.9984, argpDeg: 333.1763, mDeg: 42.1585, periodDays: 0.9424218, nodePeriodYears: 0, apsePeriodYears: 0, poleRaDeg: 40.589, poleDecDeg: 83.537 },
-  enceladus: { a: 238037.1, e: 0.00477, iDeg: 0.0098, nodeDeg: 309.0791, argpDeg: 224.0118, mDeg: 9.2926, periodDays: 1.370218, nodePeriodYears: 0, apsePeriodYears: 0, poleRaDeg: 40.589, poleDecDeg: 83.537 },
-  rhea: { a: 527107.2, e: 0.00101, iDeg: 0.3186, nodeDeg: 346.1671, argpDeg: 224.8876, mDeg: 201.1158, periodDays: 4.517503, nodePeriodYears: 0, apsePeriodYears: 0, poleRaDeg: 40.589, poleDecDeg: 83.537 },
-  iapetus: { a: 3560863.4, e: 0.0283, iDeg: 15.4701, nodeDeg: 253.5208, argpDeg: 348.8122, mDeg: 207.5624, periodDays: 79.3215, nodePeriodYears: 0, apsePeriodYears: 0, poleRaDeg: 40.589, poleDecDeg: 83.537 },
+  // Saturn's mid-sized moons, referred to Saturn's equatorial pole.
+  mimas: { a: 186017.9, e: 0.01972, iDeg: 1.5764, nodeDeg: 40.8873, argpDeg: 243.1175, mDeg: 275.2357, periodDays: 0.942421959, nodePeriodYears: 0.9855, apsePeriodYears: 0.9849, poleRaDeg: 40.589, poleDecDeg: 83.537 },
+  enceladus: { a: 238414.3, e: 0.00588, iDeg: 0.006, nodeDeg: 315.0722, argpDeg: 197.0007, mDeg: 34.8422, periodDays: 1.370217855, nodePeriodYears: 2.362, apsePeriodYears: 2.309, poleRaDeg: 40.589, poleDecDeg: 83.537 },
+  tethys: { a: 294973.6, e: 0.00111, iDeg: 1.0912, nodeDeg: 180.9935, argpDeg: 262.6044, mDeg: 4.9261, periodDays: 1.88780216, nodePeriodYears: 4.983, apsePeriodYears: 4.983, poleRaDeg: 40.589, poleDecDeg: 83.537 },
+  dione: { a: 377653.4, e: 0.00192, iDeg: 0.0276, nodeDeg: 217.8424, argpDeg: 59.5172, mDeg: 246.8048, periodDays: 2.736914742, nodePeriodYears: 11.71, apsePeriodYears: 11.71, poleRaDeg: 40.589, poleDecDeg: 83.537 },
+  rhea: { a: 527213.5, e: 0.00112, iDeg: 0.3056, nodeDeg: 91.6492, argpDeg: 110.719, mDeg: 306.1811, periodDays: 4.5175026, nodePeriodYears: 35.8, apsePeriodYears: 35.8, poleRaDeg: 40.589, poleDecDeg: 83.537 },
+  iapetus: { a: 3559297.2, e: 0.02908, iDeg: 15.792, nodeDeg: 253.1399, argpDeg: 349.5476, mDeg: 104.131, periodDays: 79.3301825, nodePeriodYears: 0, apsePeriodYears: 0, poleRaDeg: 40.589, poleDecDeg: 83.537 },
 
   // Uranus's major moons, referred to Uranus's pole. Uranus spins retrograde, so
   // the orbit normal sits opposite the pole and the inclinations read near 180°.
-  titania: { a: 436280.1, e: 0.00247, iDeg: 179.8993, nodeDeg: 11.4364, argpDeg: 37.9731, mDeg: 75.0594, periodDays: 8.705872, nodePeriodYears: 0, apsePeriodYears: 0, poleRaDeg: 257.311, poleDecDeg: -15.175 },
-  oberon: { a: 583457.1, e: 0.00058, iDeg: 179.812, nodeDeg: 319.9562, argpDeg: 23.2305, mDeg: 109.2725, periodDays: 13.463239, nodePeriodYears: 0, apsePeriodYears: 0, poleRaDeg: 257.311, poleDecDeg: -15.175 },
-  miranda: { a: 129847.6, e: 0.00143, iDeg: 175.5722, nodeDeg: 259.1713, argpDeg: 338.0947, mDeg: 68.6402, periodDays: 1.413479, nodePeriodYears: 0, apsePeriodYears: 0, poleRaDeg: 257.311, poleDecDeg: -15.175 }
+  titania: { a: 436305.7, e: 0.00255, iDeg: 179.9583, nodeDeg: 0.9878, argpDeg: 87.4609, mDeg: 329.462, periodDays: 8.7058703, nodePeriodYears: 179.0, apsePeriodYears: 0, poleRaDeg: 257.311, poleDecDeg: -15.175 },
+  oberon: { a: 583585.4, e: 0.00209, iDeg: 179.8059, nodeDeg: 336.1635, argpDeg: 319.472, mDeg: 334.1125, periodDays: 13.4632389, nodePeriodYears: 0, apsePeriodYears: 0, poleRaDeg: 257.311, poleDecDeg: -15.175 },
+  miranda: { a: 129871.3, e: 0.00134, iDeg: 175.5729, nodeDeg: 65.3661, argpDeg: 292.2749, mDeg: 238.5045, periodDays: 1.41347925, nodePeriodYears: 18.14, apsePeriodYears: 17.71, poleRaDeg: 257.311, poleDecDeg: -15.175 }
 };
 
 interface Vec3 {
@@ -99,27 +99,12 @@ interface HorizonsSeed {
   periodDays: number;
 }
 
-/**
- * Geometric J2000 state vectors from JPL Horizons (sat441l), centered on
- * Saturn at 2000-Jan-01 12:00 TDB. A circular propagation keeps that observed
- * phase and orbital plane between full external ephemeris refreshes.
- */
-const HORIZONS_SEEDS: Partial<Record<BodyId, HorizonsSeed>> = {
-  tethys: {
-    positionKm: { x: 217033.7614667597, y: -199135.8387922731, z: -9396.03083113896 },
-    velocityKmPerSec: { x: 7.600784783756903, y: 8.343467080564723, z: -1.204113666047753 },
-    periodDays: 1.887802
-  },
-  dione: {
-    positionKm: { x: 228548.6335990705, y: -299408.2715142818, z: 2227.807713695493 },
-    velocityKmPerSec: { x: 7.931813887454402, y: 6.063601423278839, z: -1.13111320429424 },
-    periodDays: 2.736915
-  }
-};
+/** Optional circular Horizons seed overrides; all 14 non-engine moons now use ELEMENTS above. */
+const HORIZONS_SEEDS: Partial<Record<BodyId, HorizonsSeed>> = {};
 
 const DEG = Math.PI / 180;
-/** 2000-Jan-1.5 (JD 2451545.0), the element epoch. TT/UTC offset is left out. */
-const EPOCH_MS = Date.UTC(2000, 0, 1, 12, 0, 0);
+/** 2026-Jan-01 12:00 TDB (JD 2461042.0), the 2026 Horizons element epoch. */
+const EPOCH_MS = Date.UTC(2026, 0, 1, 12, 0, 0);
 const DAYS_PER_YEAR = 365.25;
 
 /** Solves Kepler's equation M = E − e·sinE for the eccentric anomaly, radians. */
@@ -245,14 +230,22 @@ export function laplaceMoonVectorKm(id: BodyId, date: Date): Vec3 | null {
 
   const days = (date.getTime() - EPOCH_MS) / 86400000;
   const years = days / DAYS_PER_YEAR;
+  const inc = el.iDeg * DEG;
+  const cosI = Math.cos(inc);
 
-  const meanAnomaly = (el.mDeg + (360 / el.periodDays) * days) * DEG;
   // Oblate-primary J2 secular nodal rate is proportional to -cos(i):
   // prograde orbits regress (-), while retrograde orbits (i > 90°) advance (+).
+  // `apsePeriodYears` is the longitude-of-periapsis (ϖ) period; convert to
+  // argument-of-periapsis rate dω/dt = dϖ/dt - cos(i)·dΩ/dt and subtract both
+  // from sidereal mean motion so cos(i)·dΩ + dω + dM stays exact.
   const nodeSign = el.iDeg > 90 ? 1 : -1;
-  const node = (el.nodeDeg + nodeSign * secularDeg(el.nodePeriodYears, years)) * DEG;
-  const argp = (el.argpDeg + secularDeg(el.apsePeriodYears, years)) * DEG;
-  const inc = el.iDeg * DEG;
+  const nodeRateYr = el.nodePeriodYears ? nodeSign * (360 / el.nodePeriodYears) : 0;
+  const argpRateYr = (el.apsePeriodYears ? 360 / el.apsePeriodYears : 0) - cosI * nodeRateYr;
+  const dMPerDay = 360 / el.periodDays - (cosI * nodeRateYr + argpRateYr) / DAYS_PER_YEAR;
+
+  const meanAnomaly = (el.mDeg + dMPerDay * days) * DEG;
+  const node = (el.nodeDeg + nodeRateYr * years) * DEG;
+  const argp = (el.argpDeg + argpRateYr * years) * DEG;
 
   const E = eccentricAnomaly(meanAnomaly, el.e);
   // Perifocal position (units of a; only its direction survives normalisation).

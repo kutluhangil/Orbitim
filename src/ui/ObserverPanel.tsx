@@ -9,7 +9,18 @@ import { useViewSettings } from '../scene/viewSettings';
 import { tleHealthLabel } from '../lib/dataHealth';
 import { findNextStarlinkRises, type StarlinkRise } from '../lib/ephemeris/starlinkPasses';
 import { useIsCompact } from './useMediaQuery';
-import { type AppLanguage, translate, useTranslation } from './i18n';
+import { localizedBodyName, type AppLanguage, translate, useTranslation } from './i18n';
+import type { BodyId } from '../lib/ephemeris/bodies';
+
+const HORIZON_NAME_TO_ID: Record<string, BodyId> = {
+  Sun: 'sun',
+  Moon: 'moon',
+  Mercury: 'mercury',
+  Venus: 'venus',
+  Mars: 'mars',
+  Jupiter: 'jupiter',
+  Saturn: 'saturn'
+};
 
 function formatAngle(value: number): string {
   const sign = value > 0 ? '+' : '';
@@ -169,31 +180,35 @@ export function ObserverPanel() {
           <LocateFixed className="h-3.5 w-3.5" />
         </button>
       </div>
-      {locationError && <p className="mt-2 text-[10px] leading-relaxed text-red-300/90">{locationError}</p>}
+      {locationError && <p className={`mt-2 text-[10px] leading-relaxed ${light ? 'text-red-600' : 'text-red-300/90'}`}>{locationError}</p>}
 
       <div className={`mt-3 rounded-lg border px-3 py-2 ${light ? 'border-slate-200 bg-slate-50/70' : 'border-white/8 bg-white/[0.025]'}`}>
         <div className={`text-[9px] uppercase tracking-[0.18em] ${muted}`}>{t('localCivilTime')}</div>
-        <time dateTime={observerTime.toISOString()} className="mt-1 block text-[11px] tabular-nums text-sky-200/90">
+        <time dateTime={observerTime.toISOString()} className={`mt-1 block text-[11px] tabular-nums ${light ? 'text-sky-700' : 'text-sky-200/90'}`}>
           {formatCivilTime(observerTime, language, location.timeZone)}
         </time>
         <p className={`mt-1 font-mono text-[9px] ${muted}`}>{location.timeZone} · {t('universalTime')} {formatUtcTime(observerTime, language)}</p>
       </div>
 
       <ul className="mt-4 space-y-2.5">
-        {visible.length > 0 ? visible.slice(0, 4).map((object) => (
-          <li key={object.name} className="flex items-baseline justify-between gap-3">
-            <span className="text-[12px] tracking-tight">{object.name}</span>
-            <span className={`text-[10px] tabular-nums ${light ? 'text-sky-700' : 'text-sky-100/85'}`}>
-              {formatAngle(object.altitude)} alt · {Math.round(object.azimuth)}° az
-            </span>
-          </li>
-        )) : <li className={`text-[11px] ${muted}`}>{t('noBrightBody')}</li>}
+        {visible.length > 0 ? visible.slice(0, 4).map((object) => {
+          const bodyId = HORIZON_NAME_TO_ID[object.name];
+          const displayName = bodyId ? localizedBodyName(language, bodyId, object.name) : object.name;
+          return (
+            <li key={object.name} className="flex items-baseline justify-between gap-3">
+              <span className="text-[12px] tracking-tight">{displayName}</span>
+              <span className={`text-[10px] tabular-nums ${light ? 'text-sky-700' : 'text-sky-100/85'}`}>
+                {formatAngle(object.altitude)} {language === 'tr' ? 'yük' : 'alt'} · {Math.round(object.azimuth)}° {language === 'tr' ? 'azm' : 'az'}
+              </span>
+            </li>
+          );
+        }) : <li className={`text-[11px] ${muted}`}>{t('noBrightBody')}</li>}
       </ul>
 
       <div className={`mt-5 border-t pt-4 ${light ? 'border-slate-200' : 'border-white/8'}`}>
         <div className={`text-[10px] uppercase tracking-[0.2em] ${muted}`}>{t('nextIssPass')}</div>
         {stationError ? (
-          <p className="mt-1 text-[11px] leading-relaxed text-red-300/90">{stationError}</p>
+          <p className={`mt-1 text-[11px] leading-relaxed ${light ? 'text-red-600' : 'text-red-300/90'}`}>{stationError}</p>
         ) : !stations ? (
           <p className={`mt-1 text-[11px] ${muted}`}>{t('loadingStationElements')}</p>
         ) : pass ? (
@@ -224,14 +239,14 @@ export function ObserverPanel() {
           </button>
         </div>
         {starlinkState === 'idle' && <p className={`mt-2 text-[10px] leading-relaxed ${muted}`}>{t('starlinkOnDemand')}</p>}
-        {starlinkError && <p className="mt-2 text-[10px] leading-relaxed text-red-300/90">{starlinkError}</p>}
+        {starlinkError && <p className={`mt-2 text-[10px] leading-relaxed ${light ? 'text-red-600' : 'text-red-300/90'}`}>{starlinkError}</p>}
         {starlinkState === 'ready' && (
           <>
             {starlinkRises.length > 0 ? (
               <ul className="mt-2 space-y-1.5">
                 {starlinkRises.map((rise) => (
                   <li key={`${rise.noradId}-${rise.rise.getTime()}`} className="flex items-baseline justify-between gap-2 text-[10px]">
-                    <span className="truncate text-white/70">{rise.name}</span>
+                    <span className={`truncate ${light ? 'text-slate-700' : 'text-white/70'}`}>{rise.name}</span>
                     <span className={`shrink-0 tabular-nums ${light ? 'text-sky-700' : 'text-sky-100/85'}`}>{formatUtcTime(rise.rise, language)} · {formatAngle(rise.altitudeAtSample)}</span>
                   </li>
                 ))}
@@ -285,7 +300,7 @@ export function ObserverPanel() {
   return (
     <aside
       aria-label={t('localSky')}
-      className={`apple-scroll pointer-events-auto fixed left-5 top-5 z-10 hidden w-60 rounded-[24px] border p-4 lg:block ${surface}`}
+      className={`apple-scroll pointer-events-auto fixed left-5 top-5 z-10 hidden w-60 rounded-[24px] border p-4 md:block ${surface}`}
     >
       {panelContent}
     </aside>

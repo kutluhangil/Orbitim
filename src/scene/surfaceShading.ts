@@ -9,7 +9,7 @@ import {
   SUN_RADIUS_KM,
   solarOccludersFor
 } from '../lib/ephemeris/illumination';
-import { J2000_MS } from '../lib/ephemeris/rotation';
+import { EARTH_CLOUD_DRIFT_DAYS, J2000_MS } from '../lib/ephemeris/rotation';
 import { getTextureSet } from '../lib/textures/registry';
 import { sceneRadiusOf, type PositionRegistry } from './bodyPositions';
 import { useSimTime } from './useSimTime';
@@ -72,14 +72,20 @@ const VARYINGS = /* glsl */ `
   varying vec3 vOrbitimNormal;
 `;
 
+const VERTEX_UNIFORMS = /* glsl */ `
+  uniform vec3 uInvShapeScaleSq;
+`;
+
 /**
  * World position and world normal, carried by hand because three only emits
  * them for materials that use an environment map or a shadow map, and neither
- * is in play here.
+ * is in play here. Multiplying by uInvShapeScaleSq before mat3(modelMatrix)
+ * equals the exact inverse-transpose (R * S^-1) for oblate/irregular meshes
+ * without needing a matrix inverse in the vertex shader.
  */
 const VERTEX_ASSIGN = /* glsl */ `
   vOrbitimWorld = ( modelMatrix * vec4( position, 1.0 ) ).xyz;
-  vOrbitimNormal = mat3( modelMatrix ) * normal;
+  vOrbitimNormal = mat3( modelMatrix ) * ( normal * uInvShapeScaleSq );
 `;
 
 const FRAGMENT_DECLARATIONS = /* glsl */ `
@@ -280,7 +286,8 @@ export function useBodyShading(
   atmosphereColor?: string | null,
   cloudShadowMap?: THREE.Texture | null,
   ringShadow?: RingShadow | null,
-  hasNormalMap?: boolean
+  hasNormalMap?: boolean,
+  shapeScale?: readonly [number, number, number]
 ): BodyShading {
   const casters = useMemo(() => solarOccludersFor(id), [id]);
   const drifts = ZONAL_DRIFT[id] !== undefined;
@@ -296,6 +303,7 @@ export function useBodyShading(
 
   const uniforms = useMemo(
     () => ({
+      uInvShapeScaleSq: { value: new THREE.Vector3(1, 1, 1) },
       uBodyHeliocentric: { value: new THREE.Vector3() },
       uBodyRadiusAU: { value: getBodyRecord(id).radiusKm / AU_KM },
       uOccluders: { value: Array.from({ length: MAX_OCCLUDERS }, () => new THREE.Vector4()) },
@@ -308,6 +316,7 @@ export function useBodyShading(
       uReliefRoughnessMask: { value: id === 'earth' ? 1.0 : 0.0 },
       uAerialColor: { value: new THREE.Color(atmosphereColor ?? '#000000') },
       uCloudShadow: { value: NO_CLOUD as THREE.Texture },
+      uCloudDriftTurns: { value: 0 },
       // Cloud shell altitude in scene units: the horizontal throw of a shadow is
       // this times the tangent of the sun's zenith angle.
       uCloudReach: {
@@ -327,6 +336,16 @@ export function useBodyShading(
     [id, casters, atmosphereColor, reliefStrength]
   );
 
+  // Exact inverse-transpose scale factors for oblate/irregular bodies.
+  if (shapeScale) {
+    uniforms.uInvShapeScaleSq.value.set(
+      1 / (shapeScale[0] * shapeScale[0]),
+      1 / (shapeScale[1] * shapeScale[1]),
+      1 / (shapeScale[2] * shapeScale[2])
+    );
+  } else {
+    uniforms.uInvShapeScaleSq.value.set(1, 1, 1);
+  }
   // The cloud map is shared with the shell and only resident at the near level,
   // so the sampler follows it in and out rather than being fixed at compile.
   uniforms.uCloudShadow.value = cloudShadowMap ?? NO_CLOUD;
@@ -361,16 +380,23 @@ export function useBodyShading(
     uniforms.uOccluderCount.value = illumination.occluders.length;
     uniforms.uUmbraFloor.value = scientificContrast ? SCIENTIFIC_UMBRA_FLOOR : CINEMATIC_UMBRA_FLOOR;
     uniforms.uDriftHours.value = (date.getTime() - J2000_MS) / 3600000;
+    if (hasCloudShadow) {
+      const elapsedDays = (date.getTime() - J2000_MS) / 86_400_000;
+      uniforms.uCloudDriftTurns.value = (elapsedDays / EARTH_CLOUD_DRIFT_DAYS) % 1;
+    }
     // The ring plane passes through the planet's centre, which the shadow trace
-    // measures the crossing radius from.
-    if (hasRingShadow) uniforms.uRingCenter.value.copy(registry.get(id)!);
+    // measures the crossing radius from. Sync normal live as the spin axis updates.
+    if (hasRingShadow) {
+      uniforms.uRingCenter.value.copy(registry.get(id)!);
+      if (ringShadow) uniforms.uRingNormal.value.copy(ringShadow.normal);
+    }
   });
 
   return useMemo(() => {
     const patchVertex = (shader: THREE.WebGLProgramParametersWithUniforms) => {
       Object.assign(shader.uniforms, uniforms);
       shader.vertexShader = shader.vertexShader
-        .replace('void main() {', `${VARYINGS}\nvoid main() {`)
+        .replace('void main() {', `${VARYINGS}\n${VERTEX_UNIFORMS}\nvoid main() {`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERTEX_ASSIGN}`);
     };
 
@@ -399,6 +425,7 @@ export function useBodyShading(
     const CLOUD_DECLARATIONS = /* glsl */ `
       uniform sampler2D uCloudShadow;
       uniform float uCloudReach;
+      uniform float uCloudDriftTurns;
     `;
     const CLOUD_FRAGMENT = /* glsl */ `
       #ifdef USE_MAP
@@ -424,7 +451,9 @@ export function useBodyShading(
             vec2 cloudStep = ca * duvx + cb * duvy;
             // altitude * tan(zenith): the horizontal distance the shadow is cast.
             float throwDist = uCloudReach * sqrt( 1.0 - cloudElev * cloudElev ) / max( cloudElev, 0.15 );
-            float cloud = texture2D( uCloudShadow, vMapUv + cloudStep * throwDist ).r;
+            vec2 cloudUv = vMapUv + cloudStep * throwDist;
+            vec2 shiftedCloudUv = vec2( fract( cloudUv.x - uCloudDriftTurns ), clamp( cloudUv.y, 0.0, 1.0 ) );
+            float cloud = texture2D( uCloudShadow, shiftedCloudUv ).r;
             float cloudDay = smoothstep( 0.02, 0.32, cloudElev );
             diffuseColor.rgb *= 1.0 - cloud * ${CLOUD_SHADOW_STRENGTH.toFixed(2)} * cloudDay;
           }

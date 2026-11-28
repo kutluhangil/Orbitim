@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { fetchHorizonsState } from '../services/horizons';
+import { fetchAllHorizonsStates } from '../services/horizons';
 import type { SpacecraftLiveState } from '../data/spacecraft';
 
 interface SpacecraftState {
@@ -17,13 +17,25 @@ export const useSpacecraftState = create<SpacecraftState>((set) => ({
   status: 'idle',
   updatedAt: null,
   error: null,
-  refresh: async (at) => {
+  refresh: async (_at) => {
     set({ status: 'loading', error: null });
     try {
-      const records = await Promise.all(TARGETS.map((target) => fetchHorizonsState(target, at)));
+      const records = await fetchAllHorizonsStates(TARGETS);
       set({
-        states: Object.fromEntries(records.map((record) => [record.target, { epochMs: record.at.getTime(), position: record.position, source: record.source }])),
-        status: 'ready', updatedAt: new Date(), error: null
+        states: Object.fromEntries(
+          records.map((record) => [
+            record.target,
+            {
+              epochMs: record.at.getTime(),
+              position: record.position,
+              ...(record.velocity ? { velocity: record.velocity } : {}),
+              source: record.source
+            }
+          ])
+        ),
+        status: 'ready',
+        updatedAt: new Date(),
+        error: null
       });
     } catch (cause) {
       set({ status: 'error', error: `JPL Horizons live states unavailable: ${cause instanceof Error ? cause.message : String(cause)}` });

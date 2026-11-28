@@ -109,14 +109,20 @@ const HORIZONS_TARGETS = {
   jwst: '-170'
 };
 
-function parseHorizonsPosition(result) {
+function parseHorizonsState(result) {
   const block = result.match(/\$\$SOE\s*([\s\S]*?)\$\$EOE/);
   if (!block) throw new Error('Horizons missing SOE/EOE block.');
   const x = block[1].match(/\bX\s*=\s*([+-]?\d+(?:\.\d+)?E[+-]\d+)/);
   const y = block[1].match(/\bY\s*=\s*([+-]?\d+(?:\.\d+)?E[+-]\d+)/);
   const z = block[1].match(/\bZ\s*=\s*([+-]?\d+(?:\.\d+)?E[+-]\d+)/);
+  const vx = block[1].match(/\bVX\s*=\s*([+-]?\d+(?:\.\d+)?E[+-]\d+)/);
+  const vy = block[1].match(/\bVY\s*=\s*([+-]?\d+(?:\.\d+)?E[+-]\d+)/);
+  const vz = block[1].match(/\bVZ\s*=\s*([+-]?\d+(?:\.\d+)?E[+-]\d+)/);
   if (!x || !y || !z) throw new Error('Horizons missing X/Y/Z.');
-  return [Number(x[1]), Number(y[1]), Number(z[1])];
+  return {
+    position: [Number(x[1]), Number(y[1]), Number(z[1])],
+    velocity: vx && vy && vz ? [Number(vx[1]), Number(vy[1]), Number(vz[1])] : null
+  };
 }
 
 function asUtcMinute(date) {
@@ -152,10 +158,12 @@ async function syncHorizons() {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const payload = await res.json();
       if (typeof payload.result !== 'string') throw new Error('Missing result string.');
+      const state = parseHorizonsState(payload.result);
       resultMap[target] = {
         target,
         at: now.toISOString(),
-        position: parseHorizonsPosition(payload.result),
+        position: state.position,
+        ...(state.velocity ? { velocity: state.velocity } : {}),
         source: 'JPL Horizons API'
       };
     } catch (err) {
@@ -226,7 +234,7 @@ async function syncEarthEvents() {
 
   const events = payload.events
     .map((event) => {
-      const latest = (event.geometry ?? [])
+      const geometries = (event.geometry ?? [])
         .map((g) => ({
           observedAt: new Date(g.date),
           geometryType: g.type,
@@ -236,8 +244,10 @@ async function syncEarthEvents() {
           magnitudeValue: typeof g.magnitudeValue === 'number' && Number.isFinite(g.magnitudeValue) ? g.magnitudeValue : null,
           magnitudeUnit: typeof g.magnitudeUnit === 'string' && g.magnitudeUnit.length > 0 ? g.magnitudeUnit : null
         }))
-        .reduce((a, b) => (b.observedAt > a.observedAt ? b : a));
-      const src = Array.isArray(event.sources) ? event.sources.find((s) => typeof s?.url === 'string' && s.url.length > 0) : null;
+        .filter((g) => !Number.isNaN(g.observedAt.getTime()));
+      if (geometries.length === 0) return null;
+      const latest = geometries.reduce((a, b) => (b.observedAt > a.observedAt ? b : a));
+      const src = Array.isArray(event.sources) ? event.sources.find((s) => typeof s?.url === 'string' && /^https?:\/\//i.test(s.url)) : null;
       return {
         id: event.id,
         title: event.title,
@@ -250,6 +260,7 @@ async function syncEarthEvents() {
         sourceUrl: src?.url ?? null
       };
     })
+    .filter(Boolean)
     .sort((a, b) => Date.parse(b.observedAt) - Date.parse(a.observedAt));
 
   await writeSnapshot('earth-events.json', {
@@ -339,7 +350,9 @@ async function syncExoplanets() {
     'sy_dist', 'st_teff', 'ra', 'dec', 'disc_facility', 'pl_orbsmax', 'pl_orbeccen'
   ];
   const url = new URL('https://exoplanetarchive.ipac.caltech.edu/TAP/sync');
-  url.searchParams.set('query', `select top 3500 ${fields.join(',')} from pscomppars order by pl_name`);
+  // Order nearest systems first (Proxima Centauri, TRAPPIST-1, TOI-700, etc.) and raise
+  // ceiling to cover the full confirmed PSCompPars catalog without alphabetical truncation.
+  url.searchParams.set('query', `select top 6500 ${fields.join(',')} from pscomppars order by sy_dist asc nulls last, pl_name asc`);
   url.searchParams.set('format', 'json');
 
   const res = await fetchWithTimeout(url, { timeoutMs: 90000 });
@@ -460,7 +473,12 @@ async function syncPdsTargets() {
   await writeSnapshot('pds-targets.json', map);
 }
 
-const SBDB_DEFAULT_QUERIES = ['Apophis', '433 Eros', 'Bennu', '1P/Halley', 'Ceres', 'Vesta', 'Psyche', 'Ryugu'];
+const SBDB_DEFAULT_QUERIES = [
+  'Apophis', '433 Eros', 'Bennu', '3200 Phaethon', 'Ryugu', '65803 Didymos',
+  '1P/Halley', '2P/Encke', '67P', 'C/1995 O1', 'C/2020 F3',
+  'Ceres', 'Vesta', '2 Pallas', '10 Hygiea', '3 Juno',
+  '136199 Eris', '136472 Makemake', '136108 Haumea', 'Psyche'
+];
 
 function sbdbNum(v) {
   if (v === null || v === undefined || v === '') return null;
@@ -559,7 +577,7 @@ async function syncSmallBodies() {
   await writeSnapshot('small-body.json', map);
 }
 
-const DEEP_SKY_DEFAULT_QUERIES = ['M31', 'NGC 1300', 'M87', 'Arp 220', 'M51', 'M104', '3C 273', 'M42'];
+const DEEP_SKY_DEFAULT_QUERIES = ['M31', 'NGC 1300', 'M87', 'Arp 220', 'M51', 'M104', '3C 273', 'M42', 'Cartwheel Galaxy'];
 
 function decodeXml(value) {
   return value

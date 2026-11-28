@@ -17,8 +17,8 @@ export interface BodyTextureSet {
   surfaceMap?: string;
   /** Tangent-space surface normal map, loaded in linear space (`NoColorSpace`). */
   normalMap?: Record<Lod, string> | string;
-  /** City lights, Earth only. */
-  emissiveMap?: Record<Lod, string>;
+  /** City lights, Earth only — near-view only so 8K never blocks cold startup. */
+  emissiveMap?: string;
   /** Ocean/land roughness, low over sea for the sun-glint. Earth only. */
   roughnessMap?: string;
   /** Linear elevation data, loaded only for a close surface visit. */
@@ -48,7 +48,7 @@ export const TEXTURES: Partial<Record<BodyId, BodyTextureSet>> = {
   earth: {
     map: { far: `${T}/2k_earth_daymap.jpg`, near: `${T}/8k_earth_daymap.jpg` },
     normalMap: `${T}/4k_earth_normal.webp`,
-    emissiveMap: { far: `${T}/8k_earth_nightmap.jpg`, near: `${T}/8k_earth_nightmap.jpg` },
+    emissiveMap: `${T}/8k_earth_nightmap.jpg`,
     roughnessMap: `${T}/earth_roughness.webp`,
     cloudMap: `${T}/8k_earth_clouds.jpg`
   },

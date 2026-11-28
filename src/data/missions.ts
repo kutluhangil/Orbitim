@@ -29,6 +29,7 @@ export interface SurfaceSite {
   /** East longitude, degrees, −180 to 180. */
   lon: number;
   summary: string;
+  summaryTr?: string;
 }
 
 export type MilestoneKind =
@@ -47,6 +48,7 @@ export interface Milestone {
   agency: string;
   kind: MilestoneKind;
   summary: string;
+  summaryTr?: string;
 }
 
 export interface ExplorationRecord {
@@ -282,11 +284,234 @@ export const EXPLORATION: Partial<Record<BodyId, ExplorationRecord>> = {
   triton: {
     sites: [],
     milestones: [
-      { year: 1989, name: 'Voyager 2', agency: 'NASA', kind: 'flyby', summary: 'The only visit. Found nitrogen geysers erupting from a surface at −235 °C.' }
+      { year: 1989, name: 'Voyager 2', agency: 'NASA', kind: 'flyby', summary: 'The only visit. Found nitrogen geysers erupting from a surface at −235 °C.', summaryTr: 'Tek ziyaret. −235 °C’deki yüzeyden fışkıran azot gayzerlerini keşfetti.' }
+    ]
+  },
+
+  ceres: {
+    sites: [],
+    milestones: [
+      { year: 2015, name: 'Dawn', agency: 'NASA', kind: 'orbiter', summary: 'First spacecraft to orbit a dwarf planet; mapped bright brine deposits in Occator crater through 2018.', summaryTr: 'Bir cüce gezegenin yörüngesine giren ilk uzay aracı; 2018’e dek Occator kraterindeki parlak tuzlu su birikintilerini haritaladı.' }
+    ]
+  },
+
+  pluto: {
+    sites: [],
+    milestones: [
+      { year: 2015, name: 'New Horizons', agency: 'NASA', kind: 'flyby', summary: 'Flew 12 500 km past Pluto, revealing the nitrogen-ice plains of Sputnik Planitia and water-ice mountains.', summaryTr: 'Plüton’un 12 500 km yakınından geçerek Sputnik Planitia’nın azot buzu ovalarını ve su buzu dağlarını ortaya çıkardı.' }
+    ]
+  },
+
+  charon: {
+    sites: [],
+    milestones: [
+      { year: 2015, name: 'New Horizons', agency: 'NASA', kind: 'flyby', summary: 'Imaged the equatorial canyon system Serenity Chasma and the reddish polar cap Mordor Macula.', summaryTr: 'Ekvatoral kanyon sistemi Serenity Chasma’yı ve kızıl kutup başlığı Mordor Macula’yı görüntüledi.' }
+    ]
+  },
+
+  mimas: {
+    sites: [],
+    milestones: [
+      { year: 1980, name: 'Voyager 1', agency: 'NASA', kind: 'flyby', summary: 'First close images, revealing the 130 km Herschel impact basin.', summaryTr: 'İlk yakın görüntüler; 130 km genişliğindeki Herschel çarpma havzasını ortaya çıkardı.' },
+      { year: 2010, name: 'Cassini', agency: 'NASA · ESA · ASI', kind: 'flyby', summary: 'Passed 9 500 km away and mapped thermal anomalies; later libration analysis hinted at a young subsurface ocean.', summaryTr: '9 500 km yakınından geçerek ısıl anomalileri haritaladı; salınım ölçümleri genç bir yeraltı okyanusuna işaret etti.' }
+    ]
+  },
+
+  enceladus: {
+    sites: [],
+    milestones: [
+      { year: 1981, name: 'Voyager 2', agency: 'NASA', kind: 'flyby', summary: 'Showed an unexpectedly bright, smooth icy surface with few craters.', summaryTr: 'Az kraterli, beklenmedik ölçüde parlak ve pürüzsüz buzlu bir yüzey gösterdi.' },
+      { year: 2005, name: 'Cassini', agency: 'NASA · ESA · ASI', kind: 'flyby', summary: 'Discovered active water-ice plumes venting from south-polar “tiger stripe” fractures.', summaryTr: 'Güney kutbundaki “kaplan çizgisi” çatlaklarından fışkıran etkin su buzu gayzerlerini keşfetti.' },
+      { year: 2015, name: 'Cassini E21', agency: 'NASA · ESA · ASI', kind: 'flyby', summary: 'Flew 49 km through the plume and detected molecular hydrogen from seafloor hydrothermal activity.', summaryTr: 'Gayzerin 49 km içinden geçerek deniz tabanı hidrotermal etkinliğine işaret eden moleküler hidrojen saptadı.' }
+    ]
+  },
+
+  tethys: {
+    sites: [],
+    milestones: [
+      { year: 1981, name: 'Voyager 2', agency: 'NASA', kind: 'flyby', summary: 'Mapped Odysseus crater and the 2 000 km canyon Ithaca Chasma.', summaryTr: 'Odysseus kraterini ve 2 000 km uzunluğundaki Ithaca Chasma kanyonunu haritaladı.' },
+      { year: 2005, name: 'Cassini', agency: 'NASA · ESA · ASI', kind: 'flyby', summary: 'Close pass at 1 500 km refined its pure water-ice density and surface red arcs.', summaryTr: '1 500 km’lik yakın geçiş saf su buzu yoğunluğunu ve kırmızı yüzey yaylarını netleştirdi.' }
+    ]
+  },
+
+  dione: {
+    sites: [],
+    milestones: [
+      { year: 1980, name: 'Voyager 1', agency: 'NASA', kind: 'flyby', summary: 'First resolved images of Dione’s bright trailing-hemisphere streaks.', summaryTr: 'Dione’nin izleyen yarımküresindeki parlak çizgilerin ilk seçik görüntülerini aldı.' },
+      { year: 2011, name: 'Cassini', agency: 'NASA · ESA · ASI', kind: 'flyby', summary: 'Revealed the wispy terrain as bright tectonic ice cliffs hundreds of metres tall and detected a tenuous oxygen exosphere.', summaryTr: 'İnce beyaz izlerin yüzlerce metre yüksekliğinde tektonik buz uçurumları olduğunu ve zayıf bir oksijen ekzosferi bulunduğunu gösterdi.' }
+    ]
+  },
+
+  rhea: {
+    sites: [],
+    milestones: [
+      { year: 1980, name: 'Voyager 1', agency: 'NASA', kind: 'flyby', summary: 'Closest Voyager pass of any Saturnian moon, imaging bright impact rays over ancient crust.', summaryTr: 'Voyager’ın Satürn uydularına en yakın geçişi; yaşlı kabuk üzerindeki parlak çarpma ışınlarını görüntüledi.' },
+      { year: 2010, name: 'Cassini', agency: 'NASA · ESA · ASI', kind: 'flyby', summary: 'Detected a tenuous oxygen and carbon-dioxide exosphere sustained by magnetospheric sputtering.', summaryTr: 'Manyetosferik püskürtmenin beslediği zayıf bir oksijen ve karbondioksit ekzosferi saptadı.' }
+    ]
+  },
+
+  iapetus: {
+    sites: [],
+    milestones: [
+      { year: 1981, name: 'Voyager 2', agency: 'NASA', kind: 'flyby', summary: 'Confirmed the dramatic albedo contrast between dark Cassini Regio and bright icy terrain.', summaryTr: 'Koyu Cassini Regio ile parlak buzlu arazi arasındaki keskin yansıtıcılık karşıtlığını doğruladı.' },
+      { year: 2007, name: 'Cassini', agency: 'NASA · ESA · ASI', kind: 'flyby', summary: 'Flew 1 640 km past the 20 km-high equatorial ridge and linked the dark dust to Phoebe’s outer ring.', summaryTr: '20 km yüksekliğindeki ekvatoral sırtın 1 640 km yakınından geçti ve koyu tozu Phoebe halkasına bağladı.' }
+    ]
+  },
+
+  titania: {
+    sites: [],
+    milestones: [
+      { year: 1986, name: 'Voyager 2', agency: 'NASA', kind: 'flyby', summary: 'The only visit; imaged 40% of the surface, including the 1 500 km Messina Chasma fault canyon.', summaryTr: 'Tek ziyaret; 1 500 km’lik Messina Chasma fay kanyonu dâhil yüzeyin %40’ını görüntüledi.' }
+    ]
+  },
+
+  oberon: {
+    sites: [],
+    milestones: [
+      { year: 1986, name: 'Voyager 2', agency: 'NASA', kind: 'flyby', summary: 'Only close pass, revealing dark crater floors and an 11 km limb mountain.', summaryTr: 'Tek yakın geçiş; koyu krater tabanlarını ve ufukta 11 km yüksekliğinde bir dağı ortaya çıkardı.' }
+    ]
+  },
+
+  miranda: {
+    sites: [],
+    milestones: [
+      { year: 1986, name: 'Voyager 2', agency: 'NASA', kind: 'flyby', summary: 'Flew within 29 000 km, capturing Verona Rupes — the tallest known cliff in the solar system (~20 km).', summaryTr: '29 000 km yakınına kadar uçup Güneş Sistemi’nin bilinen en yüksek uçurumu Verona Rupes’u (~20 km) görüntüledi.' }
     ]
   }
 };
 
+const SITE_SUMMARY_TR: Record<string, string> = {
+  venera7: 'Başka bir gezegenin yüzeyinden veri gönderen ilk uzay aracı. 23 dakika dayandı.',
+  venera9: 'Başka bir gezegenin yüzeyinden çekilen ilk fotoğrafı gönderdi.',
+  venera13: 'Renkli panoramalar ve ilk toprak analizi. 32 dakika için tasarlandı, 127 dakika çalıştı.',
+  venera14: 'Ayaklarının altında bazalt ve başka bir dünyanın rüzgârını kaydeden bir mikrofon.',
+  vega2: 'Halley Kuyrukluyıldızı yolunda iniş aracı bıraktı; yüzeye ulaşan son araç.',
+  baikonur: 'Sputnik 1 ve Gagarin buradan fırlatıldı. İlk ve en eski uzay üssü.',
+  ksc: '39A rampası tüm insanlı Ay inişlerini fırlattı; bugün Falcon 9’u fırlatıyor.',
+  'baikonur-gagarin': 'Yuri Gagarin, Dünya çevresindeki ilk insanlı yörüngenin ardından Engels yakınlarına indi.',
+  jiuquan: 'Çin’in insanlı uzay programı Gobi Çölü’nden uçar.',
+  kourou: 'Ekvatordan beş derece uzakta; doğuya fırlatma için Dünya’daki en verimli konum.',
+  sriharikota: 'Chandrayaan ve Mangalyaan görevlerinin ikisi de buradan başladı.',
+  tanegashima: 'Japonya’nın ana uzay üssü ve Hayabusa asteroit örnek görevlerinin çıkış noktası.',
+  starbase: 'Şimdiye dek uçmuş en büyük fırlatma aracı Starship’in test alanı.',
+  luna2: 'Dünya’da yapılıp başka bir gök cismine dokunan ilk nesne; 3,3 km/s hızla.',
+  luna9: 'Dünya ötesindeki ilk yumuşak iniş ve Ay yüzeyinden ilk görüntüler.',
+  surveyor1: 'Ay regolitinin insanlı bir iniş aracının ağırlığını taşıyabileceğini kanıtladı.',
+  apollo11: 'Mare Tranquillitatis. Armstrong ve Aldrin yüzeyde 21 saat geçirdi.',
+  apollo12: 'Surveyor 3’ün 180 m yakınına indi ve parçalarını Dünya’ya getirdi.',
+  luna16: 'İlk robotik örnek getirme görevi: Mare Fecunditatis’ten 101 g örnek.',
+  lunokhod1: 'Başka bir dünyadaki ilk tekerlekli araç; on ayda 10 km yol aldı.',
+  apollo14: 'Fra Mauro; Apollo 13’ün ulaşamadığı iniş bölgesi.',
+  apollo15: 'Hadley Rille ve Ay taşıtıyla yapılan ilk sürüş.',
+  apollo16: 'Ay dağlık arazilerindeki tek iniş.',
+  apollo17: 'Taurus-Littrow; insanın Ay’a ayak bastığı son görev.',
+  change3: '37 yıl aradan sonra Mare Imbrium’a ilk yumuşak iniş.',
+  change4: 'Ay’ın uzak yüzüne ilk iniş; iletişim Ay ötesindeki röle uydusuyla sağlandı.',
+  change5: 'Şimdiye dek örneklenen en genç Ay bazaltından 1,7 kg getirdi.',
+  chandrayaan3: 'Su buzunun bulunduğu Ay güney kutbu yakınlarına ilk iniş.',
+  change6: 'Güney Kutbu–Aitken havzasından, Ay’ın uzak yüzünden toplanan ilk örnekler.',
+  viking1: 'Chryse Planitia. Mars’a ilk başarılı iniş ve yüzeyden ilk görüntüler.',
+  viking2: 'Utopia Planitia. Sonuçları hâlâ tartışılan biyoloji deneyleri yürüttü.',
+  pathfinder: 'Hava yastıklarıyla sekerek indi ve başka bir gezegendeki ilk gezgini bıraktı.',
+  spirit: 'Gusev krateri. 90 günlük tasarım ömrüne karşın altı yılda 7,7 km sürdü.',
+  opportunity: 'Meridiani Planum. Durgun su kanıtı buldu ve 15 yılda 45 km yol aldı.',
+  phoenix: 'Arktik ovayı kazdı ve su buzuna doğrudan dokundu.',
+  curiosity: 'Gale krateri. Antik bir tatlı su göl yatağı buldu; hâlâ Sharp Dağı’na tırmanıyor.',
+  insight: 'Dört yıl boyunca Mars depremlerini dinledi ve gezegenin iç yapısını haritaladı.',
+  perseverance: 'Jezero krateri deltası. Dönüş için örnek saklıyor ve başka bir gezegende uçan ilk hava aracını taşıdı.',
+  zhurong: 'Utopia Planitia. Çin’in ilk denemesindeki ilk Mars inişi.',
+  huygens: 'Puslu atmosferde 2 saat 27 dakika alçaldı ve yüzeyden veri göndermeyi sürdürdü. En uzak iniş.'
+};
+
+const MILESTONE_SUMMARY_TR: Record<string, string> = {
+  'sun:1976-Helios 2': '42 yıl boyunca Güneş’e en çok yaklaşan araç; fotosfere 43 milyon km.',
+  'sun:1990-Ulysses': 'Ekliptik düzlemin dışına çıkarak Güneş kutuplarını ilk kez inceledi.',
+  'sun:1995-SOHO': 'Otuz yıldır L1 noktasından kesintisiz Güneş nöbeti.',
+  'sun:2018-Parker Solar Probe': '2021’de koronadan geçerek bir yıldızın atmosferine giren ilk araç oldu.',
+  'sun:2020-Solar Orbiter': 'Güneş yüzeyinin en yakın görüntüleri ve kutupların ilk gözlemi.',
+  'sun:2023-Aditya-L1': 'Hindistan’ın L1 noktasındaki ilk Güneş gözlemevi.',
+  'mercury:1974-Mariner 10': 'Üç yakın geçişle yüzeyin %45’ini haritaladı; 34 yıl boyunca tek Merkür görünümü.',
+  'mercury:2008-MESSENGER': 'Yakın geçişler Mariner 10’un hiç görmediği yarımküreyi ortaya çıkardı.',
+  'mercury:2011-MESSENGER': 'İlk yörünge aracı. Kutup kraterlerinde su buzu buldu; 2015’te yüzeye çarptı.',
+  'mercury:2021-BepiColombo': 'Yörüngeye yakalanacak hıza inmek için altı Merkür yakın geçişi.',
+  'mercury:2026-BepiColombo': 'Yörünge girişi; gezegeni ve manyetosferini inceleyecek iki yörünge aracına ayrılır.',
+  'venus:1962-Mariner 2': 'Başka bir gezegene ilk başarılı yakın geçiş; ılıman Venüs umudunun sonu.',
+  'venus:1967-Venera 4': 'Başka bir gezegenin atmosferini doğrudan ölçen ilk sonda; alçalırken ezildi.',
+  'venus:1978-Pioneer Venus': 'Yörünge aracı ve dört atmosfer sondası; yüzeyin ilk radar haritası.',
+  'venus:1990-Magellan': 'Bulutların altındaki yüzeyin %98’ini 100 m çözünürlükle radarla haritaladı.',
+  'venus:2006-Venus Express': 'Sekiz yıl atmosferi izledi; yakın dönem volkanizma kanıtları buldu.',
+  'venus:2015-Akatsuki': 'Beş yıl gecikmeyle ikinci denemede yörüngeye girdi ve süper-dönen rüzgârları haritaladı.',
+  'earth:1957-Sputnik 1': 'İlk yapay uydu. Yörüngede 90 dakika ve herkesin duyabildiği radyo sinyali.',
+  'earth:1958-Explorer 1': 'İlk geçişinde Van Allen radyasyon kuşaklarını keşfetti.',
+  'earth:1961-Vostok 1': 'Yuri Gagarin, tek yörünge, 108 dakika — uzaydaki ilk insan.',
+  'earth:1972-Landsat 1': 'Dünya kara yüzeyinin uzaydan en uzun kesintisiz kaydını başlattı.',
+  'earth:1998-International Space Station': 'Kasım 2000’den bu yana kesintisiz insanlı yaşam.',
+  'earth:2021-Tiangong': '2021–2022’de yörüngede kurulan Çin’in sürekli insanlı uzay istasyonu.',
+  'moon:1959-Luna 3': 'Daha önce kimsenin görmediği Ay’ın uzak yüzünü fotoğrafladı.',
+  'moon:1968-Apollo 8': 'Dünya yörüngesinden ayrılan ve Dünya doğuşunu gören ilk mürettebat.',
+  'moon:1969-Apollo 11': 'Başka bir gök cismindeki ilk insanlar.',
+  'moon:1994-Clementine': 'İlk küresel çok bantlı harita ve kutup buzuna dair ilk ipucu.',
+  'moon:2009-Lunar Reconnaissance Orbiter': 'Yüzeyi yarım metre çözünürlükle haritalamayı sürdürüyor — tüm iniş noktaları dâhil.',
+  "moon:2019-Chang'e 4": 'Ay’ın uzak yüzüne ilk iniş.',
+  "moon:2024-Chang'e 6": 'Uzak yüzden ilk örnek getirme görevi.',
+  'mars:1965-Mariner 4': 'Kanallar efsanesini kraterlerle değiştiren yirmi bir fotoğraf.',
+  'mars:1971-Mariner 9': 'Başka bir gezegenin ilk yörünge aracı; küresel toz fırtınasının dinmesini bekledi.',
+  'mars:1997-Mars Global Surveyor': 'Tüm gezegeni haritaladı ve akan bir sıvının oyduğu yarıkları buldu.',
+  'mars:2001-Mars Odyssey': 'Hâlâ çalışıyor; başka bir gezegende en uzun görev yapan uzay aracı.',
+  'mars:2006-Mars Reconnaissance Orbiter': 'HiRISE 30 cm’lik nesneleri — gezginlerin tekerlek izleri dâhil — seçebiliyor.',
+  'mars:2014-MAVEN': 'Güneş rüzgârının Mars’ın eski atmosferini nasıl sıyırdığını gösterdi.',
+  'mars:2016-ExoMars Trace Gas Orbiter': 'Mars havasında belirip kaybolan metanı arıyor.',
+  'mars:2021-Ingenuity': 'Dünya’dakinin yüzde biri yoğunluktaki havada yetmiş iki uçuş.',
+  'jupiter:1973-Pioneer 10': 'Asteroit kuşağını geçip Jüpiter’e ulaşan ilk uzay aracı.',
+  'jupiter:1979-Voyager 1 & 2': 'Halkaları, Io’nun yanardağlarını ve Europa’nın çatlak buzunu keşfetti.',
+  'jupiter:1995-Galileo': 'Sekiz yıl yörüngede kaldı ve bulutların 150 km içine sonda bıraktı.',
+  'jupiter:2007-New Horizons': 'Plüton yolunda kütleçekim sapanı için Jüpiter’i kullandı ve geçerken görüntüledi.',
+  'jupiter:2016-Juno': 'Radyasyon kuşaklarından geçen kutup yörüngeleriyle kütleçekim ve derin atmosferi haritalıyor.',
+  'jupiter:2023-JUICE': 'Ganymede, Callisto ve Europa’yı incelemek üzere yolda; varış 2031.',
+  'jupiter:2024-Europa Clipper': 'Europa buzunu incelemek için fırlatıldı; varış 2030.',
+  'saturn:1979-Pioneer 11': 'İlk ziyaret ve F halkasının keşfi.',
+  'saturn:1980-Voyager 1': 'Titan yakın geçişi için dış gezegen rotasından ayrılıp ekliptiğin dışına çıktı.',
+  'saturn:2004-Cassini': 'On üç yıl yörüngede: halka yapısı, Enceladus gayzerleri ve Titan gölleri.',
+  'saturn:2005-Huygens': 'Titan’a indi — şimdiye dek yapılan en uzak iniş.',
+  'saturn:2017-Cassini Grand Finale': 'Gezegenle halkaları arasından 22 geçiş ve uyduları korumak için kontrollü dalış.',
+  'uranus:1986-Voyager 2': 'Yapılan tek ziyaret. On yeni uydu ve eksenden 59° eğik manyetik alan buldu.',
+  'neptune:1989-Voyager 2': 'Yapılan tek ziyaret. Büyük Koyu Leke, altı uydu ve sistemin en hızlı rüzgârları.',
+  'io:1979-Voyager 1': '300 km yükselen püskürme — Dünya dışında bulunan ilk etkin yanardağ.',
+  'io:1999-Galileo': 'Güneş Sistemi’nin en sert radyasyon ortamından altı yakın geçiş.',
+  'io:2024-Juno': 'Yüzeyin 1 500 km üzerinden geçip lav göllerini doğrudan görüntüledi.',
+  'europa:1979-Voyager 2': 'Neredeyse kratersiz, genç ve çatlaklı bir buz yüzeyi ortaya koydu.',
+  'europa:1996-Galileo': 'Manyetik ölçümler buz kabuğunun altında tuzlu bir okyanusa işaret etti.',
+  'europa:2022-Juno': '352 km’den 22 yılın en yakın görüntüleri.',
+  'europa:2030-Europa Clipper': 'Buz kalınlığını ölçmek ve olası gayzerleri örneklemek için ~50 yakın geçiş.',
+  'ganymede:1979-Voyager 1 & 2': 'Yüzeyin yarısını kaplayan oluklu araziyi ortaya çıkardı.',
+  'ganymede:1996-Galileo': 'Kendi manyetik alanını buldu — buna sahip olduğu bilinen tek uydu.',
+  'ganymede:2021-Juno': '1 038 km’den yirmi yıl aradan sonra ilk yakın bakış.',
+  'ganymede:2034-JUICE': 'Yörüngesine girecek: Ay dışında bir uydunun yörüngesine giren ilk uzay aracı.',
+  'callisto:1979-Voyager 1 & 2': 'Kraterlere doymuş bir yüzey gösterdi — dört milyar yıldır yeniden şekillenmemiş.',
+  'callisto:1996-Galileo': 'Sekiz yakın geçiş; manyetik tepki burada da derin tuzlu bir okyanusa işaret ediyor.',
+  'titan:1980-Voyager 1': 'Atmosferin kalın azot ve opak olduğunu kanıtlayacak kadar yakından geçti.',
+  'titan:2004-Cassini': 'Radar pusun altını delip sıvı metan kumulları, nehirleri ve göllerini buldu.',
+  'titan:2005-Huygens': 'Su buzu çakıllarıyla kaplı nemli bir ovaya indi.',
+  'titan:2028-Dragonfly': 'Yüzeydeki bölgeler arasında uçacak nükleer güçlü döner kanatlı araç.',
+  'phobos:1971-Mariner 9': 'İlk yakın görüntüler; küreden ziyade yıpranmış düzensiz bir kaya olduğunu gösterdi.',
+  'phobos:1989-Phobos 2': 'İki ay veri gönderdi, iniş araçlarını bırakmadan günler önce sessizleşti.',
+  'phobos:2026-MMX': 'İniş yapıp örnek toplayacak ve Dünya’ya geri getirecek.',
+  'deimos:1971-Mariner 9': 'Küçük Mars uydusunun ilk seçik görüntüleri.',
+  'deimos:1977-Viking 2': '30 km içinden geçerek kayaları seçecek kadar yaklaştı.',
+  'deimos:2023-Hope': 'Neredeyse hiç görülmemiş olan Deimos’un uzak yüzünü görüntüledi.'
+};
+
 export function getExploration(id: BodyId): ExplorationRecord | undefined {
-  return EXPLORATION[id];
+  const rec = EXPLORATION[id];
+  if (!rec) return undefined;
+  return {
+    sites: rec.sites.map((site) => ({
+      ...site,
+      summaryTr: site.summaryTr ?? SITE_SUMMARY_TR[site.id]
+    })),
+    milestones: rec.milestones.map((m) => ({
+      ...m,
+      summaryTr: m.summaryTr ?? MILESTONE_SUMMARY_TR[`${id}:${m.year}-${m.name}`]
+    }))
+  };
 }

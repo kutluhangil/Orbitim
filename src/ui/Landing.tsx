@@ -12,6 +12,7 @@ const TRANSITION_MS = 680;
 
 export function Landing({ onEnter }: LandingProps) {
   const language = useLanguage((state) => state.language);
+  const setLanguage = useLanguage((state) => state.setLanguage);
   const [leaving, setLeaving] = useState(false);
   const leavingRef = useRef(false);
   const timer = useRef<number | null>(null);
@@ -54,9 +55,32 @@ export function Landing({ onEnter }: LandingProps) {
       >
         <HalftoneNebula params={SKY} height="100dvh">
           <div className="flex h-full flex-col justify-between p-6 sm:p-10">
-            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.32em] text-[#f6e2e8]/60">
+            <div className="flex items-center justify-between gap-4 font-mono text-[10px] uppercase tracking-[0.32em] text-[#f6e2e8]/60">
               <span>{tr ? 'orbitim / güneş sistemi gözlemevi' : 'orbitim / solar system observatory'}</span>
-              <span className="hidden sm:inline">vsop87 · sgp4 · j2000.0</span>
+              <div className="flex items-center gap-4">
+                <span className="hidden sm:inline">vsop87 · sgp4 · j2000.0</span>
+                <div
+                  role="group"
+                  aria-label={tr ? 'Dili değiştir' : 'Change language'}
+                  className="pointer-events-auto flex rounded-full border border-[#f6e2e8]/18 bg-black/35 p-0.5 backdrop-blur-md"
+                >
+                  {(['en', 'tr'] as const).map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => setLanguage(option)}
+                      aria-pressed={language === option}
+                      className={`rounded-full px-2.5 py-1 text-[9.5px] tracking-[0.18em] transition-colors ${
+                        language === option
+                          ? 'bg-[#ff1f5a]/85 text-white'
+                          : 'text-[#f6e2e8]/60 hover:text-white'
+                      }`}
+                    >
+                      {option.toUpperCase()}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
 
             <div className="max-w-xl">
@@ -80,7 +104,7 @@ export function Landing({ onEnter }: LandingProps) {
               </h1>
               <p className="mt-5 max-w-sm text-sm leading-relaxed text-[#f6e2e8]/60">
                 {tr
-                  ? 'Otuz dünya, uydular ve on bir bin uydu yörünge mekaniğiyle. Gazı aydınlatmak için kaydır — yıldız asmak için tıkla.'
+                  ? 'Otuz dünya, doğal uydular ve on bir bin yapay uydu yörünge mekaniğiyle. Gazı aydınlatmak için kaydır — yıldız asmak için tıkla.'
                   : 'Thirty worlds, moons and eleven thousand tracked satellites placed by orbital mechanics. Move to light the gas — click to hang a star.'}
               </p>
               <button

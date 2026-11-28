@@ -5,7 +5,7 @@ import { horizonsPoleDirection, laplaceOrbitNormal, laplacePoleDirection } from 
 
 /** J2000.0 epoch, the reference instant for all spin angles. */
 export const J2000_MS = Date.UTC(2000, 0, 1, 12, 0, 0);
-const EARTH_CLOUD_DRIFT_DAYS = 12.5;
+export const EARTH_CLOUD_DRIFT_DAYS = 12.5;
 const VENUS_CLOUD_ROTATION_HOURS = -96;
 const DEG = Math.PI / 180;
 const OBLIQUITY = 23.439291 * DEG;
@@ -20,30 +20,121 @@ export interface EquatorialDirection {
 
 /**
  * Spin angle of a body about its own axis at the given instant, radians.
- * Retrograde rotators carry a negative rotation period and therefore a
- * decreasing angle.
+ *
+ * - Earth spins by Greenwich Mean Sidereal Time (measured from +X_EQJ, the
+ *   vernal equinox) so its surface stays in exact register with SGP4 satellite
+ *   positions propagated in ECI.
+ * - Every other `astronomy-engine` world uses the IAU WGCCRE prime-meridian
+ *   angle W (`RotationAxis.spin`, measured eastward from the ascending node Q
+ *   of the body's equator on EQJ), so Mars, the Moon, Venus's solid crust and
+ *   the gas giants match their true ephemeris orientations.
+ * - Non-engine bodies use their sidereal period anchored to J2000 (and tidally
+ *   locked moons orient their 0° meridian directly toward their parent in the
+ *   scene via {@link getTidalLockAngle}).
  */
 export function getSpinAngle(id: BodyId, date: Date): number {
-  // Earth spins by Greenwich Mean Sidereal Time so that its surface stays in
-  // register with satellite positions, which are propagated in the same
-  // Earth-centred inertial frame.
   if (id === 'earth') return gstime(date);
 
-  const { rotationHours } = getBodyRecord(id);
+  const record = getBodyRecord(id);
+  if (record.engineBody) {
+    return RotationAxis(record.engineBody, MakeTime(date)).spin * DEG;
+  }
+
   const elapsedHours = (date.getTime() - J2000_MS) / 3600000;
-  const turns = elapsedHours / rotationHours;
+  const turns = elapsedHours / record.rotationHours;
   return turns * 2 * Math.PI;
 }
 
 /**
  * Rotation of the layer visible from space. It matches the body's sidereal spin
- * except on Venus, whose opaque texture represents the cloud tops rather than
- * the solid surface. Those clouds circle retrograde in roughly four Earth days.
+ * except on Venus when viewing the opaque cloud deck (super-rotating retrograde
+ * in ~4 Earth days); switching to Magellan radar shows the solid crust at its
+ * true IAU sidereal orientation.
  */
-export function getVisibleSurfaceAngle(id: BodyId, date: Date): number {
-  if (id !== 'venus') return getSpinAngle(id, date);
+export function getVisibleSurfaceAngle(id: BodyId, date: Date, venusRadar = false): number {
+  if (id !== 'venus' || venusRadar) return getSpinAngle(id, date);
   const elapsedHours = (date.getTime() - J2000_MS) / 3_600_000;
   return (elapsedHours / VENUS_CLOUD_ROTATION_HOURS) * 2 * Math.PI;
+}
+
+/** True for non-engine moons whose 0° sub-primary meridian stays locked to their parent. */
+export function isTidallyLockedMoon(id: BodyId): boolean {
+  const record = getBodyRecord(id);
+  return record.kind === 'moon' && record.engineBody === null;
+}
+
+/** Right-handed scene-space basis (xAxis = W=0 reference, yAxis = north pole, zAxis = x × y). */
+export interface EquatorialSceneFrame {
+  xAxis: EquatorialDirection;
+  yAxis: EquatorialDirection;
+  zAxis: EquatorialDirection;
+}
+
+/**
+ * Builds the exact equatorial orientation basis in scene coordinates (EQJ x, z, -y).
+ * For Earth, `xAxis` aligns with the vernal equinox (+X_EQJ) projected onto the
+ * true equator so `rotation.y = gstime(date)` matches SGP4 ECI coordinates.
+ * For every other body, `xAxis` is the IAU ascending node Q = ẑ_EQJ × pole so
+ * `rotation.y = W` points the prime meridian (+X_local) along cos(W)·Q + sin(W)·(pole × Q).
+ */
+export function getEquatorialSceneFrame(id: BodyId, date: Date): EquatorialSceneFrame {
+  const axis = getSpinAxis(id, date);
+  const yAxis = normalizeDir({ x: axis.x, y: axis.z, z: -axis.y });
+
+  let xAxis: EquatorialDirection;
+  if (id === 'earth') {
+    // Project vernal equinox (+1, 0, 0) perpendicular to the true pole.
+    const dotX = yAxis.x;
+    xAxis = normalizeDir({
+      x: 1 - dotX * yAxis.x,
+      y: -dotX * yAxis.y,
+      z: -dotX * yAxis.z
+    });
+  } else {
+    // Ascending node Q_EQJ = ẑ_EQJ × pole_EQJ = (-axis.y, axis.x, 0)
+    // Mapped to scene (x, z, -y): (-axis.y, 0, -axis.x).
+    const qLen = Math.hypot(axis.y, axis.x);
+    if (qLen > 1e-6) {
+      xAxis = { x: -axis.y / qLen, y: 0, z: -axis.x / qLen };
+    } else {
+      xAxis = { x: 1, y: 0, z: 0 };
+    }
+  }
+
+  // Right-handed zAxis = xAxis × yAxis (points toward 90° W on the sphere).
+  const zAxis = normalizeDir({
+    x: xAxis.y * yAxis.z - xAxis.z * yAxis.y,
+    y: xAxis.z * yAxis.x - xAxis.x * yAxis.z,
+    z: xAxis.x * yAxis.y - xAxis.y * yAxis.x
+  });
+  return { xAxis, yAxis, zAxis };
+}
+
+/**
+ * Local Y-rotation angle (radians) that aims a tidally locked moon's prime
+ * meridian (+X_local, 0° longitude) directly toward its parent planet in scene space.
+ */
+export function getTidalLockAngle(
+  moonScene: EquatorialDirection,
+  parentScene: EquatorialDirection,
+  frame: EquatorialSceneFrame
+): number {
+  const dx = parentScene.x - moonScene.x;
+  const dy = parentScene.y - moonScene.y;
+  const dz = parentScene.z - moonScene.z;
+  // Project moon→parent vector onto the moon's equatorial plane.
+  const dotY = dx * frame.yAxis.x + dy * frame.yAxis.y + dz * frame.yAxis.z;
+  const px = dx - dotY * frame.yAxis.x;
+  const py = dy - dotY * frame.yAxis.y;
+  const pz = dz - dotY * frame.yAxis.z;
+  const cosAngle = px * frame.xAxis.x + py * frame.xAxis.y + pz * frame.xAxis.z;
+  const negSinAngle = px * frame.zAxis.x + py * frame.zAxis.y + pz * frame.zAxis.z;
+  return Math.atan2(-negSinAngle, cosAngle);
+}
+
+function normalizeDir(v: EquatorialDirection): EquatorialDirection {
+  const len = Math.hypot(v.x, v.y, v.z) || 1;
+  return { x: v.x / len, y: v.y / len, z: v.z / len };
 }
 
 /**

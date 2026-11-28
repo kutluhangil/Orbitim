@@ -67,7 +67,7 @@ export function ShareLink({ embedded = false }: ShareLinkProps) {
       }
     >
       {status === 'copied' ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Link2 className="h-3.5 w-3.5" />}
-      <span>{status === 'idle' && embedded ? label.split(' ')[0] : label}</span>
+      <span>{status === 'idle' && embedded ? t('share') : label}</span>
     </button>
   );
 }

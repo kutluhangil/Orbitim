@@ -45,7 +45,11 @@ function parseDate(value: unknown, field: string): Date {
 function parseUrl(value: unknown, field: string): string {
   if (typeof value !== 'string' || value.length === 0) throw new Error(`NASA observation response is missing ${field}.`);
   try {
-    return new URL(value).toString();
+    const parsed = new URL(value);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      throw new Error(`Unsupported protocol: ${parsed.protocol}`);
+    }
+    return parsed.toString();
   } catch {
     throw new Error(`NASA observation response contains an invalid ${field}: ${value}`);
   }
@@ -57,14 +61,17 @@ async function fetchLiveEpic(signal?: AbortSignal): Promise<EarthObservation> {
   if (!Array.isArray(records) || records.length === 0) {
     throw new Error('NASA EPIC returned no natural-color observations.');
   }
-  const latest = records
+  const valid = records
     .filter((item) => typeof item.date === 'string' && typeof item.image === 'string' && item.image.length > 0)
     .map((record) => ({
       record,
       observedAt: new Date(`${String(record.date).replace(' ', 'T')}Z`)
     }))
-    .filter((entry) => !Number.isNaN(entry.observedAt.getTime()))
-    .reduce((best, item) => (item.observedAt > best.observedAt ? item : best));
+    .filter((entry) => !Number.isNaN(entry.observedAt.getTime()));
+  if (valid.length === 0) {
+    throw new Error('NASA EPIC returned no valid dated observations.');
+  }
+  const latest = valid.reduce((best, item) => (item.observedAt > best.observedAt ? item : best));
 
   const y = String(latest.observedAt.getUTCFullYear());
   const m = String(latest.observedAt.getUTCMonth() + 1).padStart(2, '0');

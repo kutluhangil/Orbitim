@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Activity, Camera, Compass, Moon, Orbit, Route, SlidersHorizontal, Sun, Waypoints } from 'lucide-react';
+import { Activity, Camera, Compass, Moon, Orbit, Route, Search, SlidersHorizontal, Sun, Waypoints } from 'lucide-react';
 import { useViewSettings } from '../scene/viewSettings';
 import { useCaptureFrame } from '../scene/captureFrame';
 import { ShareLink } from './ShareLink';
@@ -9,6 +9,7 @@ interface ViewControlsProps {
   onOpenAtlas: () => void;
   onOpenDataHealth: () => void;
   onOpenJourneys: () => void;
+  onOpenSearch: () => void;
 }
 
 /**
@@ -16,7 +17,7 @@ interface ViewControlsProps {
  * render quality & frame capture in a compact second pill, and secondary scene
  * toggles tucked neatly into an on-demand glass popover.
  */
-export function ViewControls({ onOpenAtlas, onOpenDataHealth, onOpenJourneys }: ViewControlsProps) {
+export function ViewControls({ onOpenAtlas, onOpenDataHealth, onOpenJourneys, onOpenSearch }: ViewControlsProps) {
   const orbitsVisible = useViewSettings((s) => s.orbitsVisible);
   const toggleOrbits = useViewSettings((s) => s.toggleOrbits);
   const figuresVisible = useViewSettings((s) => s.figuresVisible);
@@ -79,6 +80,17 @@ export function ViewControls({ onOpenAtlas, onOpenDataHealth, onOpenJourneys }: 
         >
           <Route className="h-3.5 w-3.5" aria-hidden />
           <span>{t('journeys')}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenSearch}
+          aria-label={t('quickSearch')}
+          title={`${t('quickSearch')} (⌘K)`}
+          className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium tracking-wide text-white/75 transition-colors hover:bg-white/[0.09] hover:text-white"
+        >
+          <Search className="h-3.5 w-3.5" aria-hidden />
+          <kbd className="hidden rounded border border-white/15 bg-white/[0.06] px-1 py-0.5 font-mono text-[9px] text-white/55 lg:inline">⌘K</kbd>
         </button>
 
         <span className="mx-0.5 h-3.5 w-px bg-white/12" aria-hidden />
@@ -192,7 +204,7 @@ export function ViewControls({ onOpenAtlas, onOpenDataHealth, onOpenJourneys }: 
                 )}
                 {t('appearance')}
               </span>
-              <span className="text-[11px] text-white/45">{theme === 'dark' ? 'Dark' : 'Light'}</span>
+              <span className="text-[11px] text-white/45">{theme === 'dark' ? t('dark') : t('light')}</span>
             </button>
 
             <button

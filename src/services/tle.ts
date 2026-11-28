@@ -66,19 +66,41 @@ GPS BIIRM-4
 1 32711U 08012A   26201.11370140  .00000027  00000+0  00000-0 0  9998
 2 32711  55.4397 310.1063 0055092 119.2481 240.8322  2.00562605369346`;
 
+function safeStorageGet(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function safeStorageSet(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Ignore QuotaExceededError or restricted storage modes without dropping live TLE data.
+  }
+}
+
+const CORE_FALLBACK_GROUPS = new Set(['stations', 'brightest', 'gps', 'active']);
+
 export async function fetchSatellitesByGroup(group: string = 'starlink'): Promise<TleResult> {
-  // Map group ID to Satvisor TLE file names
+  // Map group ID to Satvisor TLE file names and matching CelesTrak GROUP codes
   let fileName = `${group}.tle`;
   let celestrakGroup = group;
 
   if (group === 'gps') {
     fileName = 'gps-ops.tle';
+    celestrakGroup = 'gps-ops';
   } else if (group === 'glonass') {
     fileName = 'glo-ops.tle';
+    celestrakGroup = 'glo-ops';
   } else if (group === 'geo') {
     fileName = 'geo.tle';
+    celestrakGroup = 'geo';
   } else if (group === 'brightest') {
     fileName = 'visual.tle';
+    celestrakGroup = 'visual';
   } else if (group === 'debris' || group === 'debris_iridium') {
     fileName = 'iridium-33-debris.tle';
     celestrakGroup = 'iridium-33-debris';
@@ -97,8 +119,8 @@ export async function fetchSatellitesByGroup(group: string = 'starlink'): Promis
   const celestrakUrl = `https://celestrak.org/NORAD/elements/gp.php?GROUP=${celestrakGroup}&FORMAT=tle`;
   
   // 1. Try to read from cache first
-  const cachedData = localStorage.getItem(`${CACHE_KEY_PREFIX}${group}`);
-  const cachedTime = localStorage.getItem(`${CACHE_TIME_KEY_PREFIX}${group}`);
+  const cachedData = safeStorageGet(`${CACHE_KEY_PREFIX}${group}`);
+  const cachedTime = safeStorageGet(`${CACHE_TIME_KEY_PREFIX}${group}`);
   const now = Date.now();
 
   if (cachedData && cachedTime) {
@@ -116,9 +138,8 @@ export async function fetchSatellitesByGroup(group: string = 'starlink'): Promis
     }
     const data = await response.text();
     if (data && data.length > 100) {
-      // Cache the successful fetch
-      localStorage.setItem(`${CACHE_KEY_PREFIX}${group}`, data);
-      localStorage.setItem(`${CACHE_TIME_KEY_PREFIX}${group}`, now.toString());
+      safeStorageSet(`${CACHE_KEY_PREFIX}${group}`, data);
+      safeStorageSet(`${CACHE_TIME_KEY_PREFIX}${group}`, now.toString());
 
       return resultFor(parseTLE(data, group), 'live', now);
     }
@@ -144,11 +165,10 @@ export async function fetchSatellitesByGroup(group: string = 'starlink'): Promis
       throw new Error("Rate limit active (data not updated yet).");
     }
 
-    // Cache the successful fetch
-    localStorage.setItem(`${CACHE_KEY_PREFIX}${group}`, data);
-    localStorage.setItem(`${CACHE_TIME_KEY_PREFIX}${group}`, now.toString());
+    safeStorageSet(`${CACHE_KEY_PREFIX}${group}`, data);
+    safeStorageSet(`${CACHE_TIME_KEY_PREFIX}${group}`, now.toString());
 
-      return resultFor(parseTLE(data, group), 'live', now);
+    return resultFor(parseTLE(data, group), 'live', now);
   } catch (error: any) {
     console.error(`Failed live CelesTrak fetch for group ${group}:`, error);
     const errorDetails = error?.message || String(error);
@@ -193,44 +213,52 @@ export async function fetchSatellitesByGroup(group: string = 'starlink'): Promis
       );
     }
 
-    // 6. Fallback to hardcoded TLE if absolutely nothing else works
-    console.warn("No cache or local files available. Falling back to embedded core satellites.");
-    return resultFor(
-      parseTLE(FALLBACK_TLE, group),
-      'hardcoded_fallback',
-      now,
-      `${errorDetails} (Using core emergency set)`
-    );
+    // 6. Embedded core fallback only for matching groups (never mislabel ISS as debris/Starlink).
+    if (CORE_FALLBACK_GROUPS.has(group)) {
+      console.warn("No cache or local files available. Falling back to embedded core satellites.");
+      return resultFor(
+        parseTLE(FALLBACK_TLE, group),
+        'hardcoded_fallback',
+        now,
+        `${errorDetails} (Using core emergency set)`
+      );
+    }
+
+    return resultFor([], 'hardcoded_fallback', now, errorDetails);
   }
 }
 
 export function parseTLE(tleData: string, group?: string): SatelliteData[] {
   const lines = tleData
-    .split('\n')
+    .split(/\r?\n/)
     .map(line => line.trim())
     .filter(line => line.length > 0);
   const satellites: SatelliteData[] = [];
 
-  for (let i = 0; i < lines.length; i += 3) {
-    if (i + 2 < lines.length) {
-      // Clean up optional "0 " prefix from name
-      const name = lines[i].replace(/^0 /, '').trim();
-      const tleLine1 = lines[i + 1];
-      const tleLine2 = lines[i + 2];
-
-      if (tleLine1.length >= 68 && tleLine2.length >= 68) {
-        try {
-          const satrec = satellite.twoline2satrec(tleLine1, tleLine2);
-          if (satrec) {
-            satellites.push({ name, satrec, tleLine1, tleLine2, epochMs: tleEpochMs(satrec), group });
-          }
-        } catch (cause) {
-          console.warn(
-            `Skipped malformed TLE entry "${name}": ${cause instanceof Error ? cause.message : String(cause)}`
-          );
-        }
-      }
+  for (let i = 0; i < lines.length - 1; i++) {
+    const line1 = lines[i];
+    const line2 = lines[i + 1];
+    if (!line1.startsWith('1 ') || !line2.startsWith('2 ') || line1.length < 68 || line2.length < 68) {
+      continue;
     }
+
+    const prevLine = i > 0 ? lines[i - 1] : '';
+    const hasNameLine = prevLine.length > 0 && !prevLine.startsWith('1 ') && !prevLine.startsWith('2 ');
+    const name = hasNameLine
+      ? prevLine.replace(/^0\s+/, '').trim()
+      : `NORAD ${line1.slice(2, 7).trim()}`;
+
+    try {
+      const satrec = satellite.twoline2satrec(line1, line2);
+      if (satrec) {
+        satellites.push({ name, satrec, tleLine1: line1, tleLine2: line2, epochMs: tleEpochMs(satrec), group });
+      }
+    } catch (cause) {
+      console.warn(
+        `Skipped malformed TLE entry "${name}": ${cause instanceof Error ? cause.message : String(cause)}`
+      );
+    }
+    i += 1;
   }
 
   return satellites;

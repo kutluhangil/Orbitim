@@ -107,6 +107,10 @@ async function loadCatalogue(signal?: AbortSignal) {
   return cachedSnapshot;
 }
 
+export async function loadExoplanetCatalogue(signal?: AbortSignal) {
+  return loadCatalogue(signal);
+}
+
 export async function fetchExoplanets(
   { q = '', method = 'all', page = 0, limit = 48 }: { q?: string; method?: ExoplanetMethod; page?: number; limit?: number },
   signal?: AbortSignal

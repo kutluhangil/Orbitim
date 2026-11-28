@@ -3,7 +3,15 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import { getBodyRecord, type BodyId } from '../lib/ephemeris/bodies';
-import { getEarthCloudAngle, getSpinAxis, getVisibleSurfaceAngle } from '../lib/ephemeris/rotation';
+import {
+  getEarthCloudAngle,
+  getEquatorialSceneFrame,
+  getSpinAngle,
+  getSpinAxis,
+  getTidalLockAngle,
+  getVisibleSurfaceAngle,
+  isTidallyLockedMoon
+} from '../lib/ephemeris/rotation';
 import { useBodyTexture } from '../lib/textures/useBodyTexture';
 import { lodFor, useFlight } from '../flight/useFlight';
 import { useSimTime } from './useSimTime';
@@ -76,9 +84,13 @@ export function Body({ id, registry, onSelect }: BodyProps) {
   const record = getBodyRecord(id);
   const group = useRef<THREE.Group>(null);
   const surface = useRef<THREE.Group>(null);
+  const solidSurface = useRef<THREE.Group>(null);
   const clouds = useRef<THREE.Mesh>(null);
-  const pole = useMemo(() => new THREE.Vector3(), []);
-  const north = useMemo(() => new THREE.Vector3(0, 1, 0), []);
+  const basisX = useMemo(() => new THREE.Vector3(), []);
+  const basisY = useMemo(() => new THREE.Vector3(), []);
+  const basisZ = useMemo(() => new THREE.Vector3(), []);
+  const basisMatrix = useMemo(() => new THREE.Matrix4(), []);
+  const tidallyLocked = isTidallyLockedMoon(id);
 
   // A pointer crossing a body flushes its name in for a couple of seconds. The
   // reveal removes itself when its own animation ends, so this is a single burst
@@ -115,13 +127,30 @@ export function Body({ id, registry, onSelect }: BodyProps) {
     };
   }, [id, record.rings, textures.ringMap]);
 
+  // Irregular moons keep all three measured axes. Rapidly rotating planets keep
+  // their equatorial bulge rather than being forced into a perfect sphere.
+  const shapeScale = useMemo(
+    () =>
+      record.shapeAxesKm
+        ? ([
+            record.shapeAxesKm[0] / (2 * record.radiusKm),
+            record.shapeAxesKm[1] / (2 * record.radiusKm),
+            record.shapeAxesKm[2] / (2 * record.radiusKm)
+          ] as const)
+        : record.polarRadiusKm
+          ? ([1, record.polarRadiusKm / record.radiusKm, 1] as const)
+          : undefined,
+    [record.polarRadiusKm, record.radiusKm, record.shapeAxesKm]
+  );
+
   const shading = useBodyShading(
     id,
     registry,
     ATMOSPHERES[id]?.color ?? null,
     textures.cloudMap,
     ringShadow,
-    Boolean(textures.normalMap)
+    Boolean(textures.normalMap),
+    shapeScale
   );
   const normalScale = useMemo(() => {
     const pair = NORMAL_SCALE[id] ?? [0.75, 0.75];
@@ -140,17 +169,6 @@ export function Body({ id, registry, onSelect }: BodyProps) {
   const displacementBias = id === 'mars' && textures.heightMap
     ? radius * MARS_MOLA_MIN_KM / record.radiusKm
     : 0;
-  // Irregular moons keep all three measured axes. Rapidly rotating planets keep
-  // their equatorial bulge rather than being forced into a perfect sphere.
-  const shapeScale = record.shapeAxesKm
-    ? ([
-        record.shapeAxesKm[0] / (2 * record.radiusKm),
-        record.shapeAxesKm[1] / (2 * record.radiusKm),
-        record.shapeAxesKm[2] / (2 * record.radiusKm)
-      ] as const)
-    : record.polarRadiusKm
-      ? ([1, record.polarRadiusKm / record.radiusKm, 1] as const)
-      : undefined;
   const isStar = record.kind === 'star';
   const atmosphere = id === 'venus' && venusRadar ? undefined : ATMOSPHERES[id];
   const worldPosition = registry.get(id)!;
@@ -161,13 +179,26 @@ export function Body({ id, registry, onSelect }: BodyProps) {
     if (position && group.current) group.current.position.copy(position);
 
     const date = useSimTime.getState().date;
-    const axis = getSpinAxis(id, date);
-    // EQJ x/y/z becomes scene x/z/-y. Align the sphere's local north (+Y)
-    // with the physical pole before applying the prime-meridian spin below.
-    pole.set(axis.x, axis.z, -axis.y).normalize();
-    if (group.current) group.current.quaternion.setFromUnitVectors(north, pole);
-    const spin = getVisibleSurfaceAngle(id, date);
-    if (surface.current) surface.current.rotation.y = spin;
+    const frame = getEquatorialSceneFrame(id, date);
+    basisX.set(frame.xAxis.x, frame.xAxis.y, frame.xAxis.z);
+    basisY.set(frame.yAxis.x, frame.yAxis.y, frame.yAxis.z);
+    basisZ.set(frame.zAxis.x, frame.zAxis.y, frame.zAxis.z);
+    basisMatrix.makeBasis(basisX, basisY, basisZ);
+    if (group.current) group.current.quaternion.setFromRotationMatrix(basisMatrix);
+    if (ringShadow) ringShadow.normal.copy(basisY);
+
+    let solidSpin = getSpinAngle(id, date);
+    if (tidallyLocked && position && record.parent) {
+      const parentPos = registry.get(record.parent);
+      if (parentPos) {
+        solidSpin = getTidalLockAngle(position, parentPos, frame);
+      }
+    }
+    const visibleSpin = tidallyLocked
+      ? solidSpin
+      : getVisibleSurfaceAngle(id, date, venusRadar);
+    if (surface.current) surface.current.rotation.y = visibleSpin;
+    if (solidSurface.current) solidSurface.current.rotation.y = solidSpin;
     if (clouds.current) clouds.current.rotation.y = getEarthCloudAngle(date);
   });
 
@@ -229,10 +260,12 @@ export function Body({ id, registry, onSelect }: BodyProps) {
             {id === 'enceladus' && <EnceladusPlume radius={radius} />}
           </mesh>
         )}
+      </group>
 
-        {/* Children of the surface, so the sites turn with the ground they are
-            on. Only drawn for the body the camera has arrived at: from the
-            system view they would be a scatter of dots on a two-pixel disc. */}
+      {/* Surface landing sites always ride the solid-crust rotation (important
+          on Venus so Venera landers stay anchored to real crustal coordinates
+          even when viewing the 4-day super-rotating cloud deck). */}
+      <group ref={solidSurface}>
         {sites.length > 0 && phase === 'orbiting' && target === id && (
           <SurfaceSites sites={sites} radius={radius} />
         )}

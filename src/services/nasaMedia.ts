@@ -57,13 +57,25 @@ export async function searchNasaMedia({ q, page = 1 }: { q: string; page?: numbe
       omittedItems += 1;
       continue;
     }
+    let thumbnailUrl: string;
+    try {
+      const parsed = new URL(preview.href);
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+        omittedItems += 1;
+        continue;
+      }
+      thumbnailUrl = parsed.toString();
+    } catch {
+      omittedItems += 1;
+      continue;
+    }
     items.push({
       nasaId: meta.nasa_id,
       title: meta.title,
       description: typeof meta.description === 'string' ? meta.description : null,
       center: typeof meta.center === 'string' ? meta.center : null,
       dateCreated: typeof meta.date_created === 'string' ? meta.date_created : null,
-      thumbnailUrl: new URL(preview.href).toString(),
+      thumbnailUrl,
       assetUrl: `https://images.nasa.gov/details/${encodeURIComponent(meta.nasa_id)}`
     });
   }

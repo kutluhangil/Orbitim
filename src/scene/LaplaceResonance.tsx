@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import type { BodyId } from '../lib/ephemeris/bodies';
@@ -38,6 +38,8 @@ export function LaplaceResonance({ registry }: { registry: PositionRegistry }) {
     g.setAttribute('color', new THREE.BufferAttribute(colours, 3));
     return g;
   }, []);
+
+  useEffect(() => () => geometry.dispose(), [geometry]);
 
   const lines = useRef<THREE.LineSegments>(null);
 

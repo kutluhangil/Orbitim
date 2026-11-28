@@ -145,6 +145,7 @@ function TrackedSatellite({ satrec, color }: TrackedSatelliteProps) {
     if (marker.current) {
       marker.current.visible = true;
       equatorialToScene(eci, marker.current.position);
+      marker.current.updateMatrixWorld(true);
       marker.current.getWorldPosition(satelliteFocus.position);
       marker.current.parent!.getWorldQuaternion(parentRotation);
 

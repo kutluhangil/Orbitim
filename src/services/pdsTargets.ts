@@ -34,7 +34,11 @@ interface PdsPayload {
 function parseUrl(value: unknown, field: string): string {
   if (typeof value !== 'string' || value.length === 0) throw new Error(`NASA PDS response is missing ${field}.`);
   try {
-    return new URL(value).toString();
+    const parsed = new URL(value);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      throw new Error(`Unsupported protocol: ${parsed.protocol}`);
+    }
+    return parsed.toString();
   } catch {
     throw new Error(`NASA PDS response contains an invalid ${field}: ${value}`);
   }

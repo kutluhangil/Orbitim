@@ -1,4 +1,4 @@
-import { KeyRound, RefreshCw } from 'lucide-react';
+import { Flame, KeyRound, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useFlight } from '../flight/useFlight';
 import {
@@ -10,6 +10,7 @@ import {
 import { getUserNasaApiKey, setUserNasaApiKey } from '../services/staticData';
 import { useSolarActivity } from '../scene/solarActivity';
 import { useViewSettings } from '../scene/viewSettings';
+import { useIsCompact } from './useMediaQuery';
 import { type AppLanguage, useTranslation } from './i18n';
 
 const REFRESH_INTERVAL_MS = 15 * 60 * 1000;
@@ -89,6 +90,8 @@ export function SpaceWeatherPanel() {
   const [loading, setLoading] = useState(true);
   const [keyOpen, setKeyOpen] = useState(false);
   const [keyDraft, setKeyDraft] = useState(() => getUserNasaApiKey() ?? '');
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const compact = useIsCompact();
   const { language, t } = useTranslation();
 
   const refresh = useCallback(async (signal?: AbortSignal) => {
@@ -127,11 +130,8 @@ export function SpaceWeatherPanel() {
     : 'apple-glass text-white';
   const muted = light ? 'text-slate-500' : 'text-white/45';
 
-  return (
-    <aside
-      aria-label={t('solarWeather')}
-      className={`apple-scroll pointer-events-auto fixed right-5 top-[5rem] z-10 hidden w-72 rounded-[24px] border p-5 lg:block ${surface}`}
-    >
+  const panelContent = (
+    <>
       <header className="flex items-start justify-between gap-3">
         <div>
           <h2 className={`text-[10px] uppercase tracking-[0.28em] ${light ? 'text-sky-600/80' : 'text-sky-300/70'}`}>
@@ -220,7 +220,7 @@ export function SpaceWeatherPanel() {
       )}
 
       {error ? (
-        <p className="mt-4 text-[11px] leading-relaxed text-red-300/90">{t('nasaTelemetryUnavailable', { error })}</p>
+        <p className={`mt-4 text-[11px] leading-relaxed ${light ? 'text-red-600' : 'text-red-300/90'}`}>{t('nasaTelemetryUnavailable', { error })}</p>
       ) : snapshot ? (
         <ul className="mt-4 space-y-3">
           {details(snapshot, language, t).map((item) => (
@@ -249,10 +249,10 @@ export function SpaceWeatherPanel() {
                 <span className={`min-w-0 truncate text-[10px] ${muted}`} title={stream.sourceError ?? `${stream.endpoint} · NASA DONKI`}>
                   {impactStreamLabel(stream, t)}
                 </span>
-                <span className={`text-[10px] font-medium tabular-nums ${stream.sourceError ? 'text-red-300' : light ? 'text-slate-700' : 'text-white/85'}`}>
+                <span className={`text-[10px] font-medium tabular-nums ${stream.sourceError ? (light ? 'text-red-600' : 'text-red-300') : light ? 'text-slate-700' : 'text-white/85'}`}>
                   {stream.sourceError ? t('unavailable') : t('reportCount', { count: stream.reportCount })}
                 </span>
-                <span className={`col-span-2 text-[9px] uppercase tracking-[0.12em] ${stream.sourceError ? 'text-red-300/90' : evidenceClass(stream.evidence, light)}`}>
+                <span className={`col-span-2 text-[9px] uppercase tracking-[0.12em] ${stream.sourceError ? (light ? 'text-red-600' : 'text-red-300/90') : evidenceClass(stream.evidence, light)}`}>
                   {stream.sourceError ? t('sourceUnavailable') : evidenceLabel(stream.evidence, t)}
                 </span>
               </li>
@@ -273,6 +273,53 @@ export function SpaceWeatherPanel() {
         {t('openNasaEyes')}
       </a>
       <p className={`mt-1 text-[10px] leading-relaxed ${muted}`}>{t('dsnStatusNote')}</p>
+    </>
+  );
+
+  if (compact) {
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => setSheetOpen((open) => !open)}
+          aria-expanded={sheetOpen}
+          aria-controls="space-weather-sheet"
+          className={`pointer-events-auto fixed right-3 top-[calc(env(safe-area-inset-top)+3.75rem)] z-30 flex h-10 items-center gap-2 rounded-full border px-3.5 text-[10px] uppercase tracking-[0.18em] backdrop-blur-xl ${
+            light ? 'border-slate-300 bg-white/80 text-slate-600' : 'border-white/10 bg-black/70 text-white/75'
+          }`}
+        >
+          <Flame className="h-3.5 w-3.5 text-amber-300" aria-hidden />
+          {t('solarWeather')}
+        </button>
+
+        {sheetOpen && (
+          <section
+            id="space-weather-sheet"
+            aria-label={t('solarWeather')}
+            className={`pointer-events-auto fixed inset-x-0 bottom-[var(--system-dock)] z-40 max-h-[70dvh] overflow-y-auto overscroll-contain rounded-t-2xl border-t p-5 backdrop-blur-xl ${surface}`}
+          >
+            <div className="mb-3 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setSheetOpen(false)}
+                className={`text-[10px] uppercase tracking-[0.2em] ${light ? 'text-sky-700' : 'text-sky-200/80'}`}
+              >
+                {t('close')}
+              </button>
+            </div>
+            {panelContent}
+          </section>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <aside
+      aria-label={t('solarWeather')}
+      className={`apple-scroll pointer-events-auto fixed right-5 top-[5rem] z-10 hidden max-h-[calc(100dvh-10.25rem)] w-72 overflow-y-auto rounded-[24px] border p-5 md:block ${surface}`}
+    >
+      {panelContent}
     </aside>
   );
 }

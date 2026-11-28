@@ -38,8 +38,9 @@ export const MINOR_BODIES: readonly MinorBody[] = [
     diameterKm: 525,
     note: 'The brightest asteroid, occasionally naked-eye; visited by Dawn in 2011.',
     elements: elementsAtEpoch({
-      semiMajorAU: 2.3617, eccentricity: 0.0887, inclinationDeg: 7.140,
-      ascendingNodeDeg: 103.851, argPerihelionDeg: 150.728, meanAnomalyDeg: 250.09
+      semiMajorAU: 2.361365965127599, eccentricity: 0.09020374382834395, inclinationDeg: 7.143925545058711,
+      ascendingNodeDeg: 103.701293265032, argPerihelionDeg: 151.4686478221564, meanAnomalyDeg: 81.19015607686903,
+      epochMs: jdToMs(2461200.5)
     })
   },
   {
@@ -50,8 +51,9 @@ export const MINOR_BODIES: readonly MinorBody[] = [
     diameterKm: 512,
     note: 'A steeply inclined orbit tilts it 35° out of the plane of the belt.',
     elements: elementsAtEpoch({
-      semiMajorAU: 2.7725, eccentricity: 0.2302, inclinationDeg: 34.832,
-      ascendingNodeDeg: 173.024, argPerihelionDeg: 310.457, meanAnomalyDeg: 59.60
+      semiMajorAU: 2.769559010737709, eccentricity: 0.2307000995648547, inclinationDeg: 34.93279321851542,
+      ascendingNodeDeg: 172.8866193357694, argPerihelionDeg: 310.9699161652136, meanAnomalyDeg: 254.2496521742734,
+      epochMs: jdToMs(2461200.5)
     })
   },
   {
@@ -62,8 +64,9 @@ export const MINOR_BODIES: readonly MinorBody[] = [
     diameterKm: 434,
     note: 'The fourth-largest asteroid, and round enough to be a dwarf-planet candidate.',
     elements: elementsAtEpoch({
-      semiMajorAU: 3.1415, eccentricity: 0.1125, inclinationDeg: 3.842,
-      ascendingNodeDeg: 283.413, argPerihelionDeg: 312.316, meanAnomalyDeg: 152.18
+      semiMajorAU: 3.150974033963701, eccentricity: 0.1067092741240963, inclinationDeg: 3.829529946447122,
+      ascendingNodeDeg: 283.1198927508594, argPerihelionDeg: 312.4242387344704, meanAnomalyDeg: 252.0344242359649,
+      epochMs: jdToMs(2461200.5)
     })
   },
   {
@@ -74,8 +77,9 @@ export const MINOR_BODIES: readonly MinorBody[] = [
     diameterKm: 247,
     note: 'One of the first four asteroids found, in 1804.',
     elements: elementsAtEpoch({
-      semiMajorAU: 2.6685, eccentricity: 0.2579, inclinationDeg: 12.989,
-      ascendingNodeDeg: 169.853, argPerihelionDeg: 248.138, meanAnomalyDeg: 32.36
+      semiMajorAU: 2.670989527103278, eccentricity: 0.2556999836681878, inclinationDeg: 12.98659236598085,
+      ascendingNodeDeg: 169.8115953492418, argPerihelionDeg: 247.8950743075613, meanAnomalyDeg: 262.7322944883855,
+      epochMs: jdToMs(2461200.5)
     })
   },
   {
@@ -86,8 +90,9 @@ export const MINOR_BODIES: readonly MinorBody[] = [
     diameterKm: 2326,
     note: 'As massive as Pluto but far more distant; its discovery unseated Pluto as a planet.',
     elements: elementsAtEpoch({
-      semiMajorAU: 67.78, eccentricity: 0.4407, inclinationDeg: 44.187,
-      ascendingNodeDeg: 35.951, argPerihelionDeg: 151.639, meanAnomalyDeg: 204.16
+      semiMajorAU: 67.93394687853566, eccentricity: 0.4382385347971672, inclinationDeg: 43.9258279471791,
+      ascendingNodeDeg: 36.00477044417249, argPerihelionDeg: 150.7949235840312, meanAnomalyDeg: 211.774434275007,
+      epochMs: jdToMs(2461200.5)
     })
   },
   {
@@ -98,8 +103,9 @@ export const MINOR_BODIES: readonly MinorBody[] = [
     diameterKm: 1430,
     note: 'A bright Kuiper-belt dwarf planet with one known small moon.',
     elements: elementsAtEpoch({
-      semiMajorAU: 45.79, eccentricity: 0.161, inclinationDeg: 28.98,
-      ascendingNodeDeg: 79.62, argPerihelionDeg: 294.83, meanAnomalyDeg: 153.72
+      semiMajorAU: 45.57093317300052, eccentricity: 0.1588889953992523, inclinationDeg: 29.02785603743067,
+      ascendingNodeDeg: 79.2948338209406, argPerihelionDeg: 297.0922733397207, meanAnomalyDeg: 169.9379962048232,
+      epochMs: jdToMs(2461200.5)
     })
   },
   {
@@ -110,15 +116,15 @@ export const MINOR_BODIES: readonly MinorBody[] = [
     diameterKm: 1560,
     note: 'Spun into an ellipsoid by a four-hour day, and ringed — the first such trans-Neptunian.',
     elements: elementsAtEpoch({
-      semiMajorAU: 43.13, eccentricity: 0.191, inclinationDeg: 28.21,
-      ascendingNodeDeg: 121.79, argPerihelionDeg: 239.18, meanAnomalyDeg: 217.77
+      semiMajorAU: 43.06029023650952, eccentricity: 0.1944430148898797, inclinationDeg: 28.20847393040364,
+      ascendingNodeDeg: 121.7860561329425, argPerihelionDeg: 240.6905472508661, meanAnomalyDeg: 223.2104118812299,
+      epochMs: jdToMs(2461200.5)
     })
   },
 
   // Near-Earth asteroids — the population behind the CNEOS close-approach feed.
-  // Real osculating elements from the JPL Small-Body Database, at their own
-  // recent epoch (Bennu's is older but its orbit is stable), so each sits on its
-  // true path as it crosses Earth's neighbourhood.
+  // Real osculating elements from the JPL Small-Body Database / Horizons at a
+  // 2026 epoch, so each sits on its true path as it crosses Earth's neighbourhood.
   {
     id: 'apophis',
     name: 'Apophis',
@@ -140,9 +146,9 @@ export const MINOR_BODIES: readonly MinorBody[] = [
     diameterKm: 0.49,
     note: 'OSIRIS-REx returned a sample of it to Earth in 2023.',
     elements: elementsAtEpoch({
-      semiMajorAU: 1.126391025894812, eccentricity: 0.2037450762416414, inclinationDeg: 6.03494377024794,
-      ascendingNodeDeg: 2.06086619569642, argPerihelionDeg: 66.22306084084298, meanAnomalyDeg: 101.703952002457,
-      epochMs: jdToMs(2455562.5)
+      semiMajorAU: 1.125937276466878, eccentricity: 0.2036778844695292, inclinationDeg: 6.032987508845963,
+      ascendingNodeDeg: 1.966542940602868, argPerihelionDeg: 66.40749592778279, meanAnomalyDeg: 90.6044499151801,
+      epochMs: jdToMs(2461222.5)
     })
   },
   {

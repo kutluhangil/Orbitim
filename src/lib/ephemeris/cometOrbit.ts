@@ -21,8 +21,8 @@ const OBLIQUITY = (23.439291 * Math.PI) / 180;
 const COS_OBLIQUITY = Math.cos(OBLIQUITY);
 const SIN_OBLIQUITY = Math.sin(OBLIQUITY);
 
-/** Days in a Julian year — the Gaussian year used with a in AU. */
-const YEAR_DAYS = 365.25;
+/** Days in a Gaussian sidereal year (2π / k, k = 0.01720209895 rad/day). */
+const YEAR_DAYS = 365.256898326;
 const DEG = Math.PI / 180;
 const DAY_MS = 86400000;
 

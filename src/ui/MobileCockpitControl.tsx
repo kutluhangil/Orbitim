@@ -1,4 +1,4 @@
-import { Activity, Camera, Compass, Languages, Moon, Orbit, PanelTopClose, Route, SlidersHorizontal, Sun, Waypoints } from 'lucide-react';
+import { Activity, Camera, Compass, Languages, Moon, Orbit, PanelTopClose, Route, Search, SlidersHorizontal, Sun, Waypoints } from 'lucide-react';
 import { type KeyboardEvent, useState } from 'react';
 import { type ExperienceMode, type RenderQuality, useViewSettings } from '../scene/viewSettings';
 import { useCaptureFrame } from '../scene/captureFrame';
@@ -14,9 +14,10 @@ interface MobileCockpitControlProps {
   onOpenAtlas: () => void;
   onOpenDataHealth: () => void;
   onOpenJourneys: () => void;
+  onOpenSearch: () => void;
 }
 
-export function MobileCockpitControl({ onOpenAtlas, onOpenDataHealth, onOpenJourneys }: MobileCockpitControlProps) {
+export function MobileCockpitControl({ onOpenAtlas, onOpenDataHealth, onOpenJourneys, onOpenSearch }: MobileCockpitControlProps) {
   const [open, setOpen] = useState(false);
   const mode = useViewSettings((state) => state.mode);
   const setMode = useViewSettings((state) => state.setMode);
@@ -125,6 +126,19 @@ export function MobileCockpitControl({ onOpenAtlas, onOpenDataHealth, onOpenJour
               <span className="text-[8px] uppercase tracking-[0.12em]">{t('appearance')}</span>
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              onOpenSearch();
+            }}
+            aria-label={t('quickSearch')}
+            className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.035] text-[9px] uppercase tracking-[0.16em] text-white/75 transition-colors hover:border-sky-300/40 hover:text-sky-100"
+          >
+            <Search className="h-4 w-4" aria-hidden />
+            {t('quickSearch')}
+          </button>
 
           <button
             type="button"

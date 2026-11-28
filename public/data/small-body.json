@@ -100,7 +100,7 @@
     "query": "Apophis",
     "source": "NASA/JPL Small-Body Database (SBDB) API",
     "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
-    "fetchedAt": "2026-11-14T19:42:12.634Z"
+    "fetchedAt": "2026-11-28T09:15:44.294Z"
   },
   "433 eros": {
     "kind": "resolved",
@@ -203,7 +203,7 @@
     "query": "433 Eros",
     "source": "NASA/JPL Small-Body Database (SBDB) API",
     "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
-    "fetchedAt": "2026-11-14T19:42:13.425Z"
+    "fetchedAt": "2026-11-28T09:15:45.086Z"
   },
   "bennu": {
     "kind": "resolved",
@@ -306,7 +306,7 @@
     "query": "Bennu",
     "source": "NASA/JPL Small-Body Database (SBDB) API",
     "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
-    "fetchedAt": "2026-11-14T19:42:13.669Z"
+    "fetchedAt": "2026-11-28T09:15:45.324Z"
   },
   "ceres": {
     "kind": "resolved",
@@ -336,7 +336,7 @@
     "query": "Ceres",
     "source": "NASA/JPL Small-Body Database (SBDB) API",
     "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
-    "fetchedAt": "2026-11-14T19:42:14.190Z"
+    "fetchedAt": "2026-11-28T09:15:47.451Z"
   },
   "vesta": {
     "kind": "resolved",
@@ -366,7 +366,7 @@
     "query": "Vesta",
     "source": "NASA/JPL Small-Body Database (SBDB) API",
     "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
-    "fetchedAt": "2026-11-14T19:42:14.457Z"
+    "fetchedAt": "2026-11-28T09:15:47.692Z"
   },
   "psyche": {
     "kind": "resolved",
@@ -396,7 +396,7 @@
     "query": "Psyche",
     "source": "NASA/JPL Small-Body Database (SBDB) API",
     "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
-    "fetchedAt": "2026-11-14T19:42:14.701Z"
+    "fetchedAt": "2026-11-28T09:15:49.398Z"
   },
   "ryugu": {
     "kind": "resolved",
@@ -499,7 +499,7 @@
     "query": "Ryugu",
     "source": "NASA/JPL Small-Body Database (SBDB) API",
     "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
-    "fetchedAt": "2026-11-14T19:42:14.926Z"
+    "fetchedAt": "2026-11-28T09:15:45.776Z"
   },
   "1p/halley": {
     "kind": "ambiguous",
@@ -517,6 +517,500 @@
     "query": "1P/Halley",
     "source": "NASA/JPL Small-Body Database (SBDB) API",
     "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
-    "fetchedAt": "2026-11-14T19:42:13.944Z"
+    "fetchedAt": "2026-11-28T09:15:46.251Z"
+  },
+  "3200 phaethon": {
+    "kind": "resolved",
+    "matches": [],
+    "record": {
+      "name": "3200 Phaethon (1983 TB)",
+      "designation": "3200",
+      "kind": "an",
+      "orbitClass": "Apollo",
+      "neo": true,
+      "pha": true,
+      "diameterKm": 6.25,
+      "absoluteMagnitude": 14.38,
+      "albedo": 0.1066,
+      "rotationHours": 3.604,
+      "perihelionAu": 0.14,
+      "aphelionAu": 2.4,
+      "semiMajorAu": 1.27,
+      "eccentricity": 0.89,
+      "inclinationDeg": 22.3,
+      "earthMoidAu": 0.0187,
+      "conditionCode": "0",
+      "lastObserved": "2026-11-26",
+      "earthApproaches": [
+        {
+          "at": "1931-Dec-13 12:01",
+          "distanceAu": 0.03841,
+          "velocityKmS": 34.6,
+          "uncertainty": null
+        },
+        {
+          "at": "1941-Dec-20 07:41",
+          "distanceAu": 0.18849,
+          "velocityKmS": 28.64,
+          "uncertainty": null
+        },
+        {
+          "at": "1964-Dec-08 17:02",
+          "distanceAu": 0.13129,
+          "velocityKmS": 37.77,
+          "uncertainty": null
+        },
+        {
+          "at": "1974-Dec-16 08:42",
+          "distanceAu": 0.05474,
+          "velocityKmS": 32.37,
+          "uncertainty": null
+        },
+        {
+          "at": "2007-Dec-10 04:43",
+          "distanceAu": 0.1209,
+          "velocityKmS": 37.45,
+          "uncertainty": null
+        },
+        {
+          "at": "2017-Dec-16 23:00",
+          "distanceAu": 0.06893,
+          "velocityKmS": 31.89,
+          "uncertainty": null
+        },
+        {
+          "at": "2050-Dec-11 19:44",
+          "distanceAu": 0.08258,
+          "velocityKmS": 36.24,
+          "uncertainty": null
+        },
+        {
+          "at": "2060-Dec-18 11:32",
+          "distanceAu": 0.11112,
+          "velocityKmS": 30.65,
+          "uncertainty": null
+        },
+        {
+          "at": "2093-Dec-14 10:52",
+          "distanceAu": 0.01982,
+          "velocityKmS": 34.23,
+          "uncertainty": null
+        },
+        {
+          "at": "2103-Dec-22 08:49",
+          "distanceAu": 0.17153,
+          "velocityKmS": 29.01,
+          "uncertainty": null
+        },
+        {
+          "at": "2136-Dec-13 22:14",
+          "distanceAu": 0.05506,
+          "velocityKmS": 35.4,
+          "uncertainty": null
+        },
+        {
+          "at": "2146-Dec-19 20:02",
+          "distanceAu": 0.09025,
+          "velocityKmS": 31.17,
+          "uncertainty": null
+        }
+      ],
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=3200&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+    },
+    "query": "3200 Phaethon",
+    "source": "NASA/JPL Small-Body Database (SBDB) API",
+    "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
+    "fetchedAt": "2026-11-28T09:15:45.543Z"
+  },
+  "65803 didymos": {
+    "kind": "resolved",
+    "matches": [],
+    "record": {
+      "name": "65803 Didymos (1996 GT)",
+      "designation": "65803",
+      "kind": "an",
+      "orbitClass": "Apollo",
+      "neo": true,
+      "pha": true,
+      "diameterKm": 0.78,
+      "absoluteMagnitude": 18.11,
+      "albedo": null,
+      "rotationHours": 2.2593,
+      "perihelionAu": 1.01,
+      "aphelionAu": 2.27,
+      "semiMajorAu": 1.64,
+      "eccentricity": 0.383,
+      "inclinationDeg": 3.41,
+      "earthMoidAu": 0.0396,
+      "conditionCode": "0",
+      "lastObserved": "2025-03-11",
+      "earthApproaches": [
+        {
+          "at": "1902-Sep-29 14:48",
+          "distanceAu": 0.07995,
+          "velocityKmS": 6.35,
+          "uncertainty": null
+        },
+        {
+          "at": "1942-Oct-09 18:26",
+          "distanceAu": 0.06031,
+          "velocityKmS": 5.45,
+          "uncertainty": null
+        },
+        {
+          "at": "1963-Nov-21 10:07",
+          "distanceAu": 0.08687,
+          "velocityKmS": 7.59,
+          "uncertainty": null
+        },
+        {
+          "at": "1982-Sep-14 01:39",
+          "distanceAu": 0.17855,
+          "velocityKmS": 10.12,
+          "uncertainty": null
+        },
+        {
+          "at": "2003-Nov-12 23:24",
+          "distanceAu": 0.04802,
+          "velocityKmS": 6.01,
+          "uncertainty": null
+        },
+        {
+          "at": "2022-Oct-04 09:48",
+          "distanceAu": 0.07123,
+          "velocityKmS": 5.99,
+          "uncertainty": null
+        },
+        {
+          "at": "2062-Oct-20 02:38",
+          "distanceAu": 0.04965,
+          "velocityKmS": 5.14,
+          "uncertainty": null
+        },
+        {
+          "at": "2083-Nov-29 13:12",
+          "distanceAu": 0.1473,
+          "velocityKmS": 9.58,
+          "uncertainty": null
+        },
+        {
+          "at": "2102-Sep-19 18:47",
+          "distanceAu": 0.15236,
+          "velocityKmS": 9.16,
+          "uncertainty": null
+        },
+        {
+          "at": "2123-Nov-04 05:44",
+          "distanceAu": 0.03915,
+          "velocityKmS": 5.23,
+          "uncertainty": null
+        },
+        {
+          "at": "2144-Dec-02 23:10",
+          "distanceAu": 0.17818,
+          "velocityKmS": 10.56,
+          "uncertainty": null
+        },
+        {
+          "at": "2163-Sep-17 16:09",
+          "distanceAu": 0.18156,
+          "velocityKmS": 10.17,
+          "uncertainty": null
+        }
+      ],
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=65803&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+    },
+    "query": "65803 Didymos",
+    "source": "NASA/JPL Small-Body Database (SBDB) API",
+    "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
+    "fetchedAt": "2026-11-28T09:15:46.015Z"
+  },
+  "2p/encke": {
+    "kind": "ambiguous",
+    "matches": [
+      {
+        "designation": "9134",
+        "name": "9134 Encke (4822 P-L)"
+      },
+      {
+        "designation": "2P",
+        "name": "2P/Encke"
+      }
+    ],
+    "record": null,
+    "query": "2P/Encke",
+    "source": "NASA/JPL Small-Body Database (SBDB) API",
+    "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
+    "fetchedAt": "2026-11-28T09:15:46.462Z"
+  },
+  "67p": {
+    "kind": "resolved",
+    "matches": [],
+    "record": {
+      "name": "67P/Churyumov-Gerasimenko",
+      "designation": "67P",
+      "kind": "cn",
+      "orbitClass": "Jupiter-family Comet",
+      "neo": true,
+      "pha": false,
+      "diameterKm": 3.4,
+      "absoluteMagnitude": null,
+      "albedo": null,
+      "rotationHours": 12.76129,
+      "perihelionAu": 1.24,
+      "aphelionAu": 5.68,
+      "semiMajorAu": 3.46,
+      "eccentricity": 0.641,
+      "inclinationDeg": 7.04,
+      "earthMoidAu": 0.257,
+      "conditionCode": "0",
+      "lastObserved": "2025-06-21",
+      "earthApproaches": [],
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=67P&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+    },
+    "query": "67P",
+    "source": "NASA/JPL Small-Body Database (SBDB) API",
+    "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
+    "fetchedAt": "2026-11-28T09:15:46.750Z"
+  },
+  "c/1995 o1": {
+    "kind": "resolved",
+    "matches": [],
+    "record": {
+      "name": "C/1995 O1 (Hale-Bopp)",
+      "designation": "1995 O1",
+      "kind": "cu",
+      "orbitClass": "Comet",
+      "neo": false,
+      "pha": false,
+      "diameterKm": 60,
+      "absoluteMagnitude": null,
+      "albedo": 0.04,
+      "rotationHours": null,
+      "perihelionAu": 0.891,
+      "aphelionAu": 354,
+      "semiMajorAu": 177,
+      "eccentricity": 0.995,
+      "inclinationDeg": 89.3,
+      "earthMoidAu": 0.0878,
+      "conditionCode": null,
+      "lastObserved": "2022-07-09",
+      "earthApproaches": [],
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=1995%20O1&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+    },
+    "query": "C/1995 O1",
+    "source": "NASA/JPL Small-Body Database (SBDB) API",
+    "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
+    "fetchedAt": "2026-11-28T09:15:46.978Z"
+  },
+  "c/2020 f3": {
+    "kind": "resolved",
+    "matches": [],
+    "record": {
+      "name": "C/2020 F3 (NEOWISE)",
+      "designation": "2020 F3",
+      "kind": "cu",
+      "orbitClass": "Comet",
+      "neo": false,
+      "pha": false,
+      "diameterKm": null,
+      "absoluteMagnitude": null,
+      "albedo": null,
+      "rotationHours": null,
+      "perihelionAu": 0.295,
+      "aphelionAu": 717,
+      "semiMajorAu": 358,
+      "eccentricity": 0.999,
+      "inclinationDeg": 129,
+      "earthMoidAu": 0.363,
+      "conditionCode": null,
+      "lastObserved": "2021-06-08",
+      "earthApproaches": [],
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=2020%20F3&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+    },
+    "query": "C/2020 F3",
+    "source": "NASA/JPL Small-Body Database (SBDB) API",
+    "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
+    "fetchedAt": "2026-11-28T09:15:47.211Z"
+  },
+  "2 pallas": {
+    "kind": "resolved",
+    "matches": [],
+    "record": {
+      "name": "2 Pallas (A802 FA)",
+      "designation": "2",
+      "kind": "an",
+      "orbitClass": "Main-belt Asteroid",
+      "neo": false,
+      "pha": false,
+      "diameterKm": 513,
+      "absoluteMagnitude": 4.12,
+      "albedo": 0.155,
+      "rotationHours": 7.8132214,
+      "perihelionAu": 2.13,
+      "aphelionAu": 3.41,
+      "semiMajorAu": 2.77,
+      "eccentricity": 0.231,
+      "inclinationDeg": 34.9,
+      "earthMoidAu": 1.23,
+      "conditionCode": "0",
+      "lastObserved": "2025-12-14",
+      "earthApproaches": [],
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=2&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+    },
+    "query": "2 Pallas",
+    "source": "NASA/JPL Small-Body Database (SBDB) API",
+    "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
+    "fetchedAt": "2026-11-28T09:15:47.963Z"
+  },
+  "10 hygiea": {
+    "kind": "resolved",
+    "matches": [],
+    "record": {
+      "name": "10 Hygiea (A849 GA)",
+      "designation": "10",
+      "kind": "an",
+      "orbitClass": "Main-belt Asteroid",
+      "neo": false,
+      "pha": false,
+      "diameterKm": 407.12,
+      "absoluteMagnitude": 5.65,
+      "albedo": 0.0717,
+      "rotationHours": 13.828,
+      "perihelionAu": 2.81,
+      "aphelionAu": 3.49,
+      "semiMajorAu": 3.15,
+      "eccentricity": 0.107,
+      "inclinationDeg": 3.83,
+      "earthMoidAu": 1.81,
+      "conditionCode": "0",
+      "lastObserved": "2026-04-07",
+      "earthApproaches": [],
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=10&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+    },
+    "query": "10 Hygiea",
+    "source": "NASA/JPL Small-Body Database (SBDB) API",
+    "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
+    "fetchedAt": "2026-11-28T09:15:48.201Z"
+  },
+  "3 juno": {
+    "kind": "resolved",
+    "matches": [],
+    "record": {
+      "name": "3 Juno (A804 RA)",
+      "designation": "3",
+      "kind": "an",
+      "orbitClass": "Main-belt Asteroid",
+      "neo": false,
+      "pha": false,
+      "diameterKm": 246.596,
+      "absoluteMagnitude": 5.19,
+      "albedo": 0.214,
+      "rotationHours": 7.21,
+      "perihelionAu": 1.99,
+      "aphelionAu": 3.35,
+      "semiMajorAu": 2.67,
+      "eccentricity": 0.256,
+      "inclinationDeg": 13,
+      "earthMoidAu": 1.04,
+      "conditionCode": "0",
+      "lastObserved": "2026-04-13",
+      "earthApproaches": [],
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=3&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+    },
+    "query": "3 Juno",
+    "source": "NASA/JPL Small-Body Database (SBDB) API",
+    "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
+    "fetchedAt": "2026-11-28T09:15:48.418Z"
+  },
+  "136199 eris": {
+    "kind": "resolved",
+    "matches": [],
+    "record": {
+      "name": "136199 Eris (2003 UB313)",
+      "designation": "136199",
+      "kind": "an",
+      "orbitClass": "TransNeptunian Object",
+      "neo": false,
+      "pha": false,
+      "diameterKm": null,
+      "absoluteMagnitude": -1.26,
+      "albedo": null,
+      "rotationHours": 25.9,
+      "perihelionAu": 38.2,
+      "aphelionAu": 97.7,
+      "semiMajorAu": 67.9,
+      "eccentricity": 0.438,
+      "inclinationDeg": 43.9,
+      "earthMoidAu": 37.2,
+      "conditionCode": "3",
+      "lastObserved": "2026-02-06",
+      "earthApproaches": [],
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=136199&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+    },
+    "query": "136199 Eris",
+    "source": "NASA/JPL Small-Body Database (SBDB) API",
+    "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
+    "fetchedAt": "2026-11-28T09:15:48.672Z"
+  },
+  "136472 makemake": {
+    "kind": "resolved",
+    "matches": [],
+    "record": {
+      "name": "136472 Makemake (2005 FY9)",
+      "designation": "136472",
+      "kind": "an",
+      "orbitClass": "TransNeptunian Object",
+      "neo": false,
+      "pha": false,
+      "diameterKm": null,
+      "absoluteMagnitude": -0.25,
+      "albedo": null,
+      "rotationHours": 22.8266,
+      "perihelionAu": 38.3,
+      "aphelionAu": 52.8,
+      "semiMajorAu": 45.6,
+      "eccentricity": 0.159,
+      "inclinationDeg": 29,
+      "earthMoidAu": 37.4,
+      "conditionCode": "1",
+      "lastObserved": "2026-04-05",
+      "earthApproaches": [],
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=136472&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+    },
+    "query": "136472 Makemake",
+    "source": "NASA/JPL Small-Body Database (SBDB) API",
+    "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
+    "fetchedAt": "2026-11-28T09:15:48.894Z"
+  },
+  "136108 haumea": {
+    "kind": "resolved",
+    "matches": [],
+    "record": {
+      "name": "136108 Haumea (2003 EL61)",
+      "designation": "136108",
+      "kind": "an",
+      "orbitClass": "TransNeptunian Object",
+      "neo": false,
+      "pha": false,
+      "diameterKm": null,
+      "absoluteMagnitude": 0.14,
+      "albedo": null,
+      "rotationHours": 3.9154,
+      "perihelionAu": 34.7,
+      "aphelionAu": 51.4,
+      "semiMajorAu": 43.1,
+      "eccentricity": 0.194,
+      "inclinationDeg": 28.2,
+      "earthMoidAu": 33.8,
+      "conditionCode": "1",
+      "lastObserved": "2026-04-14",
+      "earthApproaches": [],
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=136108&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+    },
+    "query": "136108 Haumea",
+    "source": "NASA/JPL Small-Body Database (SBDB) API",
+    "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
+    "fetchedAt": "2026-11-28T09:15:49.157Z"
   }
 }

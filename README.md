@@ -33,11 +33,11 @@ The rest of the system is filled in too: five comets on their real orbits with t
 | | |
 |---|---|
 | **Halftone Nebula landing** | Interactive WebGL2 pixel-art nebula title screen (`halftone-nebula`) with pointer lens light, click ripples and one-click entry into the 3D Solar System. |
-| **Real positions** | VSOP87 and the lunar theory via `astronomy-engine`; the moons of Jupiter, Saturn, Mars and Neptune from parent-relative elements. |
-| **Live satellites** | CelesTrak element sets, SGP4-propagated in a web worker every frame, 17 switchable groups with live counts and a data-age readout. |
-| **Deep-space probes & L2** | Voyager 1, Voyager 2, New Horizons, Parker Solar Probe and James Webb (at Sun–Earth L2) with JPL Horizons positions, 3D models and a Mission Dossier. |
-| **Comets and minor planets** | Halley, Encke, 67P, Hale–Bopp and NEOWISE on their JPL orbits, plus dwarf planets, named asteroids and the main belt. |
-| **Scrubbable clock** | Pause, run at any rate or jump to an instant; every position, distance and phase angle follows. |
+| **Real positions** | VSOP87 and the lunar theory via `astronomy-engine`; 14 outer moons from 2026-epoch JPL Horizons Laplace elements; IAU prime-meridian spin & tidal locking. |
+| **Live satellites** | CelesTrak element sets, SGP4-propagated in your browser every frame (with Starlink pass scans in a web worker), 17 switchable groups with live counts and data-age readouts. |
+| **Deep-space probes & L2** | Voyager 1, Voyager 2, New Horizons, Parker Solar Probe and James Webb (at Sun–Earth L2) with velocity-propagated JPL Horizons vectors, launch-date gating, 3D models and a Mission Dossier. |
+| **Comets and minor planets** | Clickable Halley, Encke, 67P, Hale–Bopp and NEOWISE plus dwarf planets and named asteroids with live + JPL SBDB dossiers, and a prograde ecliptic main belt with Kirkwood gaps. |
+| **Scrubbable clock & ⌘K search** | Pause, run forward or in reverse, jump to any UTC date/time, or press `⌘K` to fly to any of 53 tracked bodies, comets, asteroids and spacecraft. |
 | **Shareable moments** | Share copies a link to the exact instant, rate and constellations on screen. |
 | **Three modes** | *Explore*, *Scientific* (room to read the terminator and the numbers) and *Now* (time-stamped observation layers): the same scene with more or less proof around it. |
 | **Apple Liquid Glass HUD** | Translucent frosted-glass top controls, side inspector drawer, body rail and time bar designed to stay clear of the 3D sky. |
@@ -82,7 +82,7 @@ Below the 3D view sits an atlas of real archives served seamlessly on GitHub Pag
 ```mermaid
 flowchart LR
   AE[astronomy-engine<br/>VSOP87 · lunar theory] --> SC[Scene · R3F]
-  CT[CelesTrak elements] --> W[Web worker · SGP4] --> SC
+  CT[CelesTrak elements] --> W[Browser SGP4 + pass worker] --> SC
   CORS[EPIC · EONET · Images · CMR] --> UI[Panels and atlas]
   SNAP[GitHub Actions snapshot sync<br/>Horizons · CNEOS · SBDB · PDS · IPAC · DONKI] --> UI
   ST[zustand<br/>flight state · groups · mode] --> SC

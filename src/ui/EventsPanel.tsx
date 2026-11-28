@@ -1,19 +1,92 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Volume2 } from 'lucide-react';
 import { eventNarrative, moonPhaseNow, upcomingEvents, type SkyEvent } from '../lib/ephemeris/events';
+import { sonifySkyEvent, type SonificationResult } from '../lib/audio/sonification';
 import { useFlight } from '../flight/useFlight';
 import { useSimTime } from '../scene/useSimTime';
 import { useViewSettings } from '../scene/viewSettings';
 import { fetchNearApproaches, type NearApproach } from '../services/nearApproaches';
 import { useSpacecraftState } from '../scene/spacecraftState';
 import { DataProvenanceBadge } from './DataProvenanceBadge';
-import { type AppLanguage, useTranslation } from './i18n';
+import { localizedBodyName, type AppLanguage, useTranslation } from './i18n';
 
-/**
- * The sky's calendar, shown in the overview where the right-hand column is free.
- * The current lunar phase reads live; the event list — eclipses, transits, the
- * next planetary conjunction — is recomputed as the clock crosses each hour, so
- * scrubbing the date rolls the whole calendar forward with it.
- */
+const MOON_PHASES_TR = [
+  'Yeni Ay',
+  'Hilal (Büyüyen)',
+  'İlk Dördün',
+  'Şişkin Ay (Büyüyen)',
+  'Dolunay',
+  'Şişkin Ay (Küçülen)',
+  'Son Dördün',
+  'Hilal (Küçülen)'
+] as const;
+
+const ECLIPSE_KIND_TR: Record<string, string> = {
+  total: 'Tam',
+  partial: 'Parçalı',
+  annular: 'Halkalı',
+  penumbral: 'Yarı gölgeli'
+};
+
+function localizedEventCopy(event: SkyEvent, language: AppLanguage): { label: string; detail: string; narrative: string } {
+  if (language !== 'tr') {
+    return { label: event.label, detail: event.detail, narrative: eventNarrative(event) };
+  }
+  switch (event.id) {
+    case 'full':
+      return {
+        label: 'Dolunay',
+        detail: 'Ay tamamen aydınlık',
+        narrative: 'Dünya, Güneş ile Ay arasındadır; Ay’ın görünen yüzü doğrudan güneş ışığı alır.'
+      };
+    case 'new':
+      return {
+        label: 'Yeni Ay',
+        detail: 'Ay, Güneş ile Dünya arasında',
+        narrative: 'Ay Güneş doğrultusuna yakındır; aydınlanan yarımküresi Dünya’nın tersine bakar.'
+      };
+    case 'solar': {
+      const kind = ECLIPSE_KIND_TR[(event.meta?.eclipseKind ?? '').toLowerCase()] ?? event.meta?.eclipseKind ?? '';
+      return {
+        label: 'Güneş tutulması',
+        detail: `${kind ? `${kind}, ` : ''}Dünya üzerinde bir kuşakta`,
+        narrative: 'Zirve anında Ay’ın gölge geometrisi Dünya ile hizalanır. Görünürlük konuma bağlıdır.'
+      };
+    }
+    case 'lunar': {
+      const kind = ECLIPSE_KIND_TR[(event.meta?.eclipseKind ?? '').toLowerCase()] ?? event.detail;
+      return {
+        label: 'Ay tutulması',
+        detail: kind,
+        narrative: 'Ay, Dünya’nın gölgesinden geçer; görünüm tam gölge (umbra) geçişine bağlıdır.'
+      };
+    }
+    case 'transit': {
+      const bodyName = event.meta?.transitBodyId
+        ? localizedBodyName('tr', event.meta.transitBodyId, event.meta.transitBodyId)
+        : 'Gezegen';
+      return {
+        label: `${bodyName} geçişi`,
+        detail: 'Güneş diskinin önünden',
+        narrative: 'Gezegen Güneş’in görünür diskinden geçer. Her gözlem için güvenli güneş filtresi gerekir.'
+      };
+    }
+    case 'conjunction': {
+      const pair = event.meta?.conjunctionPair;
+      const label = pair
+        ? `${localizedBodyName('tr', pair[0], pair[0])} ve ${localizedBodyName('tr', pair[1], pair[1])}`
+        : event.label;
+      const sep = event.meta?.separationDeg !== undefined ? `${event.meta.separationDeg.toFixed(1)}°` : '';
+      return {
+        label,
+        detail: sep ? `kavuşumda, ${sep} ayrıklık` : 'kavuşumda',
+        narrative: 'İki gezegen Dünya’dan bakıldığında neredeyse aynı ekliptik boylamda görünür; uzayda hâlâ çok uzaktırlar.'
+      };
+    }
+    default:
+      return { label: event.label, detail: event.detail, narrative: eventNarrative(event) };
+  }
+}
 
 function formatWhen(
   date: Date,
@@ -42,6 +115,8 @@ export function EventsPanel() {
   const [approaches, setApproaches] = useState<NearApproach[]>([]);
   const [approachSource, setApproachSource] = useState<string | null>(null);
   const [approachError, setApproachError] = useState<string | null>(null);
+  const [sonifyingId, setSonifyingId] = useState<string | null>(null);
+  const [sonificationInfo, setSonificationInfo] = useState<SonificationResult | null>(null);
   const horizonsStatus = useSpacecraftState((state) => state.status);
   const horizonsUpdatedAt = useSpacecraftState((state) => state.updatedAt);
   const horizonsError = useSpacecraftState((state) => state.error);
@@ -49,24 +124,20 @@ export function EventsPanel() {
   const { language, t } = useTranslation();
 
   useEffect(() => {
-    const timer = window.setInterval(() => setTick((t) => t + 1), 1000);
+    if (target !== null) return;
+    const timer = window.setInterval(() => setTick((tick) => tick + 1), 1000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [target]);
 
   const now = useSimTime.getState().date;
   const moon = moonPhaseNow(now);
-  // The event searches are the expensive part; recompute only as the simulated
-  // hour changes rather than every second.
   const hourBucket = Math.floor(now.getTime() / 3600000);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const events = useMemo(() => upcomingEvents(now), [hourBucket]);
 
-  // Only in the overview: a selected body shows the InfoPanel in this column.
   if (target !== null) return null;
 
-  const surface = light
-    ? 'apple-glass-light text-slate-700'
-    : 'apple-glass text-white';
+  const surface = light ? 'apple-glass-light text-slate-700' : 'apple-glass text-white';
   const muted = light ? 'text-slate-500' : 'text-white/45';
 
   const loadApproaches = async () => {
@@ -96,6 +167,21 @@ export function EventsPanel() {
     useFlight.getState().flyTo(event.focusBody);
   };
 
+  const listenEvent = async (event: SkyEvent) => {
+    if (sonifyingId) return;
+    setSonifyingId(event.id);
+    try {
+      const result = await sonifySkyEvent(event, useSimTime.getState().date);
+      setSonificationInfo(result);
+    } catch (cause) {
+      console.warn('Event sonification unavailable.', cause);
+    } finally {
+      setSonifyingId(null);
+    }
+  };
+
+  const moonName = language === 'tr' ? (MOON_PHASES_TR[moon.index] ?? moon.name) : moon.name;
+
   return (
     <aside
       className={`apple-scroll pointer-events-auto fixed inset-x-0 bottom-[var(--system-dock)] z-10 hidden max-h-[46dvh] overflow-y-auto rounded-t-[26px] border-t px-4 pb-5 pt-4 [@media(min-height:560px)]:block md:inset-x-auto md:bottom-auto md:right-5 md:top-[5rem] md:max-h-[calc(100dvh-10.25rem)] md:w-[20.5rem] md:translate-y-0 md:rounded-[26px] md:border md:p-5 ${surface}`}
@@ -104,13 +190,13 @@ export function EventsPanel() {
         <h2 className={`text-[10px] uppercase tracking-[0.28em] ${light ? 'text-sky-600/80' : 'text-sky-300/70'}`}>
           {t('skyRightNow')}
         </h2>
-        <DataProvenanceBadge kind="calculated">Ephemeris</DataProvenanceBadge>
+        <DataProvenanceBadge kind="calculated">{language === 'tr' ? 'Efemeris' : 'Ephemeris'}</DataProvenanceBadge>
       </header>
 
       <div className="mt-4 flex items-center gap-3">
         <span className="text-3xl leading-none" aria-hidden>{moon.glyph}</span>
         <div>
-          <div className="text-[15px] font-light tracking-tight">{moon.name}</div>
+          <div className="text-[15px] font-light tracking-tight">{moonName}</div>
           <div className={`text-[11px] ${muted}`}>
             {(moon.illum * 100).toFixed(0)}% {t('lit')} · {moon.waxing ? t('waxing') : t('waning')}
           </div>
@@ -123,14 +209,33 @@ export function EventsPanel() {
       <ul className="space-y-3">
         {events.map((event) => {
           const when = formatWhen(event.date, now, language, t);
+          const copy = localizedEventCopy(event, language);
           return (
             <li key={event.id} className="flex items-baseline justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-[13px] tracking-tight">{event.label}</div>
-                <div className={`truncate text-[11px] leading-snug ${muted}`}>{event.detail}</div>
-                <p className={`mt-1 text-[10px] leading-snug ${muted}`}>{eventNarrative(event)}</p>
+                <div className="text-[13px] tracking-tight">{copy.label}</div>
+                <div className={`truncate text-[11px] leading-snug ${muted}`}>{copy.detail}</div>
+                <p className={`mt-1 text-[10px] leading-snug ${muted}`}>{copy.narrative}</p>
                 <div className="mt-2 flex items-center gap-3">
-                  <button type="button" onClick={() => visitEvent(event)} className={`text-[9px] uppercase tracking-[0.16em] ${light ? 'text-sky-700' : 'text-sky-200/80'}`}>{t('visitEventShort')}</button>
+                  <button
+                    type="button"
+                    onClick={() => visitEvent(event)}
+                    className={`text-[9px] uppercase tracking-[0.16em] ${light ? 'text-sky-700 hover:text-sky-900' : 'text-sky-200/80 hover:text-white'}`}
+                  >
+                    {t('visitEventShort')}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={sonifyingId !== null}
+                    onClick={() => void listenEvent(event)}
+                    aria-label={`${t('listenEvent')}: ${copy.label}`}
+                    className={`inline-flex items-center gap-1 text-[9px] uppercase tracking-[0.14em] disabled:opacity-45 ${
+                      light ? 'text-slate-500 hover:text-sky-700' : 'text-white/50 hover:text-sky-200'
+                    }`}
+                  >
+                    <Volume2 className="h-3 w-3" aria-hidden />
+                    {t('listenEvent')}
+                  </button>
                 </div>
               </div>
               <div className="shrink-0 text-right">
@@ -141,6 +246,11 @@ export function EventsPanel() {
           );
         })}
       </ul>
+      {sonificationInfo && (
+        <p className={`mt-2.5 text-[10px] leading-relaxed ${light ? 'text-sky-700' : 'text-sky-200/75'}`}>
+          {t('sonificationNote', { hz: Math.round(sonificationInfo.pitchHz), pulses: sonificationInfo.pulses })}
+        </p>
+      )}
       <p className={`mt-3 text-[10px] leading-relaxed ${muted}`}>{t('eventGeometryNote')}</p>
 
       <div className={`mt-6 border-t pt-4 ${light ? 'border-slate-200' : 'border-white/8'}`}>
@@ -155,7 +265,7 @@ export function EventsPanel() {
         </div>
         {horizonsStatus === 'ready' && horizonsUpdatedAt && <p className={`mt-2 text-[10px] leading-relaxed ${muted}`}>{t('vectorsFetched', { count: 5, time: horizonsUpdatedAt.toLocaleTimeString(language === 'tr' ? 'tr-TR' : 'en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) })}</p>}
         {horizonsStatus === 'idle' && <p className={`mt-2 text-[10px] leading-relaxed ${muted}`}>{t('requestingLiveVectors')}</p>}
-        {horizonsError && <p className="mt-2 text-[10px] leading-relaxed text-red-300/90">{horizonsError}</p>}
+        {horizonsError && <p className={`mt-2 text-[10px] leading-relaxed ${light ? 'text-red-600' : 'text-red-300/90'}`}>{horizonsError}</p>}
         <p className={`mt-1 text-[10px] leading-relaxed ${muted}`}>{t('referenceTrajectory')}</p>
       </div>
 
@@ -170,13 +280,13 @@ export function EventsPanel() {
           </button>
         </div>
         {approachState === 'idle' && <p className={`mt-2 text-[10px] leading-relaxed ${muted}`}>{t('approachesOnDemand')}</p>}
-        {approachError && <p className="mt-2 text-[10px] leading-relaxed text-red-300/90">{approachError}</p>}
+        {approachError && <p className={`mt-2 text-[10px] leading-relaxed ${light ? 'text-red-600' : 'text-red-300/90'}`}>{approachError}</p>}
         {approachState === 'ready' && (
           <>
             <ul className="mt-2 space-y-1.5">
               {approaches.map((approach) => (
                 <li key={`${approach.name}-${approach.at}`} className="flex items-baseline justify-between gap-2 text-[10px]">
-                  <span className="min-w-0 truncate text-white/70">{approach.name}</span>
+                  <span className={`min-w-0 truncate ${light ? 'text-slate-700' : 'text-white/70'}`}>{approach.name}</span>
                   <span className={`shrink-0 tabular-nums ${light ? 'text-sky-700' : 'text-sky-100/85'}`}>{approach.distanceAu.toFixed(3)} AU · {approach.velocityKmS.toFixed(1)} km/s</span>
                 </li>
               ))}

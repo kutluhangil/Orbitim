@@ -6,9 +6,11 @@
  * a link stays true however the ephemeris behind it is refined.
  */
 import { ALL_BODIES, type BodyId } from '../lib/ephemeris/bodies';
+import { SATELLITE_GROUPS } from '../scene/satelliteGroups';
 import type { ExperienceMode } from '../scene/viewSettings';
 
 const BODY_IDS = new Set<BodyId>(ALL_BODIES.map((body) => body.id));
+const GROUP_IDS = new Set<string>(SATELLITE_GROUPS.map((group) => group.id));
 const EXPERIENCE_MODES = new Set<ExperienceMode>(['explore', 'scientific', 'now']);
 
 export interface ShareState {
@@ -41,14 +43,18 @@ export function readShareState(): Partial<ShareState> & { present: boolean } {
   const r = params.get('r');
   if (r) {
     const value = Number(r);
-    if (Number.isFinite(value) && value > 0) result.multiplier = value;
+    if (Number.isFinite(value) && value !== 0) result.multiplier = value;
   }
 
   const p = params.get('p');
   if (p === '0' || p === '1') result.playing = p === '1';
 
   const g = params.get('g');
-  if (g) result.groups = g.split(',').filter(Boolean);
+  if (g === 'none') {
+    result.groups = [];
+  } else if (g) {
+    result.groups = g.split(',').filter((id) => GROUP_IDS.has(id));
+  }
 
   const b = params.get('b');
   if (b && BODY_IDS.has(b as BodyId)) result.body = b as BodyId;
@@ -67,7 +73,7 @@ export function serializeShareState(state: ShareState): string {
   params.set('t', state.date.toISOString().replace(/\.\d+Z$/, 'Z'));
   if (state.multiplier !== 1) params.set('r', String(state.multiplier));
   if (!state.playing) params.set('p', '0');
-  if (state.groups) params.set('g', state.groups.join(','));
+  if (state.groups) params.set('g', state.groups.length === 0 ? 'none' : state.groups.join(','));
   if (state.body) params.set('b', state.body);
   if (state.mode !== 'explore') params.set('m', state.mode);
   return params.toString();

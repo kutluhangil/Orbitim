@@ -14,6 +14,7 @@ const NasaArchiveFinder = lazy(() => import('./NasaArchiveFinder').then(({ NasaA
 const DeepSkyGallery = lazy(() => import('./DeepSkyGallery').then(({ DeepSkyGallery: Component }) => ({ default: Component })));
 const DeepSkyLookup = lazy(() => import('./DeepSkyLookup').then(({ DeepSkyLookup: Component }) => ({ default: Component })));
 const SmallBodyExplorer = lazy(() => import('./SmallBodyExplorer').then(({ SmallBodyExplorer: Component }) => ({ default: Component })));
+const HostStarExplorer = lazy(() => import('./HostStarExplorer').then(({ HostStarExplorer: Component }) => ({ default: Component })));
 
 interface ExploreAtlasProps {
   onClose: () => void;
@@ -308,9 +309,11 @@ export function ExploreAtlas({ onClose }: ExploreAtlasProps) {
                 })}
               </div>
 
-              {(selected.id === 'confirmed-exoplanets' || selected.id === 'mission-eyes' || selected.id === 'archive-finder' || selectedHasGallery || selected.id === 'deep-sky-search' || selected.id === 'small-body-search') && (
+              {(selected.id === 'confirmed-exoplanets' || selected.id === 'other-suns' || selected.id === 'habitable-zone' || selected.id === 'mission-eyes' || selected.id === 'archive-finder' || selectedHasGallery || selected.id === 'deep-sky-search' || selected.id === 'small-body-search') && (
                 <Suspense fallback={<AtlasModuleLoading language={language} />}>
                   {selected.id === 'confirmed-exoplanets' && <ExoplanetCatalog />}
+                  {selected.id === 'other-suns' && <HostStarExplorer mode="stars" />}
+                  {selected.id === 'habitable-zone' && <HostStarExplorer mode="habitable" />}
                   {selected.id === 'mission-eyes' && <NasaMediaLibrary />}
                   {selected.id === 'archive-finder' && <NasaArchiveFinder />}
                   {selectedHasGallery && <div ref={attachGalleryRef}><DeepSkyGallery /></div>}

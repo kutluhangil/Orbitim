@@ -27,6 +27,9 @@ function perihelion(iso: string): number {
   return new Date(iso).getTime();
 }
 
+/** Julian date to epoch milliseconds. */
+const jdToMs = (jd: number): number => (jd - 2440587.5) * 86400000;
+
 export const COMETS: readonly Comet[] = [
   {
     id: 'halley',
@@ -50,12 +53,12 @@ export const COMETS: readonly Comet[] = [
     note: 'The shortest orbit of any known comet — a lap of the inner system every 3.3 years.',
     period: '3.30 years',
     elements: {
-      perihelionAU: 0.3360,
-      eccentricity: 0.84833,
-      inclinationDeg: 11.781,
-      ascendingNodeDeg: 334.568,
-      argPerihelionDeg: 186.547,
-      perihelionEpochMs: perihelion('2023-10-22T00:00:00Z')
+      perihelionAU: 0.3386523543654666,
+      eccentricity: 0.8473018467961673,
+      inclinationDeg: 11.34770821973202,
+      ascendingNodeDeg: 334.0188255579276,
+      argPerihelionDeg: 187.2856069314616,
+      perihelionEpochMs: jdToMs(2461446.731344495)
     }
   },
   {
@@ -63,14 +66,14 @@ export const COMETS: readonly Comet[] = [
     designation: '67P/Churyumov–Gerasimenko',
     name: '67P',
     note: 'Rosetta orbited it and Philae landed on it in 2014 — the first landing on a comet.',
-    period: '6.44 years',
+    period: '6.43 years',
     elements: {
-      perihelionAU: 1.2432,
-      eccentricity: 0.64102,
-      inclinationDeg: 7.0405,
-      ascendingNodeDeg: 50.147,
-      argPerihelionDeg: 12.780,
-      perihelionEpochMs: perihelion('2021-11-02T00:00:00Z')
+      perihelionAU: 1.212207982549206,
+      eccentricity: 0.6495417880415862,
+      inclinationDeg: 3.866350686626587,
+      ascendingNodeDeg: 36.29248260981225,
+      argPerihelionDeg: 22.23559817901341,
+      perihelionEpochMs: jdToMs(2461871.0104477373)
     }
   },
   {

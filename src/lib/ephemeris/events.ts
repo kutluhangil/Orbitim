@@ -21,6 +21,13 @@ export interface SkyEvent {
   detail: string;
   /** The scientifically relevant body to frame when the event is visited. */
   focusBody: BodyId;
+  /** Structured metadata so the UI can localize labels and qualifiers cleanly. */
+  meta?: {
+    eclipseKind?: string;
+    transitBodyId?: BodyId;
+    conjunctionPair?: readonly [BodyId, BodyId];
+    separationDeg?: number;
+  };
 }
 
 export interface MoonPhaseNow {
@@ -28,6 +35,8 @@ export interface MoonPhaseNow {
   angle: number;
   /** Illuminated fraction of the disc, 0..1. */
   illum: number;
+  /** Stable index 0..7 into the eight named lunar phases. */
+  index: number;
   name: string;
   /** A moon-phase glyph for the current phase. */
   glyph: string;
@@ -51,7 +60,7 @@ export function moonPhaseNow(date: Date): MoonPhaseNow {
   const illum = Illumination(Body.Moon, MakeTime(date)).phase_fraction;
   // Eight 45°-wide bins centred on the named phases.
   const index = Math.floor(((angle + 22.5) % 360) / 45);
-  return { angle, illum, name: PHASES[index].name, glyph: PHASES[index].glyph, waxing: angle < 180 };
+  return { angle, illum, index, name: PHASES[index].name, glyph: PHASES[index].glyph, waxing: angle < 180 };
 }
 
 function capitalise(text: string): string {
@@ -96,14 +105,41 @@ function nextConjunction(start: Date): SkyEvent | null {
         const before = wrap180(previous[i] - previous[j]);
         const after = wrap180(current[i] - current[j]);
         // A sign change across ±0, not a wrap past ±180, is a longitude crossing.
+        // Refine the 24-hour bracket by bisection to sub-second accuracy.
         if (before !== 0 && Math.sign(before) !== Math.sign(after) && Math.abs(before) < 90) {
-          const separation = angularSeparation(CONJUNCTION_BODIES[i].body, CONJUNCTION_BODIES[j].body, date);
+          let lo = date.getTime() - dayMs;
+          let hi = date.getTime();
+          let diffLo = before;
+          for (let step = 0; step < 20; step++) {
+            const mid = (lo + hi) * 0.5;
+            const midDate = new Date(mid);
+            const diffMid = wrap180(
+              eclipticLongitude(CONJUNCTION_BODIES[i].body, midDate) -
+                eclipticLongitude(CONJUNCTION_BODIES[j].body, midDate)
+            );
+            if (diffMid === 0) {
+              lo = hi = mid;
+              break;
+            }
+            if (Math.sign(diffMid) === Math.sign(diffLo)) {
+              lo = mid;
+              diffLo = diffMid;
+            } else {
+              hi = mid;
+            }
+          }
+          const exactDate = new Date((lo + hi) * 0.5);
+          const separation = angularSeparation(CONJUNCTION_BODIES[i].body, CONJUNCTION_BODIES[j].body, exactDate);
           return {
             id: 'conjunction',
             label: `${CONJUNCTION_BODIES[i].name} & ${CONJUNCTION_BODIES[j].name}`,
-            date,
+            date: exactDate,
             detail: `in conjunction, ${separation.toFixed(1)}° apart`,
-            focusBody: CONJUNCTION_BODIES[i].id
+            focusBody: CONJUNCTION_BODIES[i].id,
+            meta: {
+              conjunctionPair: [CONJUNCTION_BODIES[i].id, CONJUNCTION_BODIES[j].id],
+              separationDeg: separation
+            }
           };
         }
       }
@@ -133,17 +169,38 @@ export function upcomingEvents(date: Date): SkyEvent[] {
   if (newMoon) events.push({ id: 'new', label: 'New Moon', date: newMoon.date, detail: 'the Moon between us and the Sun', focusBody: 'moon' });
 
   const solar = SearchGlobalSolarEclipse(date);
-  events.push({ id: 'solar', label: 'Solar eclipse', date: solar.peak.date, detail: `${capitalise(solar.kind)}, somewhere on Earth`, focusBody: 'earth' });
+  events.push({
+    id: 'solar',
+    label: 'Solar eclipse',
+    date: solar.peak.date,
+    detail: `${capitalise(solar.kind)}, somewhere on Earth`,
+    focusBody: 'earth',
+    meta: { eclipseKind: solar.kind }
+  });
 
   const lunar = SearchLunarEclipse(date);
-  events.push({ id: 'lunar', label: 'Lunar eclipse', date: lunar.peak.date, detail: `${capitalise(lunar.kind)}`, focusBody: 'moon' });
+  events.push({
+    id: 'lunar',
+    label: 'Lunar eclipse',
+    date: lunar.peak.date,
+    detail: `${capitalise(lunar.kind)}`,
+    focusBody: 'moon',
+    meta: { eclipseKind: lunar.kind }
+  });
 
   const mercuryTransit = SearchTransit(Body.Mercury, date);
   const venusTransit = SearchTransit(Body.Venus, date);
   const transit = mercuryTransit.peak.date <= venusTransit.peak.date
-    ? { info: mercuryTransit, name: 'Mercury' }
-    : { info: venusTransit, name: 'Venus' };
-  events.push({ id: 'transit', label: `Transit of ${transit.name}`, date: transit.info.peak.date, detail: 'across the face of the Sun', focusBody: 'sun' });
+    ? { info: mercuryTransit, name: 'Mercury', id: 'mercury' as BodyId }
+    : { info: venusTransit, name: 'Venus', id: 'venus' as BodyId };
+  events.push({
+    id: 'transit',
+    label: `Transit of ${transit.name}`,
+    date: transit.info.peak.date,
+    detail: 'across the face of the Sun',
+    focusBody: 'sun',
+    meta: { transitBodyId: transit.id }
+  });
 
   const conjunction = nextConjunction(date);
   if (conjunction) events.push(conjunction);

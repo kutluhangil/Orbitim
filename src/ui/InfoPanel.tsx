@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { getBodyRecord, getMoonsOf } from '../lib/ephemeris/bodies';
 import { getSolarIllumination } from '../lib/ephemeris/illumination';
 import { auToKm, auToLightMinutes, getBodyState } from '../lib/ephemeris/positions';
-import { BODY_FACTS } from '../data/bodyFacts';
+import { getBodyFacts } from '../data/bodyFacts';
 import { getExploration } from '../data/missions';
 import { useFlight } from '../flight/useFlight';
 import { useSimTime } from '../scene/useSimTime';
@@ -19,9 +19,9 @@ function formatKm(km: number, language: 'en' | 'tr'): string {
   return `${Math.round(km).toLocaleString(language === 'tr' ? 'tr-TR' : 'en-US')} km`;
 }
 
-function formatLightTravelTime(minutes: number): string {
-  if (minutes < 1) return `${(minutes * 60).toFixed(1)} s`;
-  return `${minutes.toFixed(1)} min`;
+function formatLightTravelTime(minutes: number, language: 'en' | 'tr'): string {
+  if (minutes < 1) return `${(minutes * 60).toFixed(1)} ${language === 'tr' ? 'sn' : 's'}`;
+  return `${minutes.toFixed(1)} ${language === 'tr' ? 'dk' : 'min'}`;
 }
 
 function formatSolarFlux(flux: number | null, notDefined: string, earth: string): string {
@@ -58,17 +58,20 @@ export function InfoPanel() {
   const [, setTick] = useState(0);
   const { language, t } = useTranslation();
 
+  const visible = Boolean(target) && phase === 'orbiting';
+
   useEffect(() => {
+    if (!visible) return;
     const timer = window.setInterval(() => setTick((t) => t + 1), 1000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [visible]);
 
   useEffect(() => setOpen(!compact), [target, compact]);
 
   if (!target || phase !== 'orbiting') return null;
 
   const record = getBodyRecord(target);
-  const facts = BODY_FACTS[target];
+  const facts = getBodyFacts(target, language);
   const date = useSimTime.getState().date;
   const state = getBodyState(target, date);
   const illumination = getSolarIllumination(target, date);
@@ -125,7 +128,7 @@ export function InfoPanel() {
               aria-label={t('toggleVenusLayer')}
               className="shrink-0 rounded-full border border-amber-200/35 bg-amber-200/15 px-3 py-1 text-[10px] font-medium tracking-wide text-amber-50 transition-colors hover:bg-amber-200/25"
             >
-              {venusRadar ? 'UV Clouds' : '8K SAR'}
+              {venusRadar ? (language === 'tr' ? 'UV Bulutlar' : 'UV Clouds') : '8K SAR'}
             </button>
           </div>
         )}
@@ -136,7 +139,7 @@ export function InfoPanel() {
             {target !== 'earth' && (
               <>
                 <MetricTile label={t('distanceFromEarth')} value={formatKm(auToKm(state.distanceFromEarthAU), language)} />
-                <MetricTile label={t('lightTravelTime')} value={formatLightTravelTime(auToLightMinutes(state.distanceFromEarthAU))} />
+                <MetricTile label={t('lightTravelTime')} value={formatLightTravelTime(auToLightMinutes(state.distanceFromEarthAU), language)} />
               </>
             )}
             <MetricTile label={t('distanceFromSun')} value={formatKm(auToKm(state.distanceFromSunAU), language)} />
@@ -156,7 +159,7 @@ export function InfoPanel() {
             <h3 className="mb-1 text-[10px] font-medium uppercase tracking-[0.2em] text-sky-200/75">{t('illumination')}</h3>
             <dl>
               <Row label={t('solarFlux')} value={formatSolarFlux(illumination.irradianceAtEarths, t('notDefined'), t('earthFlux'))} />
-              <Row label={t('geometry')} value="CALCULATED · J2000" />
+              <Row label={t('geometry')} value={language === 'tr' ? 'HESAPLANMIŞ · J2000' : 'CALCULATED · J2000'} />
               <Row label={t('computedAt')} value={date.toISOString().replace('T', ' ').slice(0, 19) + ' UTC'} />
               <Row label={t('scale')} value={t('compressedDistances')} />
             </dl>
@@ -168,7 +171,7 @@ export function InfoPanel() {
             <h3 className="mb-1 text-[10px] font-medium uppercase tracking-[0.2em] text-sky-200/75">{t('surfaceRelief')}</h3>
             <dl>
               <Row label={t('elevation')} value="MOLA · PDS" />
-              <Row label={t('coverage')} value="Global · 16 px/degree" />
+              <Row label={t('coverage')} value={language === 'tr' ? 'Küresel · 16 px/derece' : 'Global · 16 px/degree'} />
               <Row label={t('measurements')} value="MGS · 1999–2001" />
               <Row label={t('reliefScale')} value={t('physicalElevation')} />
             </dl>
@@ -244,7 +247,7 @@ export function InfoPanel() {
                       <span className="font-normal text-white/40"> · {milestone.agency}</span>
                     </span>
                     <span className="mt-0.5 block text-[11px] leading-relaxed text-white/55">
-                      {milestone.summary}
+                      {language === 'tr' && milestone.summaryTr ? milestone.summaryTr : milestone.summary}
                     </span>
                   </span>
                 </li>

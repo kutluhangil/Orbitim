@@ -3,12 +3,18 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { Body, HelioVector, MakeTime, RotationAxis } from 'astronomy-engine';
-import { BODY_FACTS } from '../../src/data/bodyFacts.ts';
-import { getBodyRecord } from '../../src/lib/ephemeris/bodies.ts';
+import { Body, Ecliptic, GeoVector, HelioVector, MakeTime, RotationAxis } from 'astronomy-engine';
+import { BODY_FACTS, getBodyFacts } from '../../src/data/bodyFacts.ts';
+import { getExploration } from '../../src/data/missions.ts';
+import { isSpacecraftActive, SPACECRAFT, spacecraftPosition } from '../../src/data/spacecraft.ts';
+import { ALL_BODIES, getBodyRecord, getMoonsOf } from '../../src/lib/ephemeris/bodies.ts';
+import { upcomingEvents } from '../../src/lib/ephemeris/events.ts';
 import { laplaceMoonVectorKm, laplaceOrbitNormal, laplacePoleDirection } from '../../src/lib/ephemeris/moonElements.ts';
-import { getSpinAngle, getSpinAxis } from '../../src/lib/ephemeris/rotation.ts';
+import { getHeliocentric } from '../../src/lib/ephemeris/positions.ts';
+import { getEquatorialSceneFrame, getSpinAngle, getSpinAxis, getTidalLockAngle, getVisibleSurfaceAngle } from '../../src/lib/ephemeris/rotation.ts';
 import { auToScene, heliocentricToScene, kmToSceneRadius, moonOrbitToScene, sceneToAu } from '../../src/lib/scale.ts';
+import { parseTLE } from '../../src/services/tle.ts';
+import { serializeShareState } from '../../src/lib/urlState.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const SAMPLE_DATE = new Date('2026-11-14T12:00:00Z');
@@ -200,4 +206,132 @@ test('NASA and JPL physical parameters and moon counts are aligned', () => {
   assert.equal(BODY_FACTS.titania.gravity, '0.365 m/s²');
   assert.equal(BODY_FACTS.oberon.gravity, '0.354 m/s²');
   assert.equal(BODY_FACTS.tethys.gravity, '0.146 m/s²');
+});
+
+test('no sibling moons overlap and all moons clear parent disc/rings across all systems', () => {
+  for (const parent of ALL_BODIES.filter((b) => b.kind === 'planet' || b.kind === 'dwarf')) {
+    const moons = getMoonsOf(parent.id).slice().sort((a, b) => a.orbitRadiusKm - b.orbitRadiusKm);
+    if (moons.length === 0) continue;
+    const pR = kmToSceneRadius(parent.radiusKm);
+    const ringOuter = parent.rings ? pR * parent.rings.outerRadii : 0;
+    let prev = null;
+    for (const moon of moons) {
+      const mR = kmToSceneRadius(moon.radiusKm);
+      const orbit = moonOrbitToScene(moon.orbitRadiusKm, pR, parent.radiusKm, parent.rings?.outerRadii);
+      assert.ok(
+        orbit - mR > Math.max(pR, ringOuter),
+        `${moon.id} (${orbit.toFixed(2)} - ${mR.toFixed(2)}) must clear ${parent.id} envelope (${Math.max(pR, ringOuter).toFixed(2)})`
+      );
+      if (prev) {
+        assert.ok(
+          orbit - mR > prev.orbit + prev.mR,
+          `${moon.id} overlaps sibling ${prev.id} around ${parent.id}`
+        );
+      }
+      prev = { id: moon.id, orbit, mR };
+    }
+  }
+});
+
+test('sceneToAu inverts deep-space distances beyond 100 AU (Voyager 1 at 172 AU)', () => {
+  for (const au of [0.39, 1, 30.1, 144, 172.5]) {
+    const recovered = sceneToAu(auToScene(au));
+    assert.ok(Math.abs(recovered - au) < 1e-5, `sceneToAu(auToScene(${au})) returned ${recovered}`);
+  }
+});
+
+test('Moon IAU frame faces Earth within physical libration and tidally locked moons face parent', () => {
+  const frameM = getEquatorialSceneFrame('moon', SAMPLE_DATE);
+  const spinM = getSpinAngle('moon', SAMPLE_DATE);
+  const pmScene = {
+    x: Math.cos(spinM) * frameM.xAxis.x - Math.sin(spinM) * frameM.zAxis.x,
+    y: Math.cos(spinM) * frameM.xAxis.y - Math.sin(spinM) * frameM.zAxis.y,
+    z: Math.cos(spinM) * frameM.xAxis.z - Math.sin(spinM) * frameM.zAxis.z
+  };
+  const eH = getHeliocentric('earth', SAMPLE_DATE);
+  const mH = getHeliocentric('moon', SAMPLE_DATE);
+  const m2e = { x: eH.x - mH.x, y: eH.z - mH.z, z: -(eH.y - mH.y) };
+  const m2eLen = Math.hypot(m2e.x, m2e.y, m2e.z);
+  const librationDeg = (Math.acos(Math.min(1, Math.max(-1, (pmScene.x * m2e.x + pmScene.y * m2e.y + pmScene.z * m2e.z) / m2eLen))) * 180) / Math.PI;
+  assert.ok(librationDeg < 9, `Moon prime meridian should face Earth within libration (<9°), got ${librationDeg.toFixed(2)}°`);
+
+  // Check tidal lock angle helper aims +X_local directly at parent
+  const ioFrame = getEquatorialSceneFrame('io', SAMPLE_DATE);
+  const jPos = { x: 100, y: 0, z: 0 };
+  const ioPos = { x: 120, y: 0, z: 5 };
+  const theta = getTidalLockAngle(ioPos, jPos, ioFrame);
+  const aim = {
+    x: Math.cos(theta) * ioFrame.xAxis.x - Math.sin(theta) * ioFrame.zAxis.x,
+    y: Math.cos(theta) * ioFrame.xAxis.y - Math.sin(theta) * ioFrame.zAxis.y,
+    z: Math.cos(theta) * ioFrame.xAxis.z - Math.sin(theta) * ioFrame.zAxis.z
+  };
+  const toParent = { x: jPos.x - ioPos.x, y: jPos.y - ioPos.y, z: jPos.z - ioPos.z };
+  const tpLen = Math.hypot(toParent.x, toParent.y, toParent.z);
+  const dot = (aim.x * toParent.x + aim.y * toParent.y + aim.z * toParent.z) / tpLen;
+  assert.ok(dot > 0.99, `Tidally locked moon aim should point at parent (dot=${dot.toFixed(4)})`);
+
+  // Venus radar uses solid-body spin while cloud deck uses 4-day super-rotation
+  assert.equal(getVisibleSurfaceAngle('venus', SAMPLE_DATE, true), getSpinAngle('venus', SAMPLE_DATE));
+  assert.notEqual(getVisibleSurfaceAngle('venus', SAMPLE_DATE, false), getSpinAngle('venus', SAMPLE_DATE));
+});
+
+test('spacecraft launch gating and Horizons velocity propagation work as specified', () => {
+  const jwst = SPACECRAFT.find((c) => c.id === 'jwst');
+  assert.ok(jwst);
+  assert.equal(isSpacecraftActive(jwst, new Date('1969-07-20T20:17:00Z')), false);
+  assert.equal(isSpacecraftActive(jwst, new Date('2026-11-28T12:00:00Z')), true);
+
+  const voyager1 = SPACECRAFT.find((c) => c.id === 'voyager1');
+  const epoch = new Date('2026-11-28T00:00:00Z');
+  const live = {
+    epochMs: epoch.getTime(),
+    position: { x: 10, y: 20, z: 30 },
+    velocity: { x: 0.01, y: -0.02, z: 0.03 },
+    source: 'JPL Horizons API'
+  };
+  const twoDaysLater = new Date(epoch.getTime() + 2 * 86_400_000);
+  const propagated = spacecraftPosition(voyager1, twoDaysLater, live);
+  assert.ok(Math.abs(propagated.x - 10.02) < 1e-9);
+  assert.ok(Math.abs(propagated.y - 19.96) < 1e-9);
+  assert.ok(Math.abs(propagated.z - 30.06) < 1e-9);
+});
+
+test('conjunction bisection resolves ecliptic longitude crossing to sub-arcminute precision', () => {
+  const events = upcomingEvents(SAMPLE_DATE);
+  const conj = events.find((e) => e.id === 'conjunction');
+  assert.ok(conj && conj.meta?.conjunctionPair, 'Upcoming conjunction should include pair metadata');
+  const [idA, idB] = conj.meta.conjunctionPair;
+  const lonA = Ecliptic(GeoVector(getBodyRecord(idA).engineBody, MakeTime(conj.date), true)).elon;
+  const lonB = Ecliptic(GeoVector(getBodyRecord(idB).engineBody, MakeTime(conj.date), true)).elon;
+  let diff = Math.abs(lonA - lonB) % 360;
+  if (diff > 180) diff = 360 - diff;
+  assert.ok(diff < 0.01, `Refined conjunction longitude difference should be <0.01°, got ${diff.toFixed(4)}°`);
+});
+
+test('TLE parser handles CRLF, blank lines, and nameless 2-line entries; URL state preserves empty groups & reverse rate', () => {
+  const sample = `\r\nISS (ZARYA)\r\n1 25544U 98067A   26201.55430556  .00016717  00000-0  30000-3 0  9998\r\n2 25544  51.6397 270.1063 0005092 339.2481  20.8322 15.49002605369346\r\n\r\n1 48274U 21035A   26201.50000000  .00005000  00000-0  10000-3 0  9991\r\n2 48274  41.4789 123.4567 0001234  45.6789 314.3210 15.61000000123456\r\n`;
+  const parsed = parseTLE(sample, 'stations');
+  assert.equal(parsed.length, 2);
+  assert.equal(parsed[0].name, 'ISS (ZARYA)');
+  assert.equal(parsed[1].name, 'NORAD 48274');
+
+  const serialized = serializeShareState({
+    date: SAMPLE_DATE,
+    multiplier: -86400,
+    playing: true,
+    groups: [],
+    body: 'mars',
+    mode: 'scientific'
+  });
+  assert.ok(serialized.includes('g=none'), `Expected g=none in ${serialized}`);
+  assert.ok(serialized.includes('r=-86400'), `Expected r=-86400 in ${serialized}`);
+});
+
+test('all 30 bodies carry TR facts and exploration histories', () => {
+  for (const body of ALL_BODIES) {
+    const trFacts = getBodyFacts(body.id, 'tr');
+    assert.ok(trFacts.tagline.length > 0, `Missing TR tagline for ${body.id}`);
+    const exploration = getExploration(body.id);
+    assert.ok(exploration && exploration.milestones.length > 0, `Missing exploration history for ${body.id}`);
+  }
 });

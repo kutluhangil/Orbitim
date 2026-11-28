@@ -1,10 +1,14 @@
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { Html, Line } from '@react-three/drei';
 import { MINOR_BODIES, type MinorBody, type MinorBodyClass } from '../data/minorBodies';
 import { orbitSample, propagateElements } from '../lib/ephemeris/cometOrbit';
 import { heliocentricToScene } from '../lib/scale';
+import { useFlight } from '../flight/useFlight';
+import { sceneRadiusOf, type PositionRegistry } from './bodyPositions';
+import { useMinorObjectSelection, writeMinorObjectPosition } from './minorObjectSelection';
+import { useSpacecraftSelection } from './spacecraftSelection';
 import { useSimTime } from './useSimTime';
 import { useViewSettings } from './viewSettings';
 
@@ -48,23 +52,34 @@ function getDotTexture(): THREE.Texture {
   return dotTexture;
 }
 
-export function MinorBodies() {
+export function MinorBodies({ registry }: { registry: PositionRegistry }) {
   const dot = useMemo(getDotTexture, []);
   return (
     <group>
       {MINOR_BODIES.map((body) => (
-        <MinorBodyMarker key={body.id} body={body} dot={dot} />
+        <MinorBodyMarker key={body.id} body={body} dot={dot} registry={registry} />
       ))}
     </group>
   );
 }
 
-function MinorBodyMarker({ body, dot }: { body: MinorBody; dot: THREE.Texture }) {
+function MinorBodyMarker({ body, dot, registry }: { body: MinorBody; dot: THREE.Texture; registry: PositionRegistry }) {
   const group = useRef<THREE.Group>(null);
+  const labelRef = useRef<HTMLButtonElement>(null);
+  const { camera, size } = useThree();
   const color = CLASS_COLOR[body.klass];
-  const size = CLASS_SIZE[body.klass];
+  const sizeVal = CLASS_SIZE[body.klass];
   const orbitsVisible = useViewSettings((s) => s.orbitsVisible);
   const light = useViewSettings((s) => s.theme === 'light');
+  const selected = useMinorObjectSelection((s) => s.selected);
+  const isSelected = selected?.kind === 'minor' && selected.id === body.id;
+  const scratch = useMemo(() => ({ projSelf: new THREE.Vector3(), projOcc: new THREE.Vector3() }), []);
+
+  const inspect = () => {
+    useSpacecraftSelection.getState().clear();
+    useMinorObjectSelection.getState().select('minor', body.id);
+    useFlight.getState().returnToOverview();
+  };
 
   const orbitPoints = useMemo(
     () =>
@@ -79,6 +94,31 @@ function MinorBodyMarker({ body, dot }: { body: MinorBody; dot: THREE.Texture })
     if (!group.current) return;
     const [x, y, z] = heliocentricToScene(propagateElements(body.elements, useSimTime.getState().date));
     group.current.position.set(x, y, z);
+    writeMinorObjectPosition('minor', body.id, group.current.position);
+
+    if (labelRef.current) {
+      const flight = useFlight.getState();
+      let occluded = false;
+      if (flight.target && flight.phase !== 'overview') {
+        const occPos = registry.get(flight.target);
+        if (occPos) {
+          const distSelf = camera.position.distanceTo(group.current.position);
+          const distOcc = camera.position.distanceTo(occPos);
+          if (distSelf > distOcc) {
+            const perspective = camera as THREE.PerspectiveCamera;
+            const tangent = 2 * Math.tan((perspective.fov * Math.PI) / 360);
+            const occPxRadius = sceneRadiusOf(flight.target) / ((tangent * distOcc) / size.height);
+            scratch.projSelf.copy(group.current.position).project(camera);
+            scratch.projOcc.copy(occPos).project(camera);
+            const dx = (scratch.projSelf.x - scratch.projOcc.x) * 0.5 * size.width;
+            const dy = (scratch.projSelf.y - scratch.projOcc.y) * 0.5 * size.height;
+            occluded = Math.hypot(dx, dy) < occPxRadius;
+          }
+        }
+      }
+      labelRef.current.style.opacity = occluded ? '0' : '1';
+      labelRef.current.style.pointerEvents = occluded ? 'none' : 'auto';
+    }
   });
 
   return (
@@ -86,21 +126,44 @@ function MinorBodyMarker({ body, dot }: { body: MinorBody; dot: THREE.Texture })
       {/* The orbit is in absolute scene coordinates and must stay put; only the
           marker rides the body's moving position. */}
       {orbitsVisible && (
-        <Line points={orbitPoints} color={color} transparent opacity={0.045} lineWidth={0.55} depthWrite={false} />
+        <Line points={orbitPoints} color={color} transparent opacity={isSelected ? 0.35 : 0.045} lineWidth={isSelected ? 1.1 : 0.55} depthWrite={false} />
       )}
 
-      <group ref={group}>
-        <sprite scale={[size, size, size]}>
+      <group
+        ref={group}
+        onClick={(event) => {
+          if (event.delta > 4) return;
+          event.stopPropagation();
+          inspect();
+        }}
+        onPointerOver={() => {
+          document.body.style.cursor = 'pointer';
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = '';
+        }}
+      >
+        <mesh>
+          <sphereGeometry args={[Math.max(0.85, sizeVal * 0.7), 10, 8]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+
+        <sprite scale={[sizeVal, sizeVal, sizeVal]}>
           <spriteMaterial map={dot} color={color} transparent depthWrite={false} />
         </sprite>
 
-        <Html position={[0, 1.4, 0]} center distanceFactor={26} zIndexRange={[10, 0]} style={{ pointerEvents: 'none' }}>
-          <span
-            className="whitespace-nowrap text-[9px] uppercase tracking-[0.18em]"
+        <Html position={[0, 1.4, 0]} center distanceFactor={26} zIndexRange={[10, 0]}>
+          <button
+            ref={labelRef}
+            type="button"
+            onClick={inspect}
+            className={`cursor-pointer whitespace-nowrap rounded-full px-1.5 py-0.5 text-[9px] uppercase tracking-[0.18em] transition-colors ${
+              isSelected ? 'bg-white/15' : 'hover:bg-black/30'
+            }`}
             style={{ color: light ? '#475569' : color }}
           >
             {body.name}
-          </span>
+          </button>
         </Html>
       </group>
     </group>

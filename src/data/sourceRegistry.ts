@@ -86,7 +86,7 @@ export const SOURCE_REGISTRY: readonly SourceRecord[] = [
     title: 'Earth, solar and space-weather observations',
     provider: 'NASA EPIC · SDO · DONKI',
     sourceUrl: 'https://api.nasa.gov/',
-    updateModel: { en: 'Server-cached, requested on demand', tr: 'Sunucu önbellekli, istek üzerine alınır' },
+    updateModel: { en: 'Live browser fetch with daily synced snapshot fallback', tr: 'Canlı tarayıcı isteği ve günlük senkronize anlık görüntü yedeği' },
     scope: {
       en: 'Observed Earth and solar imagery plus solar event reports; source timestamps stay visible.',
       tr: 'Gözlemlenmiş Dünya/Güneş görüntüleri ve Güneş olay raporları; kaynak zaman damgaları görünür kalır.'
@@ -98,7 +98,7 @@ export const SOURCE_REGISTRY: readonly SourceRecord[] = [
     title: 'Mission vectors and close approaches',
     provider: 'JPL Horizons · CNEOS',
     sourceUrl: 'https://ssd.jpl.nasa.gov/api.html',
-    updateModel: { en: 'Bounded server requests, cached per response', tr: 'Sınırlandırılmış sunucu istekleri, yanıt bazında önbellekli' },
+    updateModel: { en: 'Daily GitHub Actions synced static snapshots', tr: 'GitHub Actions ile günlük senkronize statik anlık görüntüler' },
     scope: {
       en: 'Spacecraft state vectors and selected near-Earth-object close-approach records.',
       tr: 'Uzay aracı durum vektörleri ve seçili Dünya’ya yakın cisim geçiş kayıtları.'
@@ -110,7 +110,7 @@ export const SOURCE_REGISTRY: readonly SourceRecord[] = [
     title: 'Exoplanet and deep-sky catalogues',
     provider: 'NASA Exoplanet Archive · NASA/IPAC NED',
     sourceUrl: 'https://exoplanetarchive.ipac.caltech.edu/docs/API_resources.html',
-    updateModel: { en: 'Server-cached, fetched when the Atlas asks', tr: 'Sunucu önbellekli, Atlas istediğinde alınır' },
+    updateModel: { en: 'Daily synced static snapshots, fetched on demand', tr: 'Günlük senkronize statik anlık görüntüler, istek üzerine alınır' },
     scope: {
       en: 'Confirmed exoplanet records and bounded named extragalactic-object resolution.',
       tr: 'Doğrulanmış ötegezegen kayıtları ve sınırlı adlı ekstragalaktik nesne çözümleme.'

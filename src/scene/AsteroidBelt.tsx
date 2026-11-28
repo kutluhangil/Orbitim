@@ -40,8 +40,12 @@ const KIRKWOOD_GAPS: { au: number; width: number }[] = [
   { au: 3.279, width: 0.045 } // 2:1
 ];
 
-/** Days in a sidereal year, for the period-from-distance relation. */
-const YEAR_DAYS = 365.25;
+/** Days in a Gaussian sidereal year, for the period-from-distance relation. */
+const YEAR_DAYS = 365.256898326;
+/** Obliquity of the J2000 ecliptic, radians — rotates belt from ecliptic into EQJ. */
+const OBLIQUITY = (23.439291 * Math.PI) / 180;
+const COS_OBLIQUITY = Math.cos(OBLIQUITY);
+const SIN_OBLIQUITY = Math.sin(OBLIQUITY);
 
 /** Reused by the frame loop so reading the drawing buffer allocates nothing. */
 const SCRATCH_SIZE = new THREE.Vector2();
@@ -218,10 +222,18 @@ export function AsteroidBelt() {
     for (let i = 0; i < COUNT; i++) {
       const angle = orbits.phase[i] + orbits.rate[i] * days;
       const radius = orbits.radius[i];
+      // Prograde heliocentric ecliptic coordinates, then rotated by J2000
+      // obliquity (+23.44° around X) into EQJ and mapped to scene (x, z, -y)
+      // so the belt lies in the same plane and orbits the same way as planets.
+      const xEc = radius * Math.cos(angle);
+      const yEc = radius * Math.sin(angle);
+      const zEc = radius * orbits.tilt[i] * Math.sin(angle - orbits.node[i]);
+      const yEqj = yEc * COS_OBLIQUITY - zEc * SIN_OBLIQUITY;
+      const zEqj = yEc * SIN_OBLIQUITY + zEc * COS_OBLIQUITY;
       const offset = i * 16;
-      matrices[offset + 12] = radius * Math.cos(angle);
-      matrices[offset + 13] = radius * orbits.tilt[i] * Math.sin(angle + orbits.node[i]);
-      matrices[offset + 14] = radius * Math.sin(angle);
+      matrices[offset + 12] = xEc;
+      matrices[offset + 13] = zEqj;
+      matrices[offset + 14] = -yEqj;
     }
     mesh.current.instanceMatrix.needsUpdate = true;
   });

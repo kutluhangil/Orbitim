@@ -67,10 +67,12 @@ export interface Spacecraft {
   model: SpacecraftModel;
 }
 
-/** A single heliocentric vector returned by JPL Horizons for an exact epoch. */
+/** A single heliocentric state vector returned by JPL Horizons for an exact epoch. */
 export interface SpacecraftLiveState {
   epochMs: number;
   position: EquatorialVec;
+  /** Heliocentric EQJ velocity in AU/day, used for short-horizon propagation around epoch. */
+  velocity?: EquatorialVec;
   source: string;
 }
 
@@ -181,12 +183,31 @@ export const SPACECRAFT: readonly Spacecraft[] = [
   }
 ];
 
+/** True once the simulation clock has reached the spacecraft's UTC launch instant. */
+export function isSpacecraftActive(craft: Spacecraft, date: Date): boolean {
+  return date.getTime() >= Date.parse(craft.dossier.launchDate);
+}
+
 /** Live heliocentric position (EQJ, AU) of a craft at an instant. */
 export function spacecraftPosition(craft: Spacecraft, date: Date, live?: SpacecraftLiveState): EquatorialVec {
-  // A vector is exact only for its supplied epoch. Do not extrapolate it or imply
-  // it remains live after the simulation clock moves away from that instant.
-  if (live && Math.abs(live.epochMs - date.getTime()) <= 60_000) return live.position;
   const m = craft.model;
+  if (live) {
+    const dtMs = date.getTime() - live.epochMs;
+    const absDtMs = Math.abs(dtMs);
+    if (absDtMs <= 60_000) return live.position;
+    // Propagate ballistically from the daily Horizons snapshot within a bounded
+    // window where straight-line velocity drift stays far below a scene pixel
+    // (±7 days for deep-space coasting craft; ±6 hours for Parker's tight orbit).
+    const maxWindowMs = m.kind === 'coast' ? 7 * 86_400_000 : m.kind === 'lagrange' ? 2 * 86_400_000 : 6 * 3_600_000;
+    if (live.velocity && absDtMs <= maxWindowMs) {
+      const dtDays = dtMs / 86_400_000;
+      return {
+        x: live.position.x + live.velocity.x * dtDays,
+        y: live.position.y + live.velocity.y * dtDays,
+        z: live.position.z + live.velocity.z * dtDays
+      };
+    }
+  }
   if (m.kind === 'coast') {
     const days = (date.getTime() - COAST_EPOCH_MS) / 86400000;
     const kmToAuPerDay = 86400 / AU_KM;

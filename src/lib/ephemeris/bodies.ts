@@ -59,9 +59,9 @@ const RECORDS: BodyRecord[] = [
   { id: 'mars', name: 'Mars', kind: 'planet', engineBody: Body.Mars, radiusKm: 3396.2, polarRadiusKm: 3376.2, axialTiltDeg: 25.19, rotationHours: 24.6229, color: '#d1603d' },
 
   // Ceres orbits within the asteroid belt; a dwarf planet carried by its real
-  // heliocentric elements rather than a shipped theory. NASA Dawn biaxial
-  // ellipsoid radii (482.6 km equatorial, 445.6 km polar).
-  { id: 'ceres', name: 'Ceres', kind: 'dwarf', engineBody: null, radiusKm: 482.6, polarRadiusKm: 445.6, axialTiltDeg: 4, rotationHours: 9.074, elements: elementsAtEpoch({ semiMajorAU: 2.7658, eccentricity: 0.0785, inclinationDeg: 10.593, ascendingNodeDeg: 80.393, argPerihelionDeg: 73.597, meanAnomalyDeg: 287.42 }), color: '#9a9086' },
+  // heliocentric elements from JPL SBDB (epoch JD 2461200.5) rather than a
+  // shipped theory. NASA Dawn biaxial ellipsoid radii (482.6 km eq, 445.6 km polar).
+  { id: 'ceres', name: 'Ceres', kind: 'dwarf', engineBody: null, radiusKm: 482.6, polarRadiusKm: 445.6, axialTiltDeg: 4, rotationHours: 9.074, elements: elementsAtEpoch({ semiMajorAU: 2.765552595034094, eccentricity: 0.07969229514816586, inclinationDeg: 10.58802780183462, ascendingNodeDeg: 80.24862682043221, argPerihelionDeg: 73.29421453021587, meanAnomalyDeg: 274.4193463761342, epochMs: (2461200.5 - 2440587.5) * 86400000 }), color: '#9a9086' },
 
   // Juno radio occultations published in 2026 narrowed Jupiter's equatorial
   // radius by 4 km from the previous adopted figure. The polar figure retains

@@ -3,20 +3,228 @@
   "sourceUrl": "https://eonet.gsfc.nasa.gov/docs/v3",
   "events": [
     {
-      "id": "EONET_26158",
-      "title": "Tropical Storm Pena",
+      "id": "EONET_26661",
+      "title": "Wildfire Little Ridge, Highland, Virginia",
       "categories": [
-        "Severe Storms"
+        "Wildfires"
       ],
-      "observedAt": "2026-11-12T12:00:00.000Z",
+      "observedAt": "2026-11-21T23:15:00.000Z",
       "geometryType": "Point",
       "position": {
-        "longitude": -173.2,
-        "latitude": 9.8
+        "longitude": -79.791367,
+        "latitude": 38.313617
       },
-      "magnitudeValue": 30,
-      "magnitudeUnit": "kts",
-      "sourceUrl": "https://www.metoc.navy.mil/jtwc/products/cp0426.tcw"
+      "magnitudeValue": 900,
+      "magnitudeUnit": "acres",
+      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-VAVAF-260139"
+    },
+    {
+      "id": "EONET_26662",
+      "title": "Wildfire White Oak Flat, Alleghany, Virginia",
+      "categories": [
+        "Wildfires"
+      ],
+      "observedAt": "2026-11-20T13:16:00.000Z",
+      "geometryType": "Point",
+      "position": {
+        "longitude": -79.862117,
+        "latitude": 37.8422
+      },
+      "magnitudeValue": 2237,
+      "magnitudeUnit": "acres",
+      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-VAVAF-260136"
+    },
+    {
+      "id": "EONET_26568",
+      "title": "Wildfire Greene - Caney Creek Lane, Greene, Tennessee",
+      "categories": [
+        "Wildfires"
+      ],
+      "observedAt": "2026-11-18T14:11:00.000Z",
+      "geometryType": "Point",
+      "position": {
+        "longitude": -82.7985,
+        "latitude": 36.36301667
+      },
+      "magnitudeValue": 500,
+      "magnitudeUnit": "acres",
+      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-TNTNS-261114"
+    },
+    {
+      "id": "EONET_26569",
+      "title": "Prescribed Fire 2027 TXTMR HFR RX, Matagorda, Texas",
+      "categories": [
+        "Wildfires"
+      ],
+      "observedAt": "2026-11-18T09:44:00.000Z",
+      "geometryType": "Point",
+      "position": {
+        "longitude": -95.80795,
+        "latitude": 28.762433
+      },
+      "magnitudeValue": 1016,
+      "magnitudeUnit": "acres",
+      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-TXHGR-000422"
+    },
+    {
+      "id": "EONET_26571",
+      "title": "Prescribed Fire OAK Compartment 29 RX, Bibb, Alabama",
+      "categories": [
+        "Wildfires"
+      ],
+      "observedAt": "2026-11-18T09:18:00.000Z",
+      "geometryType": "Point",
+      "position": {
+        "longitude": -87.347136,
+        "latitude": 32.945935
+      },
+      "magnitudeValue": 713,
+      "magnitudeUnit": "acres",
+      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-ALALF-000534"
+    },
+    {
+      "id": "EONET_26572",
+      "title": "Prescribed Fire rx-Lapham Good Oak 2026, Waukesha, Wisconsin",
+      "categories": [
+        "Wildfires"
+      ],
+      "observedAt": "2026-11-18T08:47:00.000Z",
+      "geometryType": "Point",
+      "position": {
+        "longitude": -88.3992015,
+        "latitude": 43.0403647
+      },
+      "magnitudeValue": 638,
+      "magnitudeUnit": "acres",
+      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-WIWIS-RX3524"
+    },
+    {
+      "id": "EONET_26573",
+      "title": "Prescribed Fire STEELY MILL RX, El Dorado, California",
+      "categories": [
+        "Wildfires"
+      ],
+      "observedAt": "2026-11-16T11:32:00.000Z",
+      "geometryType": "Point",
+      "position": {
+        "longitude": -120.50025,
+        "latitude": 38.619383
+      },
+      "magnitudeValue": 1406,
+      "magnitudeUnit": "acres",
+      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-CAENF-035548"
+    },
+    {
+      "id": "EONET_26665",
+      "title": "Prescribed Fire RX D7 Second Skinny Landings, Mineral, Montana",
+      "categories": [
+        "Wildfires"
+      ],
+      "observedAt": "2026-11-16T09:41:00.000Z",
+      "geometryType": "Point",
+      "position": {
+        "longitude": -114.752017,
+        "latitude": 47.122717
+      },
+      "magnitudeValue": 542,
+      "magnitudeUnit": "acres",
+      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-MTLNF-260581"
+    },
+    {
+      "id": "EONET_26575",
+      "title": "Prescribed Fire Elk/Clark Piles RX, Coconino, Arizona",
+      "categories": [
+        "Wildfires"
+      ],
+      "observedAt": "2026-11-16T09:06:00.000Z",
+      "geometryType": "Point",
+      "position": {
+        "longitude": -111.578139,
+        "latitude": 35.050444
+      },
+      "magnitudeValue": 979,
+      "magnitudeUnit": "acres",
+      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-AZCOF-001646"
+    },
+    {
+      "id": "EONET_26465",
+      "title": "Wildfire Range 47, Forrest, Mississippi",
+      "categories": [
+        "Wildfires"
+      ],
+      "observedAt": "2026-11-13T15:18:00.000Z",
+      "geometryType": "Point",
+      "position": {
+        "longitude": -89.159329,
+        "latitude": 31.099822
+      },
+      "magnitudeValue": 2378.77,
+      "magnitudeUnit": "acres",
+      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-MSMNF-000723"
+    },
+    {
+      "id": "EONET_26464",
+      "title": "Wildfire 201W, Perry, Mississippi",
+      "categories": [
+        "Wildfires"
+      ],
+      "observedAt": "2026-11-13T13:31:00.000Z",
+      "geometryType": "Point",
+      "position": {
+        "longitude": -89.079783,
+        "latitude": 31.119783
+      },
+      "magnitudeValue": 2700,
+      "magnitudeUnit": "acres",
+      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-MSMNF-000720"
+    },
+    {
+      "id": "EONET_26469",
+      "title": "Prescribed Fire rx-Northern Scuppernong, Waukesha, Wisconsin",
+      "categories": [
+        "Wildfires"
+      ],
+      "observedAt": "2026-11-13T10:30:00.000Z",
+      "geometryType": "Point",
+      "position": {
+        "longitude": -88.4829256,
+        "latitude": 42.9241779
+      },
+      "magnitudeValue": 1401.8,
+      "magnitudeUnit": "acres",
+      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-WIWIS-RX3504"
+    },
+    {
+      "id": "EONET_26467",
+      "title": "Prescribed Fire 3R RX - KRUMM MP, Stevens, Washington",
+      "categories": [
+        "Wildfires"
+      ],
+      "observedAt": "2026-11-12T11:59:00.000Z",
+      "geometryType": "Point",
+      "position": {
+        "longitude": -117.533129,
+        "latitude": 48.402056
+      },
+      "magnitudeValue": 500,
+      "magnitudeUnit": "acres",
+      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-WACOF-002229"
+    },
+    {
+      "id": "EONET_26468",
+      "title": "Prescribed Fire Holly Springs 119-1 &amp; 84-2 RX, Lafayette, Mississippi",
+      "categories": [
+        "Wildfires"
+      ],
+      "observedAt": "2026-11-12T09:20:00.000Z",
+      "geometryType": "Point",
+      "position": {
+        "longitude": -89.421184,
+        "latitude": 34.49329
+      },
+      "magnitudeValue": 729,
+      "magnitudeUnit": "acres",
+      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-MSMNF-000714"
     },
     {
       "id": "EONET_26331",
@@ -35,22 +243,6 @@
       "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-MSMNF-000713"
     },
     {
-      "id": "EONET_26157",
-      "title": "Typhoon Cempaka",
-      "categories": [
-        "Severe Storms"
-      ],
-      "observedAt": "2026-11-11T12:00:00.000Z",
-      "geometryType": "Point",
-      "position": {
-        "longitude": 154.1,
-        "latitude": 30.2
-      },
-      "magnitudeValue": 65,
-      "magnitudeUnit": "kts",
-      "sourceUrl": "https://www.metoc.navy.mil/jtwc/products/wp3126.tcw"
-    },
-    {
       "id": "EONET_26332",
       "title": "Prescribed Fire Bienville CPT 29 Sub 2 RX, Scott, Mississippi",
       "categories": [
@@ -67,6 +259,38 @@
       "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-MSMNF-000709"
     },
     {
+      "id": "EONET_26576",
+      "title": "Prescribed Fire TSK Compartment 6 RX, Macon, Alabama",
+      "categories": [
+        "Wildfires"
+      ],
+      "observedAt": "2026-11-11T08:18:00.000Z",
+      "geometryType": "Point",
+      "position": {
+        "longitude": -85.653222,
+        "latitude": 32.446972
+      },
+      "magnitudeValue": 503,
+      "magnitudeUnit": "acres",
+      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-ALALF-000525"
+    },
+    {
+      "id": "EONET_26577",
+      "title": "Prescribed Fire Strawberry RX, Wasatch, Utah",
+      "categories": [
+        "Wildfires"
+      ],
+      "observedAt": "2026-11-10T17:06:00.000Z",
+      "geometryType": "Point",
+      "position": {
+        "longitude": -111.2668,
+        "latitude": 40.31
+      },
+      "magnitudeValue": 635,
+      "magnitudeUnit": "acres",
+      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-UTUWF-200865"
+    },
+    {
       "id": "EONET_26333",
       "title": "Prescribed Fire Compartment 170 RX, Greene, Georgia",
       "categories": [
@@ -81,6 +305,22 @@
       "magnitudeValue": 643,
       "magnitudeUnit": "acres",
       "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-GACHF-260217"
+    },
+    {
+      "id": "EONET_26663",
+      "title": "Prescribed Fire 3R RX - ROCKY MP, Stevens, Washington",
+      "categories": [
+        "Wildfires"
+      ],
+      "observedAt": "2026-11-09T11:50:00.000Z",
+      "geometryType": "Point",
+      "position": {
+        "longitude": -117.618779,
+        "latitude": 48.387611
+      },
+      "magnitudeValue": 550,
+      "magnitudeUnit": "acres",
+      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-WACOF-002230"
     },
     {
       "id": "EONET_26258",
@@ -1361,247 +1601,7 @@
       "magnitudeValue": 887,
       "magnitudeUnit": "acres",
       "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-AZASF-000944"
-    },
-    {
-      "id": "EONET_24716",
-      "title": "Prescribed Fire D7 Arab RX, Apache, Arizona",
-      "categories": [
-        "Wildfires"
-      ],
-      "observedAt": "2026-09-14T10:57:00.000Z",
-      "geometryType": "Point",
-      "position": {
-        "longitude": -109.725244,
-        "latitude": 34.210496
-      },
-      "magnitudeValue": 674,
-      "magnitudeUnit": "acres",
-      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-AZASF-000943"
-    },
-    {
-      "id": "EONET_24712",
-      "title": "Prescribed Fire D7 Apprentice RX, Apache, Arizona",
-      "categories": [
-        "Wildfires"
-      ],
-      "observedAt": "2026-09-14T10:52:00.000Z",
-      "geometryType": "Point",
-      "position": {
-        "longitude": -109.821408,
-        "latitude": 34.183939
-      },
-      "magnitudeValue": 2375,
-      "magnitudeUnit": "acres",
-      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-AZASF-000942"
-    },
-    {
-      "id": "EONET_24717",
-      "title": "Prescribed Fire D6 Wallow West Unit 6 RX, Apache, Arizona",
-      "categories": [
-        "Wildfires"
-      ],
-      "observedAt": "2026-09-13T17:13:00.000Z",
-      "geometryType": "Point",
-      "position": {
-        "longitude": -109.4382,
-        "latitude": 33.7988
-      },
-      "magnitudeValue": 7605,
-      "magnitudeUnit": "acres",
-      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-AZASF-000940"
-    },
-    {
-      "id": "EONET_24486",
-      "title": "Wildfire GRACEMONT, Caddo, Oklahoma",
-      "categories": [
-        "Wildfires"
-      ],
-      "observedAt": "2026-09-13T15:33:00.000Z",
-      "geometryType": "Point",
-      "position": {
-        "longitude": -98.236762,
-        "latitude": 35.322764
-      },
-      "magnitudeValue": 2665,
-      "magnitudeUnit": "acres",
-      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-OKANA-002871"
-    },
-    {
-      "id": "EONET_24498",
-      "title": "Wildfire Star Lake, Jefferson, Texas",
-      "categories": [
-        "Wildfires"
-      ],
-      "observedAt": "2026-09-11T19:36:00.000Z",
-      "geometryType": "Point",
-      "position": {
-        "longitude": -94.158617,
-        "latitude": 29.664158
-      },
-      "magnitudeValue": 16412,
-      "magnitudeUnit": "acres",
-      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-TXMCR-000378"
-    },
-    {
-      "id": "EONET_24489",
-      "title": "Wildfire LUCAS, Lake, California",
-      "categories": [
-        "Wildfires"
-      ],
-      "observedAt": "2026-09-10T17:23:00.000Z",
-      "geometryType": "Point",
-      "position": {
-        "longitude": -123.002756,
-        "latitude": 39.231856
-      },
-      "magnitudeValue": 4128,
-      "magnitudeUnit": "acres",
-      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-CALNU-016127"
-    },
-    {
-      "id": "EONET_24510",
-      "title": "Wildfire LUCAS, Lake, California",
-      "categories": [
-        "Wildfires"
-      ],
-      "observedAt": "2026-09-10T12:18:00.000Z",
-      "geometryType": "Point",
-      "position": {
-        "longitude": -123.003217,
-        "latitude": 39.233117
-      },
-      "magnitudeValue": 1099,
-      "magnitudeUnit": "acres",
-      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-CAMEU-010693"
-    },
-    {
-      "id": "EONET_24503",
-      "title": "Wildfire RAY COAKER, Washington, Alabama",
-      "categories": [
-        "Wildfires"
-      ],
-      "observedAt": "2026-09-09T21:33:00.000Z",
-      "geometryType": "Point",
-      "position": {
-        "longitude": -88.3208333,
-        "latitude": 31.3738889
-      },
-      "magnitudeValue": 707,
-      "magnitudeUnit": "acres",
-      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-ALALS-260909-4"
-    },
-    {
-      "id": "EONET_24189",
-      "title": "Wildfire MEERS, Comanche, Oklahoma",
-      "categories": [
-        "Wildfires"
-      ],
-      "observedAt": "2026-09-08T16:57:00.000Z",
-      "geometryType": "Point",
-      "position": {
-        "longitude": -98.67792,
-        "latitude": 34.840579
-      },
-      "magnitudeValue": 914,
-      "magnitudeUnit": "acres",
-      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-OKANA-002798"
-    },
-    {
-      "id": "EONET_24185",
-      "title": "Wildfire Kurk, San Saba, Texas",
-      "categories": [
-        "Wildfires"
-      ],
-      "observedAt": "2026-09-08T16:39:00.000Z",
-      "geometryType": "Point",
-      "position": {
-        "longitude": -98.653084,
-        "latitude": 31.060181
-      },
-      "magnitudeValue": 1000,
-      "magnitudeUnit": "acres",
-      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-TXTXS-268233"
-    },
-    {
-      "id": "EONET_24192",
-      "title": "Wildfire PINTO, Stephens, Oklahoma",
-      "categories": [
-        "Wildfires"
-      ],
-      "observedAt": "2026-09-08T12:44:00.000Z",
-      "geometryType": "Point",
-      "position": {
-        "longitude": -97.5925,
-        "latitude": 34.413611
-      },
-      "magnitudeValue": 553,
-      "magnitudeUnit": "acres",
-      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-OKCHA-002788"
-    },
-    {
-      "id": "EONET_24187",
-      "title": "Wildfire Moonshine, Albany, Wyoming",
-      "categories": [
-        "Wildfires"
-      ],
-      "observedAt": "2026-09-07T19:58:00.000Z",
-      "geometryType": "Point",
-      "position": {
-        "longitude": -105.321617,
-        "latitude": 41.95365
-      },
-      "magnitudeValue": 2000,
-      "magnitudeUnit": "acres",
-      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-WYHDD-000478"
-    },
-    {
-      "id": "EONET_24100",
-      "title": "Wildfire S7, Broward, Florida",
-      "categories": [
-        "Wildfires"
-      ],
-      "observedAt": "2026-09-04T15:16:00.000Z",
-      "geometryType": "Point",
-      "position": {
-        "longitude": -80.4997222,
-        "latitude": 26.3258333
-      },
-      "magnitudeValue": 884,
-      "magnitudeUnit": "acres",
-      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-FLFLS-1800147"
-    },
-    {
-      "id": "EONET_24096",
-      "title": "Wildfire Needles, Oglala Lakota, South Dakota",
-      "categories": [
-        "Wildfires"
-      ],
-      "observedAt": "2026-09-04T13:53:00.000Z",
-      "geometryType": "Point",
-      "position": {
-        "longitude": -102.311123,
-        "latitude": 43.30421421
-      },
-      "magnitudeValue": 6017.81,
-      "magnitudeUnit": "acres",
-      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-SDPRA-000151"
-    },
-    {
-      "id": "EONET_24095",
-      "title": "Incident Complex Rattlesnake Complex, Prairie, Montana",
-      "categories": [
-        "Wildfires"
-      ],
-      "observedAt": "2026-09-04T12:59:00.000Z",
-      "geometryType": "Point",
-      "position": {
-        "longitude": -104.927967,
-        "latitude": 46.586036
-      },
-      "magnitudeValue": 15582,
-      "magnitudeUnit": "acres",
-      "sourceUrl": "https://irwin.doi.gov/observer/incidents/2026-MTEAS-000786"
     }
   ],
-  "fetchedAt": "2026-11-14T19:41:53.798Z"
+  "fetchedAt": "2026-11-28T09:15:26.213Z"
 }

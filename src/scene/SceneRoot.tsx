@@ -7,6 +7,7 @@ import { maxPixelRatio } from '../lib/device';
 import { useViewSettings, type RenderQuality } from './viewSettings';
 import { useCaptureFrame } from './captureFrame';
 import { SceneErrorBoundary } from './SceneErrorBoundary';
+import { useLanguage } from '../ui/i18n';
 
 /**
  * Scene clear colour per theme. The light value is kept off pure white on
@@ -161,12 +162,15 @@ function ContextMonitor({ onLost, onRestored }: { onLost: () => void; onRestored
 }
 
 function SceneStatusNotice({ status, reducedDpr }: { status: SceneStatus; reducedDpr: number | null }) {
+  const language = useLanguage((state) => state.language);
   if (status === 'ready' && reducedDpr === null) return null;
   const text = status === 'booting'
-    ? 'Initializing observatory renderer…'
+    ? (language === 'tr' ? 'Gözlemevi işleyicisi başlatılıyor…' : 'Initializing observatory renderer…')
     : status === 'recovering'
-      ? 'Restoring WebGL scene…'
-      : `Rendering adjusted to ${reducedDpr}× pixel density to stay responsive.`;
+      ? (language === 'tr' ? 'WebGL sahnesi kurtarılıyor…' : 'Restoring WebGL scene…')
+      : language === 'tr'
+        ? `Akıcılık için piksel yoğunluğu ${reducedDpr}× olarak ayarlandı.`
+        : `Rendering adjusted to ${reducedDpr}× pixel density to stay responsive.`;
   return (
     <p
       role="status"

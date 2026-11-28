@@ -21,8 +21,18 @@ export interface DeepSkyLookup {
 }
 
 export async function lookupDeepSkyObject(query: string, signal?: AbortSignal): Promise<DeepSkyLookup> {
-  const snapshotMap = await fetchStaticSnapshot<Record<string, DeepSkyLookup>>('deep-sky.json', signal);
   const needle = query.trim().toLowerCase();
+  if (!needle) {
+    return {
+      kind: 'not-found',
+      query: '',
+      aliases: [],
+      record: null,
+      sourceUrl: 'https://ned.ipac.caltech.edu/Docs::API/',
+      fetchedAt: new Date().toISOString()
+    };
+  }
+  const snapshotMap = await fetchStaticSnapshot<Record<string, DeepSkyLookup>>('deep-sky.json', signal);
   const direct = snapshotMap[needle];
   if (direct) return direct;
 

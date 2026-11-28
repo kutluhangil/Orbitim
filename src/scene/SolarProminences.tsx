@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useSolarActivity } from './solarActivity';
@@ -57,6 +57,12 @@ export function SolarProminences({ radius }: { radius: number }) {
       };
     });
   }, [radius, sourceLocation]);
+
+  useEffect(() => {
+    return () => {
+      for (const p of prominences) p.geometry.dispose();
+    };
+  }, [prominences]);
 
   useFrame(({ clock }) => {
     const intensity = THREE.MathUtils.smoothstep(activity, 0.035, 0.85);

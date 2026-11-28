@@ -9,8 +9,11 @@ import { useViewSettings } from '../../scene/viewSettings';
 const loader = new THREE.TextureLoader();
 const cache = new Map<string, THREE.Texture>();
 const pending = new Map<string, Promise<THREE.Texture>>();
+/** URLs requested for release while still in flight; disposed immediately on arrival. */
+const releasedWhilePending = new Set<string>();
 
 function load(url: string, colorSpace: THREE.ColorSpace): Promise<THREE.Texture> {
+  releasedWhilePending.delete(url);
   const cached = cache.get(url);
   if (cached) return Promise.resolve(cached);
   const inFlight = pending.get(url);
@@ -20,18 +23,24 @@ function load(url: string, colorSpace: THREE.ColorSpace): Promise<THREE.Texture>
     loader.load(
       url,
       (texture) => {
+        pending.delete(url);
+        if (releasedWhilePending.delete(url)) {
+          texture.dispose();
+          reject(new Error(`Texture released before arrival: ${url}`));
+          return;
+        }
         texture.colorSpace = colorSpace;
         texture.anisotropy = 16;
         texture.minFilter = THREE.LinearMipmapLinearFilter;
         texture.magFilter = THREE.LinearFilter;
         texture.generateMipmaps = true;
         cache.set(url, texture);
-        pending.delete(url);
         resolve(texture);
       },
       undefined,
       () => {
         pending.delete(url);
+        releasedWhilePending.delete(url);
         reject(new Error(`Texture failed to load: ${url}`));
       }
     );
@@ -42,6 +51,7 @@ function load(url: string, colorSpace: THREE.ColorSpace): Promise<THREE.Texture>
 
 function release(url: string | undefined): void {
   if (!url) return;
+  if (pending.has(url)) releasedWhilePending.add(url);
   const texture = cache.get(url);
   if (!texture) return;
   texture.dispose();
@@ -52,7 +62,7 @@ function releaseNearTextures(set: BodyTextureSet): void {
   // The far level stays cached: it is what the body falls back to, and it is
   // small enough that keeping every one costs little.
   if (set.map.near !== set.map.far) release(set.map.near);
-  if (set.emissiveMap && set.emissiveMap.near !== set.emissiveMap.far) release(set.emissiveMap.near);
+  release(set.emissiveMap);
   if (typeof set.normalMap === 'string') {
     release(set.normalMap);
   } else if (set.normalMap && set.normalMap.near !== set.normalMap.far) {
@@ -123,8 +133,8 @@ export function useBodyTexture(id: BodyId, requestedLod: Lod): BodyTextures {
         load(albedoUrl, THREE.SRGBColorSpace),
         // Normal maps store tangent-space XYZ vectors, so they must stay linear.
         normalUrl ? load(normalUrl, THREE.NoColorSpace) : Promise.resolve(null),
-        set.emissiveMap && highQuality
-          ? load(set.emissiveMap[level], THREE.SRGBColorSpace)
+        set.emissiveMap && level === 'near' && highQuality
+          ? load(set.emissiveMap, THREE.SRGBColorSpace)
           : Promise.resolve(null),
         // The cloud plate is a density field used by alpha, displacement and
         // shadow samplers, not an albedo image. sRGB decoding would square away

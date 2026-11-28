@@ -35,7 +35,8 @@ export function sceneToAu(units: number): number {
   if (units <= 0) return 0;
   let lo = 0;
   let hi = 100;
-  for (let i = 0; i < 60; i++) {
+  while (auToScene(hi) < units) hi *= 2;
+  for (let i = 0; i < 64; i++) {
     const mid = (lo + hi) / 2;
     if (auToScene(mid) < units) lo = mid;
     else hi = mid;
@@ -71,12 +72,23 @@ export function moonOrbitToScene(
   parentRadiusKm: number,
   parentRingsOuterRadii?: number
 ): number {
-  // Keep every moon whose real orbit clears a planet's ring envelope outside
-  // that visual ring boundary in scene units as well (e.g. Miranda outside
-  // Uranus's 3.98 R_U Mu ring and Mimas outside Saturn's 2.27 R_S A ring).
-  const ringAnchor = parentRingsOuterRadii ? parentRingsOuterRadii * 0.82 : 1.8;
-  const floor = parentSceneRadius * Math.max(1.8, ringAnchor);
-  return floor * (1 + 0.275 * Math.log(km / parentRadiusKm));
+  const ratio = Math.max(1.01, km / parentRadiusKm);
+  // Start cleanly beyond the parent disc or ring envelope, then expand with a
+  // parent-scaled log span so giant-planet moon systems never interpenetrate
+  // at exaggerated moon radii while Earth's distant Moon stays well inside the
+  // Earth-Venus corridor.
+  if (parentRingsOuterRadii) {
+    const minClear = parentSceneRadius * (parentRingsOuterRadii + 0.15);
+    const refRatio = Math.max(1, parentRingsOuterRadii * 0.9);
+    const excessLog = Math.log(Math.max(1.01, ratio / refRatio));
+    const spread = Math.max(8.2, parentSceneRadius * 1.48);
+    return minClear + spread * excessLog;
+  }
+  const minClear = parentSceneRadius * 1.65;
+  const logRatio = Math.log(ratio);
+  const softLog = logRatio / (1 + 0.1 * logRatio);
+  const spread = 1.82 * Math.pow(parentSceneRadius / EARTH_SCENE_RADIUS, 1.5);
+  return minClear + spread * softLog;
 }
 
 /**

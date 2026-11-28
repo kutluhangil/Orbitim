@@ -46,8 +46,19 @@ export interface SmallBodyLookup {
 }
 
 export async function lookupSmallBody(query: string, signal?: AbortSignal): Promise<SmallBodyLookup> {
-  const snapshotMap = await fetchStaticSnapshot<Record<string, SmallBodyLookup>>('small-body.json', signal);
   const needle = query.trim().toLowerCase();
+  if (!needle) {
+    return {
+      kind: 'not-found',
+      query: '',
+      matches: [],
+      record: null,
+      source: 'NASA/JPL Small-Body Database (SBDB) API',
+      sourceUrl: 'https://ssd-api.jpl.nasa.gov/doc/sbdb.html',
+      fetchedAt: new Date().toISOString()
+    };
+  }
+  const snapshotMap = await fetchStaticSnapshot<Record<string, SmallBodyLookup>>('small-body.json', signal);
   const direct = snapshotMap[needle];
   if (direct) return direct;
 
