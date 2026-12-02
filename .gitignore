@@ -24,3 +24,7 @@ playwright-report
 *.njsproj
 *.sln
 *.sw?
+
+# Server deploy secrets (deploy/README.md)
+deploy/tunnel.env
+deploy/.env

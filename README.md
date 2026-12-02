@@ -3,7 +3,7 @@
 <img src="docs/media/hero.svg" alt="Orbitim — Jupiter with Io, Europa and Ganymede circling at their 1:2:4 resonance, a clock scrubber and a shareable moment" width="100%">
 
 <p>
-  <a href="https://kutluhangil.github.io/Orbitim/"><img alt="Live demo" src="https://img.shields.io/badge/live%20demo-open%20the%20sky-3ef0ff?style=for-the-badge&labelColor=03121a"></a>
+  <a href="https://orbitim.kutluhangil.dev/"><img alt="Live demo" src="https://img.shields.io/badge/live%20demo-open%20the%20sky-3ef0ff?style=for-the-badge&labelColor=03121a"></a>
   <img alt="React Three Fiber" src="https://img.shields.io/badge/React%20Three%20Fiber-three.js-ff9f43?style=for-the-badge&labelColor=03121a">
   <img alt="astronomy-engine" src="https://img.shields.io/badge/ephemeris-VSOP87-8a7dff?style=for-the-badge&labelColor=03121a">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-3ef0ff?style=for-the-badge&labelColor=03121a">
@@ -12,7 +12,7 @@
 <p><em>The Solar System where it actually is, right now: thirty bodies, seventeen satellite groups and five comets, in a browser tab.<br>
 Real ephemeris, live orbital elements and NASA 8K imagery, with nothing simulated and no account.</em></p>
 
-<a href="https://kutluhangil.github.io/Orbitim/"><img src="public/screenshots/globe_preview.png" alt="Earth with live satellite constellations around it" width="100%"></a>
+<a href="https://orbitim.kutluhangil.dev/"><img src="public/screenshots/globe_preview.png" alt="Earth with live satellite constellations around it" width="100%"></a>
 
 </div>
 
@@ -119,6 +119,8 @@ npm run test:e2e       # Playwright regression suite
 ```
 
 The core scene needs no environment variables and builds as a 100% static GitHub Pages bundle via `.github/workflows/deploy.yml` (set optional `NASA_API_KEY` in GitHub repository secrets if desired for DONKI refresh, or supply a personal key in the Space Weather card).
+
+The live site runs on a home server (`macmini-server`) behind Cloudflare Tunnel at [orbitim.kutluhangil.dev](https://orbitim.kutluhangil.dev). `scripts/deploy-server.sh` installs `deploy/build.sh` on the server, which downloads `main` from GitHub, refreshes the snapshots and builds into `/srv/data/apps/orbitim/releases` on the 1 TB disk; nginx (`deploy/compose.yaml`) serves the `current` release, and a cron job rebuilds every morning at 09:15 TSİ. The GitHub Pages workflow keeps a mirror build. Push to `main` before deploying: the server builds what is on GitHub.
 
 ```
 src/components/ui/ WebGL2 Halftone Nebula landing component
