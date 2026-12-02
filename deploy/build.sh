@@ -13,7 +13,7 @@ node scripts/sync-snapshots.mjs || echo "snapshot refresh failed; building with 
 VITE_BASE_PATH=/ npm run build
 mv dist "/work/releases/$rel"
 cd /work/releases
-ln -sfn "$rel" current.tmp && mv -f current.tmp current
+ln -sfn "$rel" current
 ls -1d r-* | sort -r | tail -n +3 | xargs -r rm -rf
 rm -rf /work/src
 echo "orbitim: serving $rel"
