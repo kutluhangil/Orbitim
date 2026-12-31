@@ -4,10 +4,12 @@ import { ALL_BODIES, type BodyId } from '../lib/ephemeris/bodies';
 import { COMETS } from '../data/comets';
 import { MINOR_BODIES } from '../data/minorBodies';
 import { SPACECRAFT } from '../data/spacecraft';
+import { DEEP_SKY_SKY_MARKERS } from '../data/deepSkySkyMarkers';
 import { useFlight } from '../flight/useFlight';
 import { useSpacecraftSelection } from '../scene/spacecraftSelection';
 import { useMinorObjectSelection } from '../scene/minorObjectSelection';
 import { useSatelliteSelection } from '../scene/satelliteSelection';
+import { useDeepSkySelection } from '../scene/deepSkySelection';
 import { localizedBodyKind, localizedBodyName, useTranslation } from './i18n';
 
 interface QuickSearchProps {
@@ -18,7 +20,8 @@ type SearchItem =
   | { kind: 'body'; id: BodyId; title: string; subtitle: string; color: string; search: string }
   | { kind: 'spacecraft'; id: string; title: string; subtitle: string; color: string; search: string }
   | { kind: 'comet'; id: string; title: string; subtitle: string; color: string; search: string }
-  | { kind: 'minor'; id: string; title: string; subtitle: string; color: string; search: string };
+  | { kind: 'minor'; id: string; title: string; subtitle: string; color: string; search: string }
+  | { kind: 'deepsky'; id: string; title: string; subtitle: string; color: string; search: string };
 
 export function QuickSearch({ onClose }: QuickSearchProps) {
   const { language, t } = useTranslation();
@@ -70,7 +73,19 @@ export function QuickSearch({ onClose }: QuickSearchProps) {
       search: `${m.id} ${m.name} ${m.designation} ${m.klass} asteroid asteroit`.toLowerCase()
     }));
 
-    return [...bodies, ...craft, ...comets, ...minors];
+    const deepSky: SearchItem[] = DEEP_SKY_SKY_MARKERS.map((d) => {
+      const copy = d[language];
+      return {
+        kind: 'deepsky',
+        id: d.id,
+        title: `${d.code} · ${copy.name}`,
+        subtitle: `${copy.kind} · ${copy.distance}`,
+        color: d.color,
+        search: `${d.id} ${d.code} ${d.en.name} ${d.tr.name} ${copy.kind} messier galaxy nebula derin uzay`.toLowerCase()
+      };
+    });
+
+    return [...bodies, ...craft, ...comets, ...minors, ...deepSky];
   }, [language]);
 
   const filtered = useMemo(() => {
@@ -92,13 +107,20 @@ export function QuickSearch({ onClose }: QuickSearchProps) {
     if (item.kind === 'body') {
       useSpacecraftSelection.getState().clear();
       useMinorObjectSelection.getState().clear();
+      useDeepSkySelection.getState().clear();
       useFlight.getState().flyTo(item.id);
     } else if (item.kind === 'spacecraft') {
       useMinorObjectSelection.getState().clear();
+      useDeepSkySelection.getState().clear();
       useSpacecraftSelection.getState().select(item.id);
       useFlight.getState().returnToOverview();
+    } else if (item.kind === 'deepsky') {
+      useSpacecraftSelection.getState().clear();
+      useMinorObjectSelection.getState().clear();
+      useDeepSkySelection.getState().select(item.id);
     } else {
       useSpacecraftSelection.getState().clear();
+      useDeepSkySelection.getState().clear();
       useMinorObjectSelection.getState().select(item.kind, item.id);
       useFlight.getState().returnToOverview();
     }

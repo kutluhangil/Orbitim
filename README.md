@@ -34,10 +34,11 @@ The rest of the system is filled in too: five comets on their real orbits with t
 |---|---|
 | **Halftone Nebula landing** | Interactive WebGL2 pixel-art nebula title screen (`halftone-nebula`) with pointer lens light, click ripples and one-click entry into the 3D Solar System. |
 | **Real positions** | VSOP87 and the lunar theory via `astronomy-engine`; 14 outer moons from 2026-epoch JPL Horizons Laplace elements; IAU prime-meridian spin & tidal locking. |
-| **Live satellites** | CelesTrak element sets, SGP4-propagated in your browser every frame (with Starlink pass scans in a web worker), 17 switchable groups with live counts and data-age readouts. |
-| **Deep-space probes & L2** | Voyager 1, Voyager 2, New Horizons, Parker Solar Probe and James Webb (at Sun–Earth L2) with velocity-propagated JPL Horizons vectors, launch-date gating, 3D models and a Mission Dossier. |
-| **Comets and minor planets** | Clickable Halley, Encke, 67P, Hale–Bopp and NEOWISE plus dwarf planets and named asteroids with live + JPL SBDB dossiers, and a prograde ecliptic main belt with Kirkwood gaps. |
-| **Scrubbable clock & ⌘K search** | Pause, run forward or in reverse, jump to any UTC date/time, or press `⌘K` to fly to any of 53 tracked bodies, comets, asteroids and spacecraft. |
+| **Live satellites** | CelesTrak element sets, SGP4-propagated off the main thread in a dedicated web worker with transferable buffers, 17 switchable groups with live counts and data-age readouts. |
+| **Deep-space probes & DSN Now** | 10 deep-space missions — Voyager 1/2, New Horizons, Parker Solar Probe, James Webb (L2), BepiColombo, Europa Clipper, JUICE, Psyche and MMX — with JPL Horizons vectors, live NASA/JPL Deep Space Network antenna links & 3D light-speed radio beams. |
+| **Comets and minor planets** | Clickable Halley, Encke, 67P, Hale–Bopp and NEOWISE plus dwarf planets and named asteroids with full-precision JPL SBDB dossiers, and a zero-CPU GPU-instanced main belt with Kirkwood gaps. |
+| **Scale 1:1, Comparator & Ruler** | Switch between compressed navigation and true 1:1 local planet–moon scale, compare any two of 30 worlds at exact equatorial ratio, or measure instantaneous 3D distance & travel time between any two worlds or spacecraft. |
+| **Eclipse Director & Cinema mode** | One-click aligned camera flights for solar eclipses, lunar eclipses, planetary transits and Galilean moon shadow transits; press `H` for distraction-free Cinema Mode or `⌘K` to search 68+ bodies, probes, comets, asteroids and Messier objects. |
 | **Shareable moments** | Share copies a link to the exact instant, rate and constellations on screen. |
 | **Three modes** | *Explore*, *Scientific* (room to read the terminator and the numbers) and *Now* (time-stamped observation layers): the same scene with more or less proof around it. |
 | **Apple Liquid Glass HUD** | Translucent frosted-glass top controls, side inspector drawer, body rail and time bar designed to stay clear of the 3D sky. |
@@ -47,9 +48,9 @@ The rest of the system is filled in too: five comets on their real orbits with t
 | **Time journeys** | Jump to measured moments in the record and see the sky as it was. |
 | **Sonification** | A short, user-triggered sound for an upcoming sky event: pitch maps the days until it, pulses map its class, both explained on screen. |
 | **Close-up models** | NASA 3D Resources models for selected moons and deep-space craft, loaded only when you visit or inspect them. |
-| **Sun & deep space** | HDR animated solar photosphere, GLSL corona glow and prominences, paired with an astronomically aligned Milky Way backdrop and DPR-crisp GLSL starfield; Earth's cloud shell moves with simulation time. |
-| **Space weather** | NASA DONKI snapshot refreshed on deploy, with optional user-supplied NASA API key in the browser for direct live polling. |
-| **4K / 8K rendering** | Selectable `Auto` / `4K` / `8K` quality tiers boosting DPR, sphere tessellation, 8K textures, micro-relief normals, and lossless 4K/8K PNG export. |
+| **White G2V Sun & physical space** | True 5 772 K white G2V solar photosphere with Neckel & Labs spectral limb darkening, Thomson K-corona and AgX tone mapping (plus SDO EUV 171 Å toggle), paired with 19,054 real Hipparcos stars, 88 IAU constellations, clickable Messier sky markers, Lommel-Seeliger regolith, planetshine, aurora and 4-planet rings. |
+| **Live Earth & Space Weather** | Date-selectable NASA EOSDIS GIBS daily Earth layers (VIIRS True Color, Active Fires, MODIS Aerosols, Cloud Temp, GHRSST Sea Temp, Earth at Night), DSCOVR EPIC, EONET and NASA DONKI space weather. |
+| **4K / 8K KTX2 rendering** | Basis Universal KTX2 GPU textures, 94% meshopt-compressed GLBs, selectable `Auto` / `4K` / `8K` quality tiers and lossless 4K/8K PNG export. |
 | **Mobile cockpit** | On phones the scene tools fold into a single accessible cockpit: mode, orbits, sky lines, theme, language and sharing. |
 | **TR / EN** | Events, space weather, local sky and satellite files in both languages, with dates and numbers in the chosen locale. |
 
@@ -69,9 +70,10 @@ Below the 3D view sits an atlas of real archives served seamlessly on GitHub Pag
 | NASA media library | images.nasa.gov |
 | Find NASA datasets | Earthdata CMR collection search |
 | Planetary data targets | NASA PDS search API |
-| Earth from L1 | DSCOVR EPIC natural-colour images |
+| Earth from L1 & daily Earth | DSCOVR EPIC natural-colour images & NASA EOSDIS GIBS (VIIRS / MODIS / GHRSST) |
 | Earth events | NASA EONET |
-| The Sun today | SDO observations |
+| The Sun today | SDO HMI Continuum & AIA 171 / 304 Å observations |
+| Deep Space Network | NASA/JPL Deep Space Network Now live antenna telemetry |
 | Close approaches and small bodies | JPL CNEOS and SBDB |
 | Spacecraft trajectories | JPL Horizons |
 
@@ -102,7 +104,7 @@ flowchart LR
 
 ## Türkçe özet
 
-**Orbitim**, Güneş Sistemi'ni saatteki anın gerçek geometrisiyle gösteren gerçek zamanlı bir 3B sahne. Etkileşimli WebGL2 **Halftone Nebula** açılış ekranından sonra gezegen ve uydular VSOP87 efemerisiyle, Dünya çevresindeki 17 uydu grubu (Starlink, GPS, enkaz bulutları) canlı CelesTrak verisinden SGP4 ile her karede hesaplanıyor; Voyager 1/2, New Horizons, Parker Solar Probe ve L2'deki James Webb modelleri görev dosyalarıyla incelenebiliyor. HDR Güneş korona/prominansları, Samanyolu yıldız alanı, Apple Liquid Glass yüzen arayüz, 4K/8K render ve dışa aktarım, Jüpiter'de Laplace rezonansı, yerel gökyüzü, Starlink geçişleri ve GitHub Pages statik arşivlerinden beslenen ötegezegen/NASA atlası tek pakette sunuluyor. Hesap yok, tarayıcıda açık anahtar yok.
+**Orbitim**, Güneş Sistemi'ni saatteki anın gerçek geometrisiyle gösteren gerçek zamanlı bir 3B gözlemevi. Etkileşimli WebGL2 **Halftone Nebula** açılış ekranından sonra 30 gök cismi VSOP87/Horizons efemerisiyle, 17 yapay uydu grubu ayrı SGP4 Web Worker'ında, asteroit kuşağı GPU shader'ında çizilir; Voyager 1/2, New Horizons, Parker, JWST, BepiColombo, Europa Clipper, JUICE, Psyche ve MMX araçları canlı **NASA/JPL DSN Now** radyo bağlantılarıyla takip edilir. AgX ton haritalamalı gerçek beyaz 5 772 K G2V Güneş (ve SDO EUV 171 Å geçişi), 19.054 Hipparcos yıldızı, 88 IAU takımyıldızı, tıklanabilir Messier derin uzay işaretçileri, KTX2 GPU dokuları, Lokal 1:1 ölçek/karşılaştırıcı/mesafe cetveli, Tutulma Yönetmeni, Sinema Modu (`H`) ve tarih seçilebilir NASA GIBS Dünya katmanları tek pakette sunulur. Hesap yok, tarayıcıda açık anahtar yok.
 
 <img src="docs/media/divider.svg" width="100%" alt="">
 

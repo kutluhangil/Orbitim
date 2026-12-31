@@ -176,7 +176,7 @@ function SceneStatusNotice({ status, reducedDpr }: { status: SceneStatus; reduce
     <p
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed bottom-5 left-1/2 z-40 -translate-x-1/2 rounded-full border border-sky-300/20 bg-black/70 px-3.5 py-2 font-mono text-[9px] uppercase tracking-[0.13em] text-sky-100/80 shadow-lg shadow-black/30 backdrop-blur-xl"
+      className="pointer-events-none fixed left-1/2 top-[4.4rem] z-40 -translate-x-1/2 whitespace-nowrap rounded-full border border-sky-300/20 bg-black/70 px-3.5 py-1.5 font-mono text-[9px] uppercase tracking-[0.13em] text-sky-100/80 shadow-lg shadow-black/30 backdrop-blur-xl xl:top-[4.4rem]"
     >
       {text}
     </p>

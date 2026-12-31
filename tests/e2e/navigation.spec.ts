@@ -636,4 +636,54 @@ test.describe('Phase 5 scale, comparator, ruler and cinema mode', () => {
     await page.keyboard.press('h');
     await expect(page.getByRole('button', { name: 'Open Explore Atlas' })).toBeVisible();
   });
+
+  test('Phase 6: live DSN Now monitor, NASA GIBS daily Earth layers, and deep-sky NED dossier work cleanly', async ({ page }) => {
+    test.setTimeout(90_000);
+
+    await page.route('https://eyes.nasa.gov/dsn/data/dsn.xml*', async (route) => {
+      await route.fulfill({
+        contentType: 'application/xml',
+        body: `<dsn>
+          <station name="gdscc" friendlyName="Goldstone" timeUTC="1798698794000" timeZoneOffset="-28800000.0"/>
+          <station name="mdscc" friendlyName="Madrid" timeUTC="1798698794000" timeZoneOffset="3600000.0"/>
+          <dish name="DSS63" azimuthAngle="97" elevationAngle="26" windSpeed="5" isArray="false" activity="Spacecraft Telemetry">
+            <downSignal active="true" signalType="data" dataRate="160" frequency="0" band="X" power="-160" spacecraft="VGR1" spacecraftID="-31"/>
+            <target name="VGR1" id="31" uplegRange="-1" downlegRange="-1" rtlt="-1"/>
+          </dish>
+          <station name="cdscc" friendlyName="Canberra" timeUTC="1798698794000" timeZoneOffset="39600000.0"/>
+          <timestamp>1798698794000</timestamp>
+        </dsn>`
+      });
+    });
+
+    await enterDesktopSystem(page);
+
+    // 1. Now mode displays live DSN complexes & active Voyager 1 link
+    await page.getByRole('radio', { name: 'Now' }).click();
+    const dsn = page.getByRole('region', { name: 'Deep Space Network · Live' });
+    await expect(dsn).toBeVisible();
+    await expect(dsn.getByText('Madrid', { exact: true })).toBeVisible();
+    await expect(dsn.getByRole('button', { name: 'Voyager 1' })).toBeVisible();
+    await expect(dsn.getByText('DSS63 · X', { exact: true })).toBeVisible();
+
+    // 2. Quick Search resolves Messier M31 and opens the NASA/IPAC NED deep-sky dossier
+    await page.getByRole('button', { name: 'Quick search' }).click();
+    const search = page.getByRole('dialog', { name: 'Quick search' });
+    await search.getByRole('searchbox', { name: 'Quick search' }).fill('M31');
+    await search.getByRole('option', { name: /M31 · Andromeda Galaxy/ }).click();
+    const nedDialog = page.getByRole('dialog', { name: 'M31 · Andromeda Galaxy' });
+    await expect(nedDialog).toBeVisible();
+    await expect(nedDialog.getByText('NASA/IPAC NED record', { exact: true })).toBeVisible();
+    await expect(nedDialog.getByRole('link', { name: 'Open NED record' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(nedDialog).toBeHidden();
+
+    // 3. Earth Now displays date-selectable NASA GIBS daily satellite layers
+    await page.getByRole('button', { name: 'Visit Earth' }).click();
+    const gibs = page.getByRole('region', { name: 'Daily Earth layers · GIBS' });
+    await expect(gibs).toBeVisible();
+    await gibs.getByRole('button', { name: 'Active Fires' }).click();
+    await expect(gibs.getByRole('button', { name: 'Active Fires' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(gibs.getByRole('link', { name: 'Open in NASA Worldview' })).toBeVisible();
+  });
 });

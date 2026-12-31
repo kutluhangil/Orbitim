@@ -14,6 +14,9 @@ import { getHeliocentric } from '../../src/lib/ephemeris/positions.ts';
 import { getEquatorialSceneFrame, getSpinAngle, getSpinAxis, getTidalLockAngle, getVisibleSurfaceAngle } from '../../src/lib/ephemeris/rotation.ts';
 import { auToScene, heliocentricToScene, kmToSceneRadius, moonOrbitToScene, sceneToAu, trueLocalMoonOrbitToScene, trueLocalMoonRadiusToScene } from '../../src/lib/scale.ts';
 import { compareBodySizes, formatTravelDuration, measurePairSeparation } from '../../src/lib/ephemeris/measure.ts';
+import { formatDataRate, parseDsnXml } from '../../src/services/dsnNow.ts';
+import { buildGibsSnapshotUrl, clampGibsDate, GIBS_LAYERS, shiftGibsDate } from '../../src/services/gibs.ts';
+import { DEEP_SKY_SKY_MARKERS } from '../../src/data/deepSkySkyMarkers.ts';
 import { parseTLE } from '../../src/services/tle.ts';
 import { serializeShareState } from '../../src/lib/urlState.ts';
 
@@ -105,7 +108,8 @@ test('static GitHub Pages data snapshots exist and parse cleanly', async () => {
     'tess-candidates.json',
     'pds-targets.json',
     'small-body.json',
-    'deep-sky.json'
+    'deep-sky.json',
+    'dsn-now.json'
   ];
 
   for (const file of expectedFiles) {
@@ -401,4 +405,49 @@ test('Phase 5: all 10 spacecraft carry Horizons vectors, true-local scale preser
   assert.ok(shadow && shadow.focusBody === 'jupiter', 'Expected an upcoming Galilean moon shadow transit on Jupiter');
   const daysAhead = (shadow.date.getTime() - SAMPLE_DATE.getTime()) / 86_400_000;
   assert.ok(daysAhead >= 0 && daysAhead <= 4, `Galilean shadow transit should occur within 4 days, got ${daysAhead.toFixed(2)} d`);
+});
+
+test('Phase 6: DSN Now XML parser, GIBS daily Earth layers, and deep-sky celestial markers resolve cleanly', async () => {
+  const sampleXml = `<dsn>
+    <station name="mdscc" friendlyName="Madrid" timeUTC="1798698794000" timeZoneOffset="3600000.0"/>
+    <dish name="DSS63" azimuthAngle="97" elevationAngle="26" windSpeed="5" isArray="false" activity="Spacecraft Telemetry">
+      <downSignal active="true" signalType="data" dataRate="160" frequency="0" band="X" power="-160" spacecraft="VGR1" spacecraftID="-31"/>
+      <target name="VGR1" id="31" uplegRange="-1" downlegRange="-1" rtlt="-1"/>
+    </dish>
+    <station name="cdscc" friendlyName="Canberra" timeUTC="1798698794000" timeZoneOffset="39600000.0"/>
+    <dish name="DSS43" azimuthAngle="271" elevationAngle="38" windSpeed="11" isArray="false" activity="Spacecraft Telemetry">
+      <upSignal active="true" signalType="data" dataRate="0" frequency="0" band="X" power="18" spacecraft="NHPC" spacecraftID="-98"/>
+      <downSignal active="true" signalType="data" dataRate="749.4" frequency="0" band="X" power="-150" spacecraft="NHPC" spacecraftID="-98"/>
+      <target name="NHPC" id="98" uplegRange="-1" downlegRange="-1" rtlt="33000"/>
+    </dish>
+    <timestamp>1798698794000</timestamp>
+  </dsn>`;
+
+  const parsed = parseDsnXml(sampleXml, true);
+  assert.equal(parsed.stations.length, 2);
+  assert.equal(parsed.activeLinks.length, 2);
+  const vgr1 = parsed.activeLinks.find((l) => l.orbitimSpacecraftId === 'voyager1');
+  const nh = parsed.activeLinks.find((l) => l.orbitimSpacecraftId === 'newhorizons');
+  assert.ok(vgr1 && vgr1.dishName === 'DSS63' && vgr1.hasDownlink && !vgr1.hasUplink);
+  assert.ok(nh && nh.hasUplink && nh.hasDownlink && nh.rtltSeconds === 33000);
+  assert.equal(formatDataRate(160), '160 bps');
+  assert.equal(formatDataRate(28_590_000), '28.59 Mbps');
+
+  // Verify GIBS layer catalogue, URL construction & date bounds
+  assert.equal(GIBS_LAYERS.length, 6);
+  const now = new Date('2026-12-31T06:00:00Z');
+  assert.equal(clampGibsDate('2099-01-01', now), '2026-12-30');
+  assert.equal(clampGibsDate('2010-05-01', now), '2020-01-01');
+  assert.equal(shiftGibsDate('2026-12-29', -2, now), '2026-12-27');
+  const url = buildGibsSnapshotUrl('fires', '2026-12-29');
+  assert.ok(url.includes('wvs.earthdata.nasa.gov/api/v1/snapshot'));
+  assert.ok(url.includes('VIIRS_NOAA20_Thermal_Anomalies_375m_All'));
+
+  // Verify every celestial-sphere deep-sky marker resolves in deep-sky.json
+  const deepSky = JSON.parse(await fs.readFile(path.join(ROOT, 'public', 'data', 'deep-sky.json'), 'utf8'));
+  assert.ok(DEEP_SKY_SKY_MARKERS.length >= 10);
+  for (const marker of DEEP_SKY_SKY_MARKERS) {
+    const entry = deepSky[marker.nedQuery.toLowerCase()];
+    assert.ok(entry && entry.kind === 'resolved' && entry.record, `Missing NED record for sky marker ${marker.code}`);
+  }
 });

@@ -21,7 +21,7 @@
     },
     "source": "NASA/IPAC Extragalactic Database (NED)",
     "sourceUrl": "https://ned.ipac.caltech.edu/Docs::API/",
-    "fetchedAt": "2026-12-31T06:05:21.703Z"
+    "fetchedAt": "2026-12-31T06:38:55.238Z"
   },
   "ngc 1300": {
     "kind": "resolved",
@@ -45,7 +45,7 @@
     },
     "source": "NASA/IPAC Extragalactic Database (NED)",
     "sourceUrl": "https://ned.ipac.caltech.edu/Docs::API/",
-    "fetchedAt": "2026-12-31T06:05:23.482Z"
+    "fetchedAt": "2026-12-31T06:39:17.351Z"
   },
   "m87": {
     "kind": "resolved",
@@ -69,7 +69,7 @@
     },
     "source": "NASA/IPAC Extragalactic Database (NED)",
     "sourceUrl": "https://ned.ipac.caltech.edu/Docs::API/",
-    "fetchedAt": "2026-12-31T06:05:26.429Z"
+    "fetchedAt": "2026-12-31T06:39:11.537Z"
   },
   "arp 220": {
     "kind": "resolved",
@@ -93,7 +93,7 @@
     },
     "source": "NASA/IPAC Extragalactic Database (NED)",
     "sourceUrl": "https://ned.ipac.caltech.edu/Docs::API/",
-    "fetchedAt": "2026-12-31T06:05:29.074Z"
+    "fetchedAt": "2026-12-31T06:39:19.481Z"
   },
   "m51": {
     "kind": "resolved",
@@ -117,7 +117,7 @@
     },
     "source": "NASA/IPAC Extragalactic Database (NED)",
     "sourceUrl": "https://ned.ipac.caltech.edu/Docs::API/",
-    "fetchedAt": "2026-12-31T06:05:31.119Z"
+    "fetchedAt": "2026-12-31T06:39:07.073Z"
   },
   "m104": {
     "kind": "resolved",
@@ -141,7 +141,7 @@
     },
     "source": "NASA/IPAC Extragalactic Database (NED)",
     "sourceUrl": "https://ned.ipac.caltech.edu/Docs::API/",
-    "fetchedAt": "2026-12-31T06:05:33.742Z"
+    "fetchedAt": "2026-12-31T06:39:15.605Z"
   },
   "3c 273": {
     "kind": "resolved",
@@ -165,7 +165,7 @@
     },
     "source": "NASA/IPAC Extragalactic Database (NED)",
     "sourceUrl": "https://ned.ipac.caltech.edu/Docs::API/",
-    "fetchedAt": "2026-12-31T06:05:36.918Z"
+    "fetchedAt": "2026-12-31T06:39:22.096Z"
   },
   "m42": {
     "kind": "resolved",
@@ -189,7 +189,7 @@
     },
     "source": "NASA/IPAC Extragalactic Database (NED)",
     "sourceUrl": "https://ned.ipac.caltech.edu/Docs::API/",
-    "fetchedAt": "2026-12-31T06:05:39.285Z"
+    "fetchedAt": "2026-12-31T06:38:57.094Z"
   },
   "cartwheel galaxy": {
     "kind": "resolved",
@@ -213,6 +213,147 @@
     },
     "source": "NASA/IPAC Extragalactic Database (NED)",
     "sourceUrl": "https://ned.ipac.caltech.edu/Docs::API/",
-    "fetchedAt": "2026-12-31T06:05:41.197Z"
+    "fetchedAt": "2026-12-31T06:39:23.972Z"
+  },
+  "m45": {
+    "kind": "resolved",
+    "query": "M45",
+    "aliases": [
+      "MESSIER 045",
+      "PLEIADES"
+    ],
+    "record": {
+      "name": "MESSIER 045",
+      "objectTypeCode": "*Cl",
+      "rightAscensionDeg": 56.86908945866,
+      "declinationDeg": 24.10531257218,
+      "redshift": null,
+      "redshiftUncertainty": null,
+      "redshiftReference": null,
+      "detailUrl": "https://ned.ipac.caltech.edu/NED::API/OverviewOfObject?TARGET=M45"
+    },
+    "source": "NASA/IPAC Extragalactic Database (NED)",
+    "sourceUrl": "https://ned.ipac.caltech.edu/Docs::API/",
+    "fetchedAt": "2026-12-31T06:38:58.613Z"
+  },
+  "m1": {
+    "kind": "resolved",
+    "query": "M1",
+    "aliases": [
+      "MESSIER 001",
+      "Taurus A",
+      "NGC 1952",
+      "CM Tau",
+      "Crab Nebula"
+    ],
+    "record": {
+      "name": "MESSIER 001",
+      "objectTypeCode": "SNR",
+      "rightAscensionDeg": 83.633107,
+      "declinationDeg": 22.014486,
+      "redshift": null,
+      "redshiftUncertainty": null,
+      "redshiftReference": null,
+      "detailUrl": "https://ned.ipac.caltech.edu/NED::API/OverviewOfObject?TARGET=M1"
+    },
+    "source": "NASA/IPAC Extragalactic Database (NED)",
+    "sourceUrl": "https://ned.ipac.caltech.edu/Docs::API/",
+    "fetchedAt": "2026-12-31T06:39:00.753Z"
+  },
+  "m13": {
+    "kind": "resolved",
+    "query": "M13",
+    "aliases": [
+      "MESSIER 013",
+      "NGC 6205",
+      "2MASX J16414163+3627407",
+      "2MASS J16414162+3627415",
+      "LEDA 2802661"
+    ],
+    "record": {
+      "name": "MESSIER 013",
+      "objectTypeCode": "*Cl",
+      "rightAscensionDeg": 250.423424,
+      "declinationDeg": 36.46154,
+      "redshift": null,
+      "redshiftUncertainty": null,
+      "redshiftReference": null,
+      "detailUrl": "https://ned.ipac.caltech.edu/NED::API/OverviewOfObject?TARGET=M13"
+    },
+    "source": "NASA/IPAC Extragalactic Database (NED)",
+    "sourceUrl": "https://ned.ipac.caltech.edu/Docs::API/",
+    "fetchedAt": "2026-12-31T06:39:02.524Z"
+  },
+  "m33": {
+    "kind": "resolved",
+    "query": "M33",
+    "aliases": [
+      "Messier 033",
+      "MESSIER 033",
+      "NGC 0598",
+      "Triangulum Galaxy",
+      "UGC 01117"
+    ],
+    "record": {
+      "name": "Messier 033",
+      "objectTypeCode": "G",
+      "rightAscensionDeg": 23.46204166667,
+      "declinationDeg": 30.66022222222,
+      "redshift": -0.000597680145776049,
+      "redshiftUncertainty": 0.00000253508712350596,
+      "redshiftReference": "2018MNRAS.479.2505K",
+      "detailUrl": "https://ned.ipac.caltech.edu/NED::API/OverviewOfObject?TARGET=M33"
+    },
+    "source": "NASA/IPAC Extragalactic Database (NED)",
+    "sourceUrl": "https://ned.ipac.caltech.edu/Docs::API/",
+    "fetchedAt": "2026-12-31T06:39:04.860Z"
+  },
+  "m81": {
+    "kind": "resolved",
+    "query": "M81",
+    "aliases": [
+      "SN 1993J HOST",
+      "Messier 081",
+      "MESSIER 081",
+      "NGC 3031",
+      "UGC 05318"
+    ],
+    "record": {
+      "name": "Messier 081",
+      "objectTypeCode": "G",
+      "rightAscensionDeg": 148.8882210375,
+      "declinationDeg": 69.0652946122222,
+      "redshift": -0.00013,
+      "redshiftUncertainty": 0.000009,
+      "redshiftReference": "2012ApJ...752...52S",
+      "detailUrl": "https://ned.ipac.caltech.edu/NED::API/OverviewOfObject?TARGET=M81"
+    },
+    "source": "NASA/IPAC Extragalactic Database (NED)",
+    "sourceUrl": "https://ned.ipac.caltech.edu/Docs::API/",
+    "fetchedAt": "2026-12-31T06:39:09.325Z"
+  },
+  "m101": {
+    "kind": "resolved",
+    "query": "M101",
+    "aliases": [
+      "Messier 101",
+      "MESSIER 101",
+      "MESSIER 102",
+      "NGC 5457",
+      "UGC 08981"
+    ],
+    "record": {
+      "name": "Messier 101",
+      "objectTypeCode": "G",
+      "rightAscensionDeg": 210.80226708333,
+      "declinationDeg": 54.34895,
+      "redshift": 0.000804,
+      "redshiftUncertainty": 0.000007,
+      "redshiftReference": "2023ApJ...955L...8H",
+      "detailUrl": "https://ned.ipac.caltech.edu/NED::API/OverviewOfObject?TARGET=M101"
+    },
+    "source": "NASA/IPAC Extragalactic Database (NED)",
+    "sourceUrl": "https://ned.ipac.caltech.edu/Docs::API/",
+    "fetchedAt": "2026-12-31T06:39:13.612Z"
   }
 }

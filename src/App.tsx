@@ -24,10 +24,12 @@ import { SpacecraftInfo } from './ui/SpacecraftInfo';
 import { MinorObjectInfo } from './ui/MinorObjectInfo';
 import { QuickSearch } from './ui/QuickSearch';
 import { CompareAndMeasureModal, type CompareModalTab } from './ui/CompareAndMeasureModal';
+import { DeepSkyObjectModal } from './ui/DeepSkyObjectModal';
 import { useTranslation } from './ui/i18n';
 import { useSatelliteSelection } from './scene/satelliteSelection';
 import { useSpacecraftSelection } from './scene/spacecraftSelection';
 import { useMinorObjectSelection } from './scene/minorObjectSelection';
+import { useDeepSkySelection } from './scene/deepSkySelection';
 import { useSimTime } from './scene/useSimTime';
 import { useViewSettings } from './scene/viewSettings';
 import { SATELLITE_GROUPS, useSatelliteGroups } from './scene/satelliteGroups';
@@ -62,6 +64,7 @@ function App() {
   const satellite = useSatelliteSelection((s) => s.selected);
   const spacecraftId = useSpacecraftSelection((s) => s.selectedId);
   const minorObject = useMinorObjectSelection((s) => s.selected);
+  const deepSkyId = useDeepSkySelection((s) => s.selectedId);
   const mode = useViewSettings((s) => s.mode);
   const scaleMode = useViewSettings((s) => s.scaleMode);
   const setScaleMode = useViewSettings((s) => s.setScaleMode);
@@ -137,7 +140,8 @@ function App() {
         !journeysOpen &&
         !searchOpen &&
         !compareState.open &&
-        !spacecraftId
+        !spacecraftId &&
+        !deepSkyId
       ) {
         const tag = (event.target as HTMLElement | null)?.tagName;
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -147,7 +151,7 @@ function App() {
     };
     window.addEventListener('keydown', onShortcut);
     return () => window.removeEventListener('keydown', onShortcut);
-  }, [atlasOpen, compareState.open, dataHealthOpen, entered, journeysOpen, searchOpen, spacecraftId]);
+  }, [atlasOpen, compareState.open, dataHealthOpen, deepSkyId, entered, journeysOpen, searchOpen, spacecraftId]);
 
   // Escape is the way back out of a body, so a visitor who has flown somewhere
   // is never dependent on finding the rail again. It unwinds one step at a time:
@@ -155,7 +159,7 @@ function App() {
   useEffect(() => {
     if (!entered) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || atlasOpen || dataHealthOpen || journeysOpen || searchOpen || compareState.open || spacecraftId || minorObject) return;
+      if (event.key !== 'Escape' || atlasOpen || dataHealthOpen || journeysOpen || searchOpen || compareState.open || spacecraftId || deepSkyId || minorObject) return;
       if (useViewSettings.getState().hudHidden) {
         useViewSettings.getState().setHudHidden(false);
         return;
@@ -172,7 +176,7 @@ function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [atlasOpen, compareState.open, dataHealthOpen, entered, journeysOpen, minorObject, returnToOverview, searchOpen, spacecraftId]);
+  }, [atlasOpen, compareState.open, dataHealthOpen, deepSkyId, entered, journeysOpen, minorObject, returnToOverview, searchOpen, spacecraftId]);
 
   const openAtlas = () => {
     atlasTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -235,7 +239,11 @@ function App() {
     if (!useFlight.getState().target) returnToOverview();
   };
 
-  const modalActive = atlasOpen || dataHealthOpen || journeysOpen || searchOpen || compareState.open || Boolean(spacecraftId);
+  const closeDeepSky = () => {
+    useDeepSkySelection.getState().clear();
+  };
+
+  const modalActive = atlasOpen || dataHealthOpen || journeysOpen || searchOpen || compareState.open || Boolean(spacecraftId) || Boolean(deepSkyId);
 
   return (
     /* Dynamic viewport units: on a phone `100vh` is the tallest the browser
@@ -265,7 +273,7 @@ function App() {
                 type="button"
                 onClick={() => setScaleMode('navigation')}
                 title={t('returnToNavigationScale')}
-                className="apple-glass-pill pointer-events-auto fixed left-1/2 top-16 z-30 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-sky-300/35 px-3.5 py-1.5 text-[10px] font-medium tracking-wide text-sky-100 transition-colors hover:bg-white/15 md:top-[4.35rem]"
+                className="apple-glass-pill pointer-events-auto fixed left-1/2 top-16 z-30 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-sky-300/35 px-3.5 py-1.5 text-[10px] font-medium tracking-wide text-sky-100 transition-colors hover:bg-white/15 md:top-[7.4rem] xl:top-[4.35rem]"
               >
                 <Scale className="h-3 w-3 text-sky-300" aria-hidden />
                 <span>{t('scaleTrueLocalBadge')}</span>
@@ -320,6 +328,7 @@ function App() {
         />
       )}
       {spacecraftId && <SpacecraftInfo craftId={spacecraftId} onClose={closeSpacecraft} />}
+      {deepSkyId && <DeepSkyObjectModal markerId={deepSkyId} onClose={closeDeepSky} />}
     </div>
   );
 }

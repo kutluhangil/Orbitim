@@ -84,12 +84,28 @@ export const SOURCE_REGISTRY: readonly SourceRecord[] = [
     id: 'nasa-observations',
     evidence: 'observed',
     title: 'Earth, solar and space-weather observations',
-    provider: 'NASA EPIC · SDO · DONKI',
+    provider: 'NASA EPIC · GIBS · SDO · DONKI',
     sourceUrl: 'https://api.nasa.gov/',
     updateModel: { en: 'Live browser fetch with daily synced snapshot fallback', tr: 'Canlı tarayıcı isteği ve günlük senkronize anlık görüntü yedeği' },
     scope: {
-      en: 'Observed Earth and solar imagery plus solar event reports; source timestamps stay visible.',
-      tr: 'Gözlemlenmiş Dünya/Güneş görüntüleri ve Güneş olay raporları; kaynak zaman damgaları görünür kalır.'
+      en: 'Observed EPIC full-disc Earth, date-selectable GIBS daily Earth layers (VIIRS/MODIS/GHRSST), SDO HMI/AIA solar channels and DONKI solar reports.',
+      tr: 'Gözlemlenmiş EPIC tam disk Dünya, tarih seçilebilir GIBS günlük Dünya katmanları (VIIRS/MODIS/GHRSST), SDO HMI/AIA Güneş kanalları ve DONKI raporları.'
+    }
+  },
+  {
+    id: 'dsn-now',
+    evidence: 'operational',
+    title: 'Deep Space Network live radio links',
+    provider: 'NASA/JPL Deep Space Network Now',
+    sourceUrl: 'https://eyes.nasa.gov/apps/dsn-now/',
+    updateModel: { en: 'Live browser XML feed with synced snapshot fallback', tr: 'Canlı tarayıcı XML akışı ve senkronize anlık görüntü yedeği' },
+    scope: {
+      en: 'Active Goldstone, Madrid and Canberra dish assignments, frequency bands, data rates and light-time links to deep-space missions.',
+      tr: 'Goldstone, Madrid ve Canberra anten atamaları, frekans bantları, veri hızları ve derin uzay görevleriyle ışık hızı radyo bağlantıları.'
+    },
+    limitation: {
+      en: 'Only links explicitly marked active in the JPL DSN feed are drawn; radio wave packets illustrate one-way light direction rather than live phase telemetry.',
+      tr: 'Yalnızca JPL DSN akışında aktif bildirilen bağlantılar çizilir; radyo dalgası paketleri canlı faz telemetrisi değil, tek yönlü ışık doğrultusunu gösterir.'
     }
   },
   {

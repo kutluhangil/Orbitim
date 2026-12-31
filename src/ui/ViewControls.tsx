@@ -80,10 +80,10 @@ export function ViewControls({ onOpenAtlas, onOpenDataHealth, onOpenJourneys, on
           onClick={onOpenJourneys}
           aria-label={t('openJourneys')}
           title={t('openJourneys')}
-          className="flex h-8 items-center gap-1.5 rounded-full px-3 text-[11px] font-medium tracking-wide text-white/75 transition-colors hover:bg-white/[0.09] hover:text-white"
+          className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium tracking-wide text-white/75 transition-colors hover:bg-white/[0.09] hover:text-white 2xl:px-3"
         >
           <Route className="h-3.5 w-3.5" aria-hidden />
-          <span>{t('journeys')}</span>
+          <span className="hidden 2xl:inline">{t('journeys')}</span>
         </button>
 
         <button
@@ -94,7 +94,7 @@ export function ViewControls({ onOpenAtlas, onOpenDataHealth, onOpenJourneys, on
           className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium tracking-wide text-white/75 transition-colors hover:bg-white/[0.09] hover:text-white"
         >
           <Scale className="h-3.5 w-3.5" aria-hidden />
-          <span className="hidden xl:inline">{t('sizeComparator')}</span>
+          <span className="hidden 2xl:inline">{t('sizeComparator')}</span>
         </button>
 
         <button
@@ -105,7 +105,7 @@ export function ViewControls({ onOpenAtlas, onOpenDataHealth, onOpenJourneys, on
           className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium tracking-wide text-white/75 transition-colors hover:bg-white/[0.09] hover:text-white"
         >
           <Search className="h-3.5 w-3.5" aria-hidden />
-          <kbd className="hidden rounded border border-white/15 bg-white/[0.06] px-1 py-0.5 font-mono text-[9px] text-white/55 lg:inline">⌘K</kbd>
+          <kbd className="hidden rounded border border-white/15 bg-white/[0.06] px-1 py-0.5 font-mono text-[9px] text-white/55 2xl:inline">⌘K</kbd>
         </button>
 
         <span className="mx-0.5 h-3.5 w-px bg-white/12" aria-hidden />

@@ -14,6 +14,8 @@ import { Starfield } from './Starfield';
 import { CameraRig } from './CameraRig';
 import { SatelliteLayer } from './SatelliteLayer';
 import { LaplaceResonance } from './LaplaceResonance';
+import { DsnLinks } from './DsnLinks';
+import { DeepSkyMarkers } from './DeepSkyMarkers';
 import { createPositionRegistry, updatePositions } from './bodyPositions';
 import { useMinorObjectSelection } from './minorObjectSelection';
 import { useSpacecraftSelection } from './spacecraftSelection';
@@ -112,6 +114,10 @@ export function SolarSystem() {
       <SatelliteLayer registry={registry} />
 
       <LaplaceResonance registry={registry} />
+
+      <DsnLinks registry={registry} />
+
+      <DeepSkyMarkers />
 
       <CameraRig registry={registry} />
     </>

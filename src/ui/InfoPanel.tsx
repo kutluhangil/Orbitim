@@ -12,6 +12,7 @@ import { useSiteSelection } from '../scene/siteSelection';
 import { useIsCompact } from './useMediaQuery';
 import { BodyDisc } from './BodyDisc';
 import { ObservationCard } from './ObservationCard';
+import { GibsEarthCard } from './GibsEarthCard';
 import { EarthEventsCard } from './EarthEventsCard';
 import { Row } from './Row';
 import { localizedBodyKind, localizedBodyName, useTranslation } from './i18n';
@@ -225,6 +226,7 @@ export function InfoPanel({ onOpenCompare }: InfoPanelProps) {
         )}
 
         {nowMode && (target === 'earth' || target === 'sun') && <ObservationCard target={target} />}
+        {nowMode && target === 'earth' && <GibsEarthCard />}
         {nowMode && target === 'earth' && <EarthEventsCard />}
 
         <section className="apple-glass-sub mb-4 rounded-2xl px-3.5 py-2.5">

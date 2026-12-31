@@ -660,7 +660,23 @@ async function syncSmallBodies() {
   await writeSnapshot('small-body.json', map);
 }
 
-const DEEP_SKY_DEFAULT_QUERIES = ['M31', 'NGC 1300', 'M87', 'Arp 220', 'M51', 'M104', '3C 273', 'M42', 'Cartwheel Galaxy'];
+const DEEP_SKY_DEFAULT_QUERIES = [
+  'M31',
+  'M42',
+  'M45',
+  'M1',
+  'M13',
+  'M33',
+  'M51',
+  'M81',
+  'M87',
+  'M101',
+  'M104',
+  'NGC 1300',
+  'Arp 220',
+  '3C 273',
+  'Cartwheel Galaxy'
+];
 
 function decodeXml(value) {
   return value
@@ -744,6 +760,107 @@ async function syncDeepSky() {
 }
 
 // ---------------------------------------------------------------------------
+// 12. NASA/JPL Deep Space Network (DSN Now) Live Station Snapshot
+// ---------------------------------------------------------------------------
+function parseFiniteAttr(value) {
+  if (!value || value === '' || value === '-1') return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+function parseDsnXmlSnapshot(xml) {
+  const stations = [];
+  let currentStation = null;
+  const tokenRe = /<(station|dish)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/dish>)/gi;
+
+  for (let match = tokenRe.exec(xml); match; match = tokenRe.exec(xml)) {
+    const tag = match[1].toLowerCase();
+    const attrs = readAttrs(match[2] ?? '');
+
+    if (tag === 'station') {
+      const id = (attrs.name ?? 'gdscc').toLowerCase();
+      const timeRaw = Number(attrs.timeUTC);
+      currentStation = {
+        id: id === 'mdscc' || id === 'cdscc' ? id : 'gdscc',
+        friendlyName: attrs.friendlyName || id.toUpperCase(),
+        timeUtcMs: Number.isFinite(timeRaw) && timeRaw > 0 ? timeRaw : null,
+        dishes: []
+      };
+      stations.push(currentStation);
+      continue;
+    }
+
+    if (tag === 'dish' && currentStation) {
+      const body = match[3] ?? '';
+      const signals = [];
+      const targets = [];
+      const childRe = /<(upSignal|downSignal|target)\b([^>]*?)\/?\s*>/gi;
+
+      for (let child = childRe.exec(body); child; child = childRe.exec(body)) {
+        const childTag = child[1];
+        const cAttrs = readAttrs(child[2] ?? '');
+        if (childTag === 'upSignal' || childTag === 'downSignal') {
+          const naif = Number(cAttrs.spacecraftID);
+          signals.push({
+            direction: childTag === 'upSignal' ? 'up' : 'down',
+            active: cAttrs.active === 'true',
+            signalType: cAttrs.signalType || 'none',
+            dataRateBps: parseFiniteAttr(cAttrs.dataRate),
+            frequencyHz: parseFiniteAttr(cAttrs.frequency),
+            band: cAttrs.band || null,
+            power: parseFiniteAttr(cAttrs.power),
+            spacecraftCode: (cAttrs.spacecraft || '').trim(),
+            spacecraftNaifId: Number.isFinite(naif) && naif !== 0 ? naif : null
+          });
+        } else if (childTag === 'target') {
+          const tid = Number(cAttrs.id);
+          targets.push({
+            code: (cAttrs.name || '').trim(),
+            id: Number.isFinite(tid) ? tid : null,
+            uplegRangeKm: parseFiniteAttr(cAttrs.uplegRange),
+            downlegRangeKm: parseFiniteAttr(cAttrs.downlegRange),
+            rtltSeconds: parseFiniteAttr(cAttrs.rtlt)
+          });
+        }
+      }
+
+      currentStation.dishes.push({
+        name: attrs.name || 'DSS',
+        complexId: currentStation.id,
+        complexName: currentStation.friendlyName,
+        azimuthDeg: parseFiniteAttr(attrs.azimuthAngle),
+        elevationDeg: parseFiniteAttr(attrs.elevationAngle),
+        windSpeedKmh: parseFiniteAttr(attrs.windSpeed),
+        activity: attrs.activity || '',
+        isArray: attrs.isArray === 'true',
+        signals,
+        targets
+      });
+    }
+  }
+
+  const tsMatch = xml.match(/<timestamp>(\d+)<\/timestamp>/i);
+  const tsMs = tsMatch ? Number(tsMatch[1]) : Date.now();
+  return {
+    stations,
+    timestampUtc: new Date(Number.isFinite(tsMs) ? tsMs : Date.now()).toISOString(),
+    source: 'NASA/JPL Deep Space Network Now',
+    sourceUrl: 'https://eyes.nasa.gov/apps/dsn-now/',
+    fetchedAt: new Date().toISOString()
+  };
+}
+
+async function syncDsnNow() {
+  const res = await fetchWithTimeout('https://eyes.nasa.gov/dsn/data/dsn.xml');
+  if (!res.ok) throw new Error(`DSN XML HTTP ${res.status}`);
+  const xml = await res.text();
+  if (!xml.includes('<dsn')) throw new Error('DSN XML missing <dsn> root');
+  const payload = parseDsnXmlSnapshot(xml);
+  if (payload.stations.length === 0) throw new Error('DSN XML parsed 0 stations');
+  await writeSnapshot('dsn-now.json', payload);
+}
+
+// ---------------------------------------------------------------------------
 // Runner
 // ---------------------------------------------------------------------------
 const TASKS = [
@@ -757,7 +874,8 @@ const TASKS = [
   ['tess-candidates.json', syncTessCandidates],
   ['pds-targets.json', syncPdsTargets],
   ['small-body.json', syncSmallBodies],
-  ['deep-sky.json', syncDeepSky]
+  ['deep-sky.json', syncDeepSky],
+  ['dsn-now.json', syncDsnNow]
 ];
 
 const strict = process.argv.includes('--strict');

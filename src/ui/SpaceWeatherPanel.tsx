@@ -11,6 +11,7 @@ import { getUserNasaApiKey, setUserNasaApiKey } from '../services/staticData';
 import { useSolarActivity } from '../scene/solarActivity';
 import { useViewSettings } from '../scene/viewSettings';
 import { useIsCompact } from './useMediaQuery';
+import { DsnNowCard } from './DsnNowCard';
 import { type AppLanguage, useTranslation } from './i18n';
 
 const REFRESH_INTERVAL_MS = 15 * 60 * 1000;
@@ -264,15 +265,7 @@ export function SpaceWeatherPanel() {
 
       {snapshot && <p className={`mt-4 text-[10px] tabular-nums ${muted}`}>{t('updated')} {formatTime(snapshot.fetchedAt, language)}</p>}
       {snapshot && <p className={`mt-1 text-[10px] leading-relaxed ${muted}`}>{t('solarVisualsNote')}</p>}
-      <a
-        href="https://eyes.nasa.gov/apps/dsn-now/"
-        target="_blank"
-        rel="noreferrer"
-        className={`mt-4 inline-flex text-[10px] uppercase tracking-[0.16em] transition-colors ${light ? 'text-sky-700 hover:text-sky-900' : 'text-sky-200/75 hover:text-sky-100'}`}
-      >
-        {t('openNasaEyes')}
-      </a>
-      <p className={`mt-1 text-[10px] leading-relaxed ${muted}`}>{t('dsnStatusNote')}</p>
+      <DsnNowCard />
     </>
   );
 

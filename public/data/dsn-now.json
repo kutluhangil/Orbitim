@@ -1,0 +1,509 @@
+{
+  "stations": [
+    {
+      "id": "gdscc",
+      "friendlyName": "Goldstone",
+      "timeUtcMs": 1798699160000,
+      "dishes": [
+        {
+          "name": "DSS14",
+          "complexId": "gdscc",
+          "complexName": "Goldstone",
+          "azimuthDeg": 0,
+          "elevationDeg": 90,
+          "windSpeedKmh": null,
+          "activity": "Engineering Upgrades",
+          "isArray": false,
+          "signals": [],
+          "targets": [
+            {
+              "code": "DSN",
+              "id": 99,
+              "uplegRangeKm": null,
+              "downlegRangeKm": null,
+              "rtltSeconds": null
+            }
+          ]
+        },
+        {
+          "name": "DSS26",
+          "complexId": "gdscc",
+          "complexName": "Goldstone",
+          "azimuthDeg": 180,
+          "elevationDeg": 90,
+          "windSpeedKmh": 19,
+          "activity": "Spacecraft Telemetry, Tracking, and Command",
+          "isArray": false,
+          "signals": [
+            {
+              "direction": "up",
+              "active": false,
+              "signalType": "none",
+              "dataRateBps": 0,
+              "frequencyHz": 0,
+              "band": "S",
+              "power": 0,
+              "spacecraftCode": "JWST",
+              "spacecraftNaifId": -170
+            },
+            {
+              "direction": "down",
+              "active": false,
+              "signalType": "none",
+              "dataRateBps": 39910,
+              "frequencyHz": 0,
+              "band": "S",
+              "power": -480,
+              "spacecraftCode": "JWST",
+              "spacecraftNaifId": -170
+            },
+            {
+              "direction": "down",
+              "active": false,
+              "signalType": "none",
+              "dataRateBps": 28000000,
+              "frequencyHz": 0,
+              "band": "K",
+              "power": -110,
+              "spacecraftCode": "JWST",
+              "spacecraftNaifId": -170
+            }
+          ],
+          "targets": [
+            {
+              "code": "JWST",
+              "id": 170,
+              "uplegRangeKm": null,
+              "downlegRangeKm": null,
+              "rtltSeconds": null
+            }
+          ]
+        },
+        {
+          "name": "DSS25",
+          "complexId": "gdscc",
+          "complexName": "Goldstone",
+          "azimuthDeg": 0,
+          "elevationDeg": 90,
+          "windSpeedKmh": null,
+          "activity": "Spacecraft Telemetry, Tracking, and Command",
+          "isArray": false,
+          "signals": [],
+          "targets": [
+            {
+              "code": "MRO",
+              "id": 99,
+              "uplegRangeKm": null,
+              "downlegRangeKm": null,
+              "rtltSeconds": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mdscc",
+      "friendlyName": "Madrid",
+      "timeUtcMs": 1798699160000,
+      "dishes": [
+        {
+          "name": "DSS55",
+          "complexId": "mdscc",
+          "complexName": "Madrid",
+          "azimuthDeg": 0,
+          "elevationDeg": 90,
+          "windSpeedKmh": null,
+          "activity": "Engineering Upgrades",
+          "isArray": false,
+          "signals": [],
+          "targets": [
+            {
+              "code": "DSN",
+              "id": 99,
+              "uplegRangeKm": null,
+              "downlegRangeKm": null,
+              "rtltSeconds": null
+            }
+          ]
+        },
+        {
+          "name": "DSS54",
+          "complexId": "mdscc",
+          "complexName": "Madrid",
+          "azimuthDeg": 183,
+          "elevationDeg": 39,
+          "windSpeedKmh": 21,
+          "activity": "Spacecraft Telemetry, Tracking, and Command",
+          "isArray": false,
+          "signals": [
+            {
+              "direction": "up",
+              "active": true,
+              "signalType": "data",
+              "dataRateBps": 0,
+              "frequencyHz": 0,
+              "band": "S",
+              "power": 0.2,
+              "spacecraftCode": "LRO",
+              "spacecraftNaifId": -85
+            },
+            {
+              "direction": "down",
+              "active": true,
+              "signalType": "data",
+              "dataRateBps": 146400,
+              "frequencyHz": 0,
+              "band": "S",
+              "power": -110,
+              "spacecraftCode": "LRO",
+              "spacecraftNaifId": -85
+            },
+            {
+              "direction": "down",
+              "active": true,
+              "signalType": "data",
+              "dataRateBps": 28590000,
+              "frequencyHz": 0,
+              "band": "K",
+              "power": -88,
+              "spacecraftCode": "LRO",
+              "spacecraftNaifId": -85
+            }
+          ],
+          "targets": [
+            {
+              "code": "LRO",
+              "id": 85,
+              "uplegRangeKm": null,
+              "downlegRangeKm": null,
+              "rtltSeconds": null
+            }
+          ]
+        },
+        {
+          "name": "DSS65",
+          "complexId": "mdscc",
+          "complexName": "Madrid",
+          "azimuthDeg": 184,
+          "elevationDeg": 39,
+          "windSpeedKmh": 21,
+          "activity": "Spacecraft Telemetry, Tracking, and Command",
+          "isArray": false,
+          "signals": [
+            {
+              "direction": "up",
+              "active": true,
+              "signalType": "data",
+              "dataRateBps": 0,
+              "frequencyHz": 0,
+              "band": "S",
+              "power": 0.2,
+              "spacecraftCode": "KPLO",
+              "spacecraftNaifId": -155
+            },
+            {
+              "direction": "down",
+              "active": false,
+              "signalType": "none",
+              "dataRateBps": 8500000,
+              "frequencyHz": 0,
+              "band": "X",
+              "power": -470,
+              "spacecraftCode": "KPLO",
+              "spacecraftNaifId": -155
+            },
+            {
+              "direction": "down",
+              "active": true,
+              "signalType": "data",
+              "dataRateBps": 8192,
+              "frequencyHz": 0,
+              "band": "S",
+              "power": -110,
+              "spacecraftCode": "KPLO",
+              "spacecraftNaifId": -155
+            }
+          ],
+          "targets": [
+            {
+              "code": "KPLO",
+              "id": 155,
+              "uplegRangeKm": null,
+              "downlegRangeKm": null,
+              "rtltSeconds": null
+            }
+          ]
+        },
+        {
+          "name": "DSS63",
+          "complexId": "mdscc",
+          "complexName": "Madrid",
+          "azimuthDeg": 98,
+          "elevationDeg": 28,
+          "windSpeedKmh": 21,
+          "activity": "Spacecraft Telemetry, Tracking, and Command",
+          "isArray": false,
+          "signals": [
+            {
+              "direction": "down",
+              "active": true,
+              "signalType": "data",
+              "dataRateBps": 160,
+              "frequencyHz": 0,
+              "band": "X",
+              "power": -160,
+              "spacecraftCode": "VGR1",
+              "spacecraftNaifId": -31
+            }
+          ],
+          "targets": [
+            {
+              "code": "VGR1",
+              "id": 31,
+              "uplegRangeKm": null,
+              "downlegRangeKm": null,
+              "rtltSeconds": null
+            }
+          ]
+        },
+        {
+          "name": "DSS56",
+          "complexId": "mdscc",
+          "complexName": "Madrid",
+          "azimuthDeg": 149,
+          "elevationDeg": 27,
+          "windSpeedKmh": 21,
+          "activity": "Spacecraft Telemetry, Tracking, and Command",
+          "isArray": false,
+          "signals": [
+            {
+              "direction": "up",
+              "active": true,
+              "signalType": "data",
+              "dataRateBps": 0,
+              "frequencyHz": 0,
+              "band": "S",
+              "power": 9.9,
+              "spacecraftCode": "STA",
+              "spacecraftNaifId": -234
+            },
+            {
+              "direction": "down",
+              "active": true,
+              "signalType": "data",
+              "dataRateBps": 480000,
+              "frequencyHz": 0,
+              "band": "X",
+              "power": -120,
+              "spacecraftCode": "STA",
+              "spacecraftNaifId": -234
+            }
+          ],
+          "targets": [
+            {
+              "code": "STA",
+              "id": 234,
+              "uplegRangeKm": null,
+              "downlegRangeKm": null,
+              "rtltSeconds": null
+            }
+          ]
+        },
+        {
+          "name": "DSS53",
+          "complexId": "mdscc",
+          "complexName": "Madrid",
+          "azimuthDeg": 144,
+          "elevationDeg": 20,
+          "windSpeedKmh": 21,
+          "activity": "Spacecraft Telemetry, Tracking, and Command",
+          "isArray": false,
+          "signals": [
+            {
+              "direction": "up",
+              "active": true,
+              "signalType": "data",
+              "dataRateBps": 0,
+              "frequencyHz": 0,
+              "band": "S",
+              "power": 18,
+              "spacecraftCode": "LUCY",
+              "spacecraftNaifId": -49
+            },
+            {
+              "direction": "down",
+              "active": true,
+              "signalType": "data",
+              "dataRateBps": 20000,
+              "frequencyHz": 0,
+              "band": "X",
+              "power": -140,
+              "spacecraftCode": "LUCY",
+              "spacecraftNaifId": -49
+            }
+          ],
+          "targets": [
+            {
+              "code": "LUCY",
+              "id": 49,
+              "uplegRangeKm": null,
+              "downlegRangeKm": null,
+              "rtltSeconds": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cdscc",
+      "friendlyName": "Canberra",
+      "timeUtcMs": 1798699160000,
+      "dishes": [
+        {
+          "name": "DSS43",
+          "complexId": "cdscc",
+          "complexName": "Canberra",
+          "azimuthDeg": 270,
+          "elevationDeg": 37,
+          "windSpeedKmh": 0,
+          "activity": "Spacecraft Telemetry, Tracking, and Command",
+          "isArray": false,
+          "signals": [
+            {
+              "direction": "up",
+              "active": true,
+              "signalType": "data",
+              "dataRateBps": 0,
+              "frequencyHz": 0,
+              "band": "X",
+              "power": 18,
+              "spacecraftCode": "NHPC",
+              "spacecraftNaifId": -98
+            },
+            {
+              "direction": "down",
+              "active": true,
+              "signalType": "data",
+              "dataRateBps": 749.4,
+              "frequencyHz": 0,
+              "band": "X",
+              "power": -150,
+              "spacecraftCode": "NHPC",
+              "spacecraftNaifId": -98
+            },
+            {
+              "direction": "down",
+              "active": true,
+              "signalType": "data",
+              "dataRateBps": 0,
+              "frequencyHz": 0,
+              "band": "X",
+              "power": -170,
+              "spacecraftCode": "NHPC",
+              "spacecraftNaifId": -98
+            }
+          ],
+          "targets": [
+            {
+              "code": "NHPC",
+              "id": 98,
+              "uplegRangeKm": null,
+              "downlegRangeKm": null,
+              "rtltSeconds": null
+            }
+          ]
+        },
+        {
+          "name": "DSS34",
+          "complexId": "cdscc",
+          "complexName": "Canberra",
+          "azimuthDeg": 272,
+          "elevationDeg": 43,
+          "windSpeedKmh": 0,
+          "activity": "Spacecraft Telemetry, Tracking, and Command",
+          "isArray": false,
+          "signals": [
+            {
+              "direction": "up",
+              "active": true,
+              "signalType": "data",
+              "dataRateBps": 0,
+              "frequencyHz": 0,
+              "band": "X",
+              "power": 18,
+              "spacecraftCode": "SPP",
+              "spacecraftNaifId": -96
+            },
+            {
+              "direction": "down",
+              "active": true,
+              "signalType": "data",
+              "dataRateBps": 80.12,
+              "frequencyHz": 0,
+              "band": "X",
+              "power": -160,
+              "spacecraftCode": "SPP",
+              "spacecraftNaifId": -96
+            }
+          ],
+          "targets": [
+            {
+              "code": "SPP",
+              "id": 96,
+              "uplegRangeKm": null,
+              "downlegRangeKm": null,
+              "rtltSeconds": null
+            }
+          ]
+        },
+        {
+          "name": "DSS35",
+          "complexId": "cdscc",
+          "complexName": "Canberra",
+          "azimuthDeg": 283,
+          "elevationDeg": 51,
+          "windSpeedKmh": 0,
+          "activity": "Spacecraft Telemetry, Tracking, and Command",
+          "isArray": false,
+          "signals": [
+            {
+              "direction": "up",
+              "active": true,
+              "signalType": "data",
+              "dataRateBps": 0,
+              "frequencyHz": 0,
+              "band": "S",
+              "power": 0.1,
+              "spacecraftCode": "SOHO",
+              "spacecraftNaifId": -21
+            },
+            {
+              "direction": "down",
+              "active": true,
+              "signalType": "data",
+              "dataRateBps": 245800,
+              "frequencyHz": 0,
+              "band": "S",
+              "power": -120,
+              "spacecraftCode": "SOHO",
+              "spacecraftNaifId": -21
+            }
+          ],
+          "targets": [
+            {
+              "code": "SOHO",
+              "id": 21,
+              "uplegRangeKm": null,
+              "downlegRangeKm": null,
+              "rtltSeconds": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "timestampUtc": "2026-12-31T06:39:20.000Z",
+  "source": "NASA/JPL Deep Space Network Now",
+  "sourceUrl": "https://eyes.nasa.gov/apps/dsn-now/",
+  "fetchedAt": "2026-12-31T06:39:24.414Z"
+}
