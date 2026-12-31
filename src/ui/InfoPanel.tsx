@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { getBodyRecord, getMoonsOf } from '../lib/ephemeris/bodies';
+import { Ruler, Scale } from 'lucide-react';
+import { getBodyRecord, getMoonsOf, type BodyId } from '../lib/ephemeris/bodies';
 import { getSolarIllumination } from '../lib/ephemeris/illumination';
 import { auToKm, auToLightMinutes, getBodyState } from '../lib/ephemeris/positions';
 import { getBodyFacts } from '../data/bodyFacts';
@@ -43,7 +44,11 @@ function MetricTile({ label, value }: { label: string; value: string }) {
  * Apple Liquid Glass body dossier. Presents live ephemeris readings in compact
  * telemetry tiles above the physical fact sheet, exploration milestones, and moons.
  */
-export function InfoPanel() {
+interface InfoPanelProps {
+  onOpenCompare?: (tab: 'compare' | 'ruler', bodyId: BodyId) => void;
+}
+
+export function InfoPanel({ onOpenCompare }: InfoPanelProps) {
   const target = useFlight((s) => s.target);
   const phase = useFlight((s) => s.phase);
   const flyTo = useFlight((s) => s.flyTo);
@@ -56,6 +61,7 @@ export function InfoPanel() {
   const toggleVenusRadar = useViewSettings((s) => s.toggleVenusRadar);
   const sunSpectrum = useViewSettings((s) => s.sunSpectrum);
   const toggleSunSpectrum = useViewSettings((s) => s.toggleSunSpectrum);
+  const scaleMode = useViewSettings((s) => s.scaleMode);
   const [open, setOpen] = useState(!compact);
   const [, setTick] = useState(0);
   const { language, t } = useTranslation();
@@ -117,6 +123,27 @@ export function InfoPanel() {
         </header>
 
         <p className="mb-4 text-[12.5px] leading-relaxed text-white/60 md:hidden">{facts.tagline}</p>
+
+        {onOpenCompare && (
+          <div className="mb-4 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => onOpenCompare('compare', target)}
+              className="apple-glass-sub flex items-center justify-center gap-1.5 rounded-xl py-2 text-[11px] font-medium text-white/80 transition-colors hover:border-white/25 hover:text-white"
+            >
+              <Scale className="h-3.5 w-3.5 text-sky-200/80" aria-hidden />
+              {t('compareSizeShort')}
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenCompare('ruler', target)}
+              className="apple-glass-sub flex items-center justify-center gap-1.5 rounded-xl py-2 text-[11px] font-medium text-white/80 transition-colors hover:border-white/25 hover:text-white"
+            >
+              <Ruler className="h-3.5 w-3.5 text-sky-200/80" aria-hidden />
+              {t('measureDistanceShort')}
+            </button>
+          </div>
+        )}
 
         {target === 'sun' && (
           <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-white/15 bg-white/[0.06] px-3 py-2.5">
@@ -180,7 +207,7 @@ export function InfoPanel() {
               <Row label={t('solarFlux')} value={formatSolarFlux(illumination.irradianceAtEarths, t('notDefined'), t('earthFlux'))} />
               <Row label={t('geometry')} value={language === 'tr' ? 'HESAPLANMIŞ · J2000' : 'CALCULATED · J2000'} />
               <Row label={t('computedAt')} value={date.toISOString().replace('T', ' ').slice(0, 19) + ' UTC'} />
-              <Row label={t('scale')} value={t('compressedDistances')} />
+              <Row label={t('scale')} value={scaleMode === 'true-local' ? t('scaleTrueLocal') : t('compressedDistances')} />
             </dl>
           </section>
         )}

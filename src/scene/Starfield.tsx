@@ -7,7 +7,7 @@ import { loadKtx2Texture } from '../lib/textures/ktx2';
 import { graphicsTier } from '../lib/device';
 import { BRIGHT_STARS, CONSTELLATIONS, NORTH_GALACTIC_POLE } from '../data/constellations';
 import { useFlight } from '../flight/useFlight';
-import { sceneRadiusOf, type PositionRegistry } from './bodyPositions';
+import { effectiveSceneRadiusOf, type PositionRegistry } from './bodyPositions';
 import { useViewSettings } from './viewSettings';
 
 /** Radius of the deep sky dome, well inside the camera's far clip plane. */
@@ -438,7 +438,7 @@ export function Starfield({ registry }: { registry?: PositionRegistry }) {
       if (bodyPos) {
         scratch.toBody.copy(bodyPos).sub(state.camera.position);
         const bodyDist = scratch.toBody.length();
-        const bodyRadius = sceneRadiusOf(flight.target);
+        const bodyRadius = effectiveSceneRadiusOf(flight.target, useViewSettings.getState().scaleMode);
         const angularFill = THREE.MathUtils.clamp(bodyRadius / Math.max(bodyDist, bodyRadius), 0, 0.7);
         // Stronger exposure reduction when viewing the sunlit side than the night side.
         const bodyLen = bodyPos.length();

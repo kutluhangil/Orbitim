@@ -1,4 +1,4 @@
-import { Activity, Camera, Compass, Languages, Moon, Orbit, PanelTopClose, Route, Search, SlidersHorizontal, Sun, Waypoints } from 'lucide-react';
+import { Activity, Camera, Compass, EyeOff, Languages, Moon, Orbit, PanelTopClose, Route, Scale, Search, SlidersHorizontal, Sun, Waypoints } from 'lucide-react';
 import { type KeyboardEvent, useState } from 'react';
 import { type ExperienceMode, type RenderQuality, useViewSettings } from '../scene/viewSettings';
 import { useCaptureFrame } from '../scene/captureFrame';
@@ -15,9 +15,10 @@ interface MobileCockpitControlProps {
   onOpenDataHealth: () => void;
   onOpenJourneys: () => void;
   onOpenSearch: () => void;
+  onOpenCompare: () => void;
 }
 
-export function MobileCockpitControl({ onOpenAtlas, onOpenDataHealth, onOpenJourneys, onOpenSearch }: MobileCockpitControlProps) {
+export function MobileCockpitControl({ onOpenAtlas, onOpenDataHealth, onOpenJourneys, onOpenSearch, onOpenCompare }: MobileCockpitControlProps) {
   const [open, setOpen] = useState(false);
   const mode = useViewSettings((state) => state.mode);
   const setMode = useViewSettings((state) => state.setMode);
@@ -25,6 +26,9 @@ export function MobileCockpitControl({ onOpenAtlas, onOpenDataHealth, onOpenJour
   const toggleOrbits = useViewSettings((state) => state.toggleOrbits);
   const figuresVisible = useViewSettings((state) => state.figuresVisible);
   const toggleFigures = useViewSettings((state) => state.toggleFigures);
+  const scaleMode = useViewSettings((state) => state.scaleMode);
+  const toggleScaleMode = useViewSettings((state) => state.toggleScaleMode);
+  const toggleHudHidden = useViewSettings((state) => state.toggleHudHidden);
   const theme = useViewSettings((state) => state.theme);
   const toggleTheme = useViewSettings((state) => state.toggleTheme);
   const renderQuality = useViewSettings((state) => state.renderQuality);
@@ -126,6 +130,46 @@ export function MobileCockpitControl({ onOpenAtlas, onOpenDataHealth, onOpenJour
               <span className="text-[8px] uppercase tracking-[0.12em]">{t('appearance')}</span>
             </button>
           </div>
+
+          <div className="mt-2 grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={toggleScaleMode}
+              aria-pressed={scaleMode === 'true-local'}
+              aria-label={t('scaleMode')}
+              className={`${actionClass} ${scaleMode === 'true-local' ? 'border-sky-300/35 text-sky-100' : ''}`}
+            >
+              <Scale className="h-4 w-4" />
+              <span className="text-[8px] uppercase tracking-[0.12em]">
+                {scaleMode === 'true-local' ? t('scaleTrueLocal') : t('scaleNavigation')}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                toggleHudHidden();
+              }}
+              aria-label={t('hideHud')}
+              className={actionClass}
+            >
+              <EyeOff className="h-4 w-4" />
+              <span className="text-[8px] uppercase tracking-[0.12em]">{t('cinemaMode')}</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              onOpenCompare();
+            }}
+            aria-label={t('compareAndMeasure')}
+            className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.035] text-[9px] uppercase tracking-[0.16em] text-white/75 transition-colors hover:border-sky-300/40 hover:text-sky-100"
+          >
+            <Scale className="h-4 w-4" aria-hidden />
+            {t('compareAndMeasure')}
+          </button>
 
           <button
             type="button"

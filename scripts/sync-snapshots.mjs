@@ -127,7 +127,12 @@ const HORIZONS_TARGETS = {
   voyager2: '-32',
   newhorizons: '-98',
   parker: '-96',
-  jwst: '-170'
+  jwst: '-170',
+  bepicolombo: '-121',
+  europaclipper: '-159',
+  juice: '-28',
+  psyche: '-255',
+  mmx: '-239'
 };
 
 function parseHorizonsState(result) {
@@ -756,9 +761,14 @@ const TASKS = [
 ];
 
 const strict = process.argv.includes('--strict');
+const onlyArg = process.argv.find((arg) => arg.startsWith('--only='));
+const onlySet = onlyArg
+  ? new Set(onlyArg.slice('--only='.length).split(',').map((s) => s.trim()).filter(Boolean))
+  : null;
 let failures = 0;
 
 for (const [name, fn] of TASKS) {
+  if (onlySet && !onlySet.has(name) && !onlySet.has(name.replace(/\.json$/, ''))) continue;
   const start = Date.now();
   try {
     await fn();

@@ -1,10 +1,11 @@
 import type { SkyEvent } from '../ephemeris/events';
 
-const EVENT_PULSES: Record<SkyEvent['id'], number> = {
+const EVENT_PULSES: Record<string, number> = {
   full: 2,
   new: 1,
   solar: 4,
   lunar: 3,
+  'galilean-shadow': 3,
   transit: 2,
   conjunction: 2
 };
@@ -24,7 +25,7 @@ export async function sonifySkyEvent(event: SkyEvent, now: Date): Promise<Sonifi
 
   const days = Math.max(0, (event.date.getTime() - now.getTime()) / 86_400_000);
   const pitchHz = 180 + Math.min(days, 365) / 365 * 540;
-  const pulses = EVENT_PULSES[event.id];
+  const pulses = EVENT_PULSES[event.id] ?? 2;
   const durationMs = pulses * 190 + (pulses - 1) * 90;
   const context = new window.AudioContext();
   await context.resume();

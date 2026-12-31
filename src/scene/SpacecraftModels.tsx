@@ -161,6 +161,92 @@ function JamesWebbModel({ displayRadius }: { displayRadius: number }) {
   );
 }
 
+/**
+ * Compact architectural silhouettes for modern deep-space cruisers without a
+ * bundled NASA GLB (BepiColombo, Europa Clipper, JUICE, Psyche, MMX). Built
+ * from each mission's distinctive bus, solar-array span and high-gain antenna.
+ */
+function ModernCruiserModel({
+  displayRadius,
+  variant
+}: {
+  displayRadius: number;
+  variant: 'bepicolombo' | 'europaclipper' | 'juice' | 'psyche' | 'mmx';
+}) {
+  const s = displayRadius / 3.4;
+  const isClipper = variant === 'europaclipper';
+  const isJuice = variant === 'juice';
+  const isPsyche = variant === 'psyche';
+  const isBepi = variant === 'bepicolombo';
+  const wingSpan = isClipper ? 3.25 : isJuice ? 2.85 : isPsyche ? 2.75 : isBepi ? 2.35 : 2.05;
+  const wingChord = isClipper ? 0.82 : isJuice ? 0.95 : 0.72;
+  const foilColor = isPsyche ? '#d9a441' : isBepi ? '#e5e7eb' : '#d4b46a';
+
+  return (
+    <group scale={s} rotation={[0.24, -0.52, -0.08]}>
+      {/* Central spacecraft bus wrapped in multi-layer insulation (MLI) */}
+      <mesh>
+        <boxGeometry args={[1.1, 1.35, 1.05]} />
+        <meshStandardMaterial color={foilColor} metalness={0.72} roughness={0.32} />
+      </mesh>
+
+      {/* High-gain parabolic dish */}
+      <mesh position={[0, 0.92, 0.08]} rotation={[0.18, 0, 0]}>
+        <cylinderGeometry args={[0.78, 0.16, 0.24, 24, 1, true]} />
+        <meshStandardMaterial color="#e8eef5" metalness={0.4} roughness={0.38} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh position={[0, 1.08, 0.12]}>
+        <cylinderGeometry args={[0.06, 0.06, 0.32, 12]} />
+        <meshStandardMaterial color="#9aa4b2" metalness={0.85} roughness={0.28} />
+      </mesh>
+
+      {/* Dual deep-space solar arrays */}
+      {[-1, 1].map((side) => (
+        <group key={side} position={[side * (0.62 + wingSpan * 0.5), 0, 0]}>
+          <mesh rotation={[0.25, 0, 0]}>
+            <boxGeometry args={[wingSpan, 0.04, wingChord]} />
+            <meshStandardMaterial color="#102b4c" metalness={0.38} roughness={0.34} />
+          </mesh>
+          {/* JUICE's distinctive cross-shaped solar wings */}
+          {isJuice && (
+            <mesh position={[side * 0.15, 0, 0]} rotation={[0.25, 0, 0]}>
+              <boxGeometry args={[0.82, 0.045, 2.05]} />
+              <meshStandardMaterial color="#14355c" metalness={0.38} roughness={0.34} />
+            </mesh>
+          )}
+          {/* Psyche's 5-panel X-shaped Hall-thruster wing tips */}
+          {isPsyche && (
+            <>
+              <mesh position={[side * (wingSpan * 0.42), 0.34, 0]} rotation={[0.25, 0, side * 0.32]}>
+                <boxGeometry args={[0.78, 0.04, 0.58]} />
+                <meshStandardMaterial color="#123154" metalness={0.38} roughness={0.34} />
+              </mesh>
+              <mesh position={[side * (wingSpan * 0.42), -0.34, 0]} rotation={[0.25, 0, -side * 0.32]}>
+                <boxGeometry args={[0.78, 0.04, 0.58]} />
+                <meshStandardMaterial color="#123154" metalness={0.38} roughness={0.34} />
+              </mesh>
+            </>
+          )}
+        </group>
+      ))}
+
+      {/* Europa Clipper REASON ice-penetrating radar dipoles */}
+      {isClipper && (
+        <mesh position={[0, -0.1, 0.95]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.025, 0.025, 4.6, 8]} />
+          <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.25} />
+        </mesh>
+      )}
+
+      {/* Magnetometer / thruster boom */}
+      <mesh position={[0, -1.25, -0.15]} rotation={[0.25, 0, 0]}>
+        <cylinderGeometry args={[0.04, 0.06, 1.35, 10]} />
+        <meshStandardMaterial color="#8a96a3" metalness={0.82} roughness={0.32} />
+      </mesh>
+    </group>
+  );
+}
+
 /** The source-backed NASA spacecraft assets and Webb's deployed structure (loaded on demand). */
 export function DeepSpaceCraftModel({ id, displayRadius, detailed = true, color = '#dbeafe' }: DeepSpaceCraftModelProps) {
   if (!detailed) {
@@ -176,5 +262,8 @@ export function DeepSpaceCraftModel({ id, displayRadius, detailed = true, color 
     return <NasaSpacecraftModel url={assetUrl('/models/new-horizons.glb')} displayRadius={displayRadius} rotation={[0.12, -0.48, -0.08]} />;
   }
   if (id === 'jwst') return <JamesWebbModel displayRadius={displayRadius} />;
-  return null;
+  if (id === 'bepicolombo' || id === 'europaclipper' || id === 'juice' || id === 'psyche' || id === 'mmx') {
+    return <ModernCruiserModel displayRadius={displayRadius} variant={id} />;
+  }
+  return <OverviewBeacon displayRadius={displayRadius} color={color} />;
 }

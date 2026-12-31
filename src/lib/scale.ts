@@ -92,6 +92,31 @@ export function moonOrbitToScene(
 }
 
 /**
+ * True 1:1 local system moon orbital distance in scene units, keeping exact
+ * physical separation in parent radii (e.g., Earth–Moon = 60.27 R_E,
+ * Mars–Phobos = 2.76 R_M, Jupiter–Io = 5.90 R_J).
+ */
+export function trueLocalMoonOrbitToScene(
+  orbitKm: number,
+  parentSceneRadius: number,
+  parentRadiusKm: number
+): number {
+  return parentSceneRadius * (orbitKm / parentRadiusKm);
+}
+
+/**
+ * True 1:1 local moon radius in scene units relative to its parent planet
+ * (e.g., Moon = 0.2725 R_E, Ganymede = 0.0368 R_J, Titan = 0.0427 R_S).
+ */
+export function trueLocalMoonRadiusToScene(
+  moonRadiusKm: number,
+  parentSceneRadius: number,
+  parentRadiusKm: number
+): number {
+  return parentSceneRadius * (moonRadiusKm / parentRadiusKm);
+}
+
+/**
  * Position of a body in scene space. The heliocentric EQJ vector keeps its
  * direction; only its magnitude is compressed, so alignments and conjunctions
  * stay geometrically truthful.

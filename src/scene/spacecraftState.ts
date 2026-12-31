@@ -10,7 +10,18 @@ interface SpacecraftState {
   refresh: (at: Date) => Promise<void>;
 }
 
-const TARGETS = ['voyager1', 'voyager2', 'newhorizons', 'parker', 'jwst'] as const;
+const TARGETS = [
+  'voyager1',
+  'voyager2',
+  'newhorizons',
+  'parker',
+  'jwst',
+  'bepicolombo',
+  'europaclipper',
+  'juice',
+  'psyche',
+  'mmx'
+] as const;
 
 export const useSpacecraftState = create<SpacecraftState>((set) => ({
   states: {},

@@ -15,7 +15,7 @@ import {
 import { useBodyTexture } from '../lib/textures/useBodyTexture';
 import { lodFor, useFlight } from '../flight/useFlight';
 import { useSimTime } from './useSimTime';
-import { sceneRadiusOf, type PositionRegistry } from './bodyPositions';
+import { effectiveSceneRadiusOf, type PositionRegistry } from './bodyPositions';
 import {
   EARTH_CLOUD_BASE_ALTITUDE_RATIO,
   EARTH_CLOUD_RELIEF_RATIO,
@@ -105,6 +105,8 @@ export function Body({ id, registry, onSelect }: BodyProps) {
   const renderQuality = useViewSettings((s) => s.renderQuality);
   const venusRadar = useViewSettings((s) => s.venusRadar);
   const lightTheme = useViewSettings((s) => s.theme === 'light');
+  const scaleMode = useViewSettings((s) => s.scaleMode);
+  const hudHidden = useViewSettings((s) => s.hudHidden);
   const lod = lodFor(id, phase, target);
   const segments = SEGMENTS[renderQuality][lod];
   // NASA GLB assets are the close-inspection representation. Keeping each one
@@ -120,7 +122,7 @@ export function Body({ id, registry, onSelect }: BodyProps) {
   // units for the shadow trace.
   const ringShadow = useMemo(() => {
     if (!record.rings) return null;
-    const scale = sceneRadiusOf(id);
+    const scale = effectiveSceneRadiusOf(id, scaleMode);
     const axis = getSpinAxis(id, useSimTime.getState().date);
     // Saturn's 8K radial opacity strip spans C/B/A (1.24–2.27 R_S); keep the
     // surface shadow lookup aligned to the strip bounds while the ring mesh
@@ -133,7 +135,7 @@ export function Body({ id, registry, onSelect }: BodyProps) {
       outer: scale * outerR,
       map: textures.ringMap
     };
-  }, [id, record.rings, textures.ringMap]);
+  }, [id, record.rings, scaleMode, textures.ringMap]);
 
   // Irregular moons keep all three measured axes. Rapidly rotating planets keep
   // their equatorial bulge rather than being forced into a perfect sphere.
@@ -171,7 +173,7 @@ export function Body({ id, registry, onSelect }: BodyProps) {
     [shading.surface, relief]
   );
 
-  const radius = sceneRadiusOf(id);
+  const radius = effectiveSceneRadiusOf(id, scaleMode);
   const emissiveColor = useMemo(
     () => new THREE.Color(textures.emissiveMap ? '#ffcf87' : '#000000'),
     [textures.emissiveMap]
@@ -294,7 +296,7 @@ export function Body({ id, registry, onSelect }: BodyProps) {
         )}
       </group>
 
-      {revealed && (
+      {revealed && !hudHidden && (
         <Html center zIndexRange={[15, 5]} style={{ pointerEvents: 'none' }}>
           {/* Chrome pill, dark in both themes so the burst reads over a bright
               planet as clearly as over space. Lifted above the anchor so the

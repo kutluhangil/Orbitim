@@ -55,7 +55,7 @@ export function SolarSystem() {
 
   useFrame((_, delta) => {
     useSimTime.getState().advance(delta);
-    updatePositions(registry, useSimTime.getState().date);
+    updatePositions(registry, useSimTime.getState().date, useViewSettings.getState().scaleMode);
   });
 
   return (

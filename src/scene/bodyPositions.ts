@@ -1,7 +1,14 @@
 import * as THREE from 'three';
 import { ALL_BODIES, getBodyRecord, type BodyId } from '../lib/ephemeris/bodies';
 import { getHeliocentric, moonDirection } from '../lib/ephemeris/positions';
-import { heliocentricToScene, kmToSceneRadius, moonOrbitToScene } from '../lib/scale';
+import {
+  heliocentricToScene,
+  kmToSceneRadius,
+  moonOrbitToScene,
+  trueLocalMoonOrbitToScene,
+  trueLocalMoonRadiusToScene
+} from '../lib/scale';
+import type { ScaleMode } from './viewSettings';
 
 /**
  * World-space position of every body for a single instant. Written once per
@@ -18,8 +25,26 @@ export function sceneRadiusOf(id: BodyId): number {
   return kmToSceneRadius(getBodyRecord(id).radiusKm);
 }
 
+/**
+ * Effective scene radius respecting the active scale mode.
+ * In `'true-local'` mode, moons take their exact 1:1 physical radius ratio
+ * relative to their parent planet so planet–moon systems read at true scale.
+ */
+export function effectiveSceneRadiusOf(id: BodyId, scaleMode: ScaleMode = 'navigation'): number {
+  const record = getBodyRecord(id);
+  if (scaleMode === 'true-local' && record.kind === 'moon' && record.parent) {
+    const parent = getBodyRecord(record.parent);
+    return trueLocalMoonRadiusToScene(record.radiusKm, sceneRadiusOf(record.parent), parent.radiusKm);
+  }
+  return kmToSceneRadius(record.radiusKm);
+}
+
 /** Recomputes every body position in place. Allocates nothing per frame. */
-export function updatePositions(registry: PositionRegistry, date: Date): void {
+export function updatePositions(
+  registry: PositionRegistry,
+  date: Date,
+  scaleMode: ScaleMode = 'navigation'
+): void {
   for (const record of ALL_BODIES) {
     const target = registry.get(record.id)!;
 
@@ -27,12 +52,15 @@ export function updatePositions(registry: PositionRegistry, date: Date): void {
       const parent = registry.get(record.parent!)!;
       const parentRecord = getBodyRecord(record.parent!);
       const parentRadius = sceneRadiusOf(record.parent!);
-      const distance = moonOrbitToScene(
-        record.orbitRadiusKm!,
-        parentRadius,
-        parentRecord.radiusKm,
-        parentRecord.rings?.outerRadii
-      );
+      const distance =
+        scaleMode === 'true-local'
+          ? trueLocalMoonOrbitToScene(record.orbitRadiusKm!, parentRadius, parentRecord.radiusKm)
+          : moonOrbitToScene(
+              record.orbitRadiusKm!,
+              parentRadius,
+              parentRecord.radiusKm,
+              parentRecord.rings?.outerRadii
+            );
 
       // Where a real theory exists, place the moon on its true instantaneous
       // bearing and compress only the radius. The direction is an equatorial-of-

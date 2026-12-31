@@ -15,13 +15,18 @@ import { DeepSpaceCraftModel } from './SpacecraftModels';
 import { useSpacecraftSelection, writeSpacecraftPosition } from './spacecraftSelection';
 import { useTranslation } from '../ui/i18n';
 
-/** Fixed screen offsets keep the five overview labels from sitting on one another. */
+/** Fixed screen offsets keep the overview labels from sitting on one another. */
 const LABEL_OFFSETS: Record<string, readonly [number, number]> = {
   voyager1: [-34, -18],
   voyager2: [32, 18],
   newhorizons: [-38, 16],
   parker: [36, -20],
-  jwst: [0, -42]
+  jwst: [0, -42],
+  bepicolombo: [-38, -22],
+  europaclipper: [42, -16],
+  juice: [-42, 18],
+  psyche: [36, 22],
+  mmx: [0, 32]
 };
 
 /**
@@ -58,6 +63,7 @@ function CraftMarker({ craft }: { craft: Craft }) {
   const distance = useRef<HTMLSpanElement>(null);
   const orbitsVisible = useViewSettings((s) => s.orbitsVisible);
   const light = useViewSettings((s) => s.theme === 'light');
+  const hudHidden = useViewSettings((s) => s.hudHidden);
   const phase = useFlight((s) => s.phase);
   const returnToOverview = useFlight((s) => s.returnToOverview);
   const live = useSpacecraftState((state) => state.states[craft.id]);
@@ -164,6 +170,23 @@ function CraftMarker({ craft }: { craft: Craft }) {
         y = ey + uy * minSep;
         z = ez + uz * minSep;
       }
+    } else if (craft.model.kind === 'orbiter') {
+      const host = craft.model.host;
+      const [hx, hy, hz] = heliocentricToScene(getHeliocentric(host, date));
+      const dx = x - hx;
+      const dy = y - hy;
+      const dz = z - hz;
+      const sep = Math.hypot(dx, dy, dz);
+      const minSep = sceneRadiusOf(host) + 1.15;
+      if (sep < minSep) {
+        const dirLen = sep > 1e-5 ? sep : Math.hypot(hx, hy, hz) || 1;
+        const ux = (sep > 1e-5 ? dx : hx) / dirLen;
+        const uy = (sep > 1e-5 ? dy : hy) / dirLen;
+        const uz = (sep > 1e-5 ? dz : hz) / dirLen;
+        x = hx + ux * minSep;
+        y = hy + uy * minSep;
+        z = hz + uz * minSep;
+      }
     }
 
     group.current.position.set(x, y, z);
@@ -203,7 +226,7 @@ function CraftMarker({ craft }: { craft: Craft }) {
           />
         </Suspense>
 
-        {launched && hovered && interactive && (
+        {launched && !hudHidden && hovered && interactive && (
           <Html position={[0, 0.56, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
             <div
               className={`pointer-events-none flex -translate-y-2.5 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] ${
@@ -220,7 +243,7 @@ function CraftMarker({ craft }: { craft: Craft }) {
           </Html>
         )}
 
-        {launched && phase === 'overview' && selectedId !== craft.id && (
+        {launched && !hudHidden && phase === 'overview' && selectedId !== craft.id && (
           <Html position={[0, 1.1, 0]} center zIndexRange={[10, 0]}>
             <button
               type="button"

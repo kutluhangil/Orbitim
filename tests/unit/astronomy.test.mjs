@@ -12,7 +12,8 @@ import { upcomingEvents } from '../../src/lib/ephemeris/events.ts';
 import { laplaceMoonVectorKm, laplaceOrbitNormal, laplacePoleDirection } from '../../src/lib/ephemeris/moonElements.ts';
 import { getHeliocentric } from '../../src/lib/ephemeris/positions.ts';
 import { getEquatorialSceneFrame, getSpinAngle, getSpinAxis, getTidalLockAngle, getVisibleSurfaceAngle } from '../../src/lib/ephemeris/rotation.ts';
-import { auToScene, heliocentricToScene, kmToSceneRadius, moonOrbitToScene, sceneToAu } from '../../src/lib/scale.ts';
+import { auToScene, heliocentricToScene, kmToSceneRadius, moonOrbitToScene, sceneToAu, trueLocalMoonOrbitToScene, trueLocalMoonRadiusToScene } from '../../src/lib/scale.ts';
+import { compareBodySizes, formatTravelDuration, measurePairSeparation } from '../../src/lib/ephemeris/measure.ts';
 import { parseTLE } from '../../src/services/tle.ts';
 import { serializeShareState } from '../../src/lib/urlState.ts';
 
@@ -360,4 +361,44 @@ test('all 30 bodies carry TR facts and exploration histories', () => {
     const exploration = getExploration(body.id);
     assert.ok(exploration && exploration.milestones.length > 0, `Missing exploration history for ${body.id}`);
   }
+});
+
+test('Phase 5: all 10 spacecraft carry Horizons vectors, true-local scale preserves 1:1 ratios, and measure/shadow tools compute accurately', async () => {
+  const horizons = JSON.parse(await fs.readFile(path.join(ROOT, 'public', 'data', 'horizons.json'), 'utf8'));
+  const expectedIds = ['voyager1', 'voyager2', 'newhorizons', 'parker', 'jwst', 'bepicolombo', 'europaclipper', 'juice', 'psyche', 'mmx'];
+  assert.equal(SPACECRAFT.length, expectedIds.length);
+  for (const id of expectedIds) {
+    assert.ok(horizons[id]?.position?.length === 3, `Missing Horizons vector for ${id}`);
+  }
+
+  // BepiColombo entered Mercury orbit in Nov 2026: Horizons vector should lie right beside Mercury.
+  const bepiEpoch = new Date(horizons.bepicolombo.at);
+  const merc = HelioVector(Body.Mercury, MakeTime(bepiEpoch));
+  const [bx, by, bz] = horizons.bepicolombo.position;
+  const bepiMercDist = Math.hypot(bx - merc.x, by - merc.y, bz - merc.z);
+  assert.ok(bepiMercDist < 0.01, `BepiColombo should be at Mercury (<0.01 AU), got ${bepiMercDist.toFixed(5)} AU`);
+
+  // True 1:1 local scale preserves exact Earth–Moon separation (60.27 R_E) and radius ratio (0.2725).
+  const earth = getBodyRecord('earth');
+  const moon = getBodyRecord('moon');
+  const earthSceneR = kmToSceneRadius(earth.radiusKm);
+  const localMoonOrbit = trueLocalMoonOrbitToScene(moon.orbitRadiusKm, earthSceneR, earth.radiusKm);
+  const localMoonR = trueLocalMoonRadiusToScene(moon.radiusKm, earthSceneR, earth.radiusKm);
+  assert.ok(Math.abs(localMoonOrbit / earthSceneR - 60.27) < 0.1, `Expected ~60.27 R_E, got ${(localMoonOrbit / earthSceneR).toFixed(2)}`);
+  assert.ok(Math.abs(localMoonR / earthSceneR - 0.2725) < 0.002, `Expected ~0.2725 R_E, got ${(localMoonR / earthSceneR).toFixed(4)}`);
+
+  // Comparator & Space Ruler accuracy
+  const sunEarth = compareBodySizes('sun', 'earth');
+  assert.ok(Math.abs(sunEarth.radiusRatio - 109.1) < 0.3, `Expected Sun/Earth ~109.1x, got ${sunEarth.radiusRatio.toFixed(2)}`);
+  const earthMoon = measurePairSeparation({ kind: 'body', id: 'earth' }, { kind: 'body', id: 'moon' }, SAMPLE_DATE);
+  assert.ok(earthMoon.distanceKm > 350_000 && earthMoon.distanceKm < 410_000, `Unexpected Earth-Moon distance ${earthMoon.distanceKm}`);
+  assert.ok(earthMoon.lightOneWaySec > 1.15 && earthMoon.lightOneWaySec < 1.4, `Unexpected Earth-Moon light time ${earthMoon.lightOneWaySec}`);
+  assert.ok(formatTravelDuration(earthMoon.lightOneWaySec, 'tr').endsWith('sn'));
+
+  // Galilean shadow transit finder discovers an upcoming shadow crossing within 4 days
+  const events = upcomingEvents(SAMPLE_DATE);
+  const shadow = events.find((e) => e.id === 'galilean-shadow');
+  assert.ok(shadow && shadow.focusBody === 'jupiter', 'Expected an upcoming Galilean moon shadow transit on Jupiter');
+  const daysAhead = (shadow.date.getTime() - SAMPLE_DATE.getTime()) / 86_400_000;
+  assert.ok(daysAhead >= 0 && daysAhead <= 4, `Galilean shadow transit should occur within 4 days, got ${daysAhead.toFixed(2)} d`);
 });

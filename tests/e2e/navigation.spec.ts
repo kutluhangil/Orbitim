@@ -589,7 +589,51 @@ test('Parker inspection opens and closes a mission dossier', async ({ page }) =>
 test('every deep-space craft exposes a 3D inspection control', async ({ page }) => {
   await enterSystem(page);
 
-  for (const craft of ['Voyager 1', 'Voyager 2', 'New Horizons', 'Parker Solar Probe', 'James Webb']) {
+  for (const craft of ['Voyager 1', 'Voyager 2', 'New Horizons', 'Parker Solar Probe', 'James Webb', 'BepiColombo', 'Europa Clipper', 'JUICE', 'Psyche', 'MMX']) {
     await expect(page.getByRole('button', { name: `Inspect 3D model of ${craft}` })).toBeVisible();
   }
+});
+
+test.describe('Phase 5 scale, comparator, ruler and cinema mode', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test('size comparator, space distance ruler, true-local scale and cinema mode work cleanly', async ({ page }) => {
+    test.setTimeout(90_000);
+    await enterDesktopSystem(page);
+
+    // Open Compare & Measure instrument
+    await page.getByRole('button', { name: 'Compare & Measure' }).click();
+    const modal = page.getByRole('dialog', { name: 'Compare & Measure' });
+    await expect(modal).toBeVisible();
+    await expect(modal.getByText('True 1:1 equatorial ratio', { exact: true })).toBeVisible();
+
+    // Preset Sun vs Earth triggers magnified inset loupe (>16x ratio)
+    await modal.getByRole('button', { name: 'Sun ↔ Earth' }).click();
+    await expect(modal.getByText('Magnified inset:', { exact: false })).toBeVisible();
+
+    // Switch to Distance Ruler tab
+    await modal.getByRole('tab', { name: 'Distance Ruler' }).click();
+    await expect(modal.getByText('Instantaneous 3D distance', { exact: true })).toBeVisible();
+    await modal.getByRole('button', { name: 'Earth ↔ Voyager 1' }).click();
+    await expect(modal.getByText('Straight-line travel-time reference', { exact: true })).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(modal).toBeHidden();
+
+    // Toggle 1:1 Local Scale mode from the scene options popover
+    await page.getByRole('button', { name: 'Scene controls' }).click();
+    await page.getByRole('button', { name: 'Scale mode' }).click();
+    const scaleBadge = page.getByRole('button', { name: '1:1 Local Scale · True planet–moon proportions' });
+    await expect(scaleBadge).toBeVisible();
+    await scaleBadge.click();
+    await expect(scaleBadge).toBeHidden();
+
+    // Toggle Cinema Mode via keyboard shortcut H and restore with H
+    await page.keyboard.press('h');
+    const showHudBtn = page.getByRole('button', { name: 'Show HUD (H)' });
+    await expect(showHudBtn).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Open Explore Atlas' })).toBeHidden();
+    await page.keyboard.press('h');
+    await expect(page.getByRole('button', { name: 'Open Explore Atlas' })).toBeVisible();
+  });
 });

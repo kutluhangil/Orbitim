@@ -3,6 +3,8 @@ import { Volume2 } from 'lucide-react';
 import { eventNarrative, moonPhaseNow, upcomingEvents, type SkyEvent } from '../lib/ephemeris/events';
 import { sonifySkyEvent, type SonificationResult } from '../lib/audio/sonification';
 import { useFlight } from '../flight/useFlight';
+import { visitSkyEvent } from '../flight/visitSkyEvent';
+import { SPACECRAFT } from '../data/spacecraft';
 import { useSimTime } from '../scene/useSimTime';
 import { useViewSettings } from '../scene/viewSettings';
 import { fetchNearApproaches, type NearApproach } from '../services/nearApproaches';
@@ -59,6 +61,16 @@ function localizedEventCopy(event: SkyEvent, language: AppLanguage): { label: st
         label: 'Ay tutulması',
         detail: kind,
         narrative: 'Ay, Dünya’nın gölgesinden geçer; görünüm tam gölge (umbra) geçişine bağlıdır.'
+      };
+    }
+    case 'galilean-shadow': {
+      const moonName = event.meta?.transitBodyId
+        ? localizedBodyName('tr', event.meta.transitBodyId, event.meta.transitBodyId)
+        : 'Galilean uydu';
+      return {
+        label: `Jüpiter üzerinde ${moonName} gölgesi`,
+        detail: 'Galilean tam gölge geçişi',
+        narrative: 'Uydu, Güneş ile Jüpiter arasından geçerek Jüpiter bulut kuşakları üzerinde keskin bir tam gölge noktası oluşturur.'
       };
     }
     case 'transit': {
@@ -118,6 +130,7 @@ export function EventsPanel() {
   const [sonifyingId, setSonifyingId] = useState<string | null>(null);
   const [sonificationInfo, setSonificationInfo] = useState<SonificationResult | null>(null);
   const horizonsStatus = useSpacecraftState((state) => state.status);
+  const horizonsCount = useSpacecraftState((state) => Object.keys(state.states).length);
   const horizonsUpdatedAt = useSpacecraftState((state) => state.updatedAt);
   const horizonsError = useSpacecraftState((state) => state.error);
   const refreshHorizons = useSpacecraftState((state) => state.refresh);
@@ -161,10 +174,7 @@ export function EventsPanel() {
   };
 
   const visitEvent = (event: SkyEvent) => {
-    const time = useSimTime.getState();
-    time.setDate(event.date);
-    time.setPlaying(false);
-    useFlight.getState().flyTo(event.focusBody);
+    visitSkyEvent(event);
   };
 
   const listenEvent = async (event: SkyEvent) => {
@@ -263,7 +273,7 @@ export function EventsPanel() {
             {horizonsStatus === 'loading' ? t('loading') : t('refresh')}
           </button>
         </div>
-        {horizonsStatus === 'ready' && horizonsUpdatedAt && <p className={`mt-2 text-[10px] leading-relaxed ${muted}`}>{t('vectorsFetched', { count: 5, time: horizonsUpdatedAt.toLocaleTimeString(language === 'tr' ? 'tr-TR' : 'en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) })}</p>}
+        {horizonsStatus === 'ready' && horizonsUpdatedAt && <p className={`mt-2 text-[10px] leading-relaxed ${muted}`}>{t('vectorsFetched', { count: horizonsCount || SPACECRAFT.length, time: horizonsUpdatedAt.toLocaleTimeString(language === 'tr' ? 'tr-TR' : 'en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) })}</p>}
         {horizonsStatus === 'idle' && <p className={`mt-2 text-[10px] leading-relaxed ${muted}`}>{t('requestingLiveVectors')}</p>}
         {horizonsError && <p className={`mt-2 text-[10px] leading-relaxed ${light ? 'text-red-600' : 'text-red-300/90'}`}>{horizonsError}</p>}
         <p className={`mt-1 text-[10px] leading-relaxed ${muted}`}>{t('referenceTrajectory')}</p>

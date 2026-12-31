@@ -4,7 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import { PLANETS, type BodyId } from '../lib/ephemeris/bodies';
 import { useFlight } from '../flight/useFlight';
-import { sceneRadiusOf, type PositionRegistry } from './bodyPositions';
+import { effectiveSceneRadiusOf, type PositionRegistry } from './bodyPositions';
 import { useViewSettings } from './viewSettings';
 import { localizedBodyName, useTranslation } from '../ui/i18n';
 
@@ -53,6 +53,7 @@ export function BodyLabels({ registry, onSelect }: BodyLabelsProps) {
 
   useFrame(() => {
     const flight = useFlight.getState();
+    const { scaleMode, hudHidden } = useViewSettings.getState();
     const perspective = camera as THREE.PerspectiveCamera;
     const tangent = 2 * Math.tan((perspective.fov * Math.PI) / 360);
 
@@ -68,7 +69,7 @@ export function BodyLabels({ registry, onSelect }: BodyLabelsProps) {
       occluder = {
         x: (projected.x * 0.5 + 0.5) * size.width,
         y: (-projected.y * 0.5 + 0.5) * size.height,
-        radius: sceneRadiusOf(flight.target) / ((tangent * distance) / size.height),
+        radius: effectiveSceneRadiusOf(flight.target, scaleMode) / ((tangent * distance) / size.height),
         distance
       };
     }
@@ -83,7 +84,7 @@ export function BodyLabels({ registry, onSelect }: BodyLabelsProps) {
         x: (projected.x * 0.5 + 0.5) * size.width,
         y: (-projected.y * 0.5 + 0.5) * size.height,
         behindCamera: projected.z > 1,
-        pixelRadius: sceneRadiusOf(planet.id) / worldPerPixel,
+        pixelRadius: effectiveSceneRadiusOf(planet.id, scaleMode) / worldPerPixel,
         distance
       };
     }).sort((a, b) => a.distance - b.distance);
@@ -97,9 +98,10 @@ export function BodyLabels({ registry, onSelect }: BodyLabelsProps) {
 
       const engaged = flight.target === candidate.id && flight.phase !== 'overview';
       const hidden =
-        occluder !== null &&
-        candidate.distance > occluder.distance &&
-        Math.hypot(candidate.x - occluder.x, candidate.y - occluder.y) < occluder.radius;
+        hudHidden ||
+        (occluder !== null &&
+          candidate.distance > occluder.distance &&
+          Math.hypot(candidate.x - occluder.x, candidate.y - occluder.y) < occluder.radius);
       const visible =
         !candidate.behindCamera &&
         candidate.pixelRadius < MIN_PIXEL_RADIUS &&

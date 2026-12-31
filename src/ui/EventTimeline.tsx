@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { upcomingEvents, type SkyEvent } from '../lib/ephemeris/events';
 import { useFlight } from '../flight/useFlight';
+import { visitSkyEvent } from '../flight/visitSkyEvent';
 import { useSimTime } from '../scene/useSimTime';
 import { type AppLanguage, useTranslation } from './i18n';
 
@@ -11,10 +12,7 @@ function shortDate(date: Date, language: AppLanguage): string {
 }
 
 function visit(event: SkyEvent) {
-  const time = useSimTime.getState();
-  time.setDate(event.date);
-  time.setPlaying(false);
-  useFlight.getState().flyTo(event.focusBody);
+  visitSkyEvent(event);
 }
 
 /**

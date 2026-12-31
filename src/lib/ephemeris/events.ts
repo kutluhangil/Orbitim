@@ -2,7 +2,8 @@ import {
   MoonPhase, SearchMoonPhase, SearchGlobalSolarEclipse, SearchLunarEclipse,
   SearchTransit, Illumination, Ecliptic, GeoVector, MakeTime, Body
 } from 'astronomy-engine';
-import type { BodyId } from './bodies';
+import { getBodyRecord, type BodyId } from './bodies';
+import { getHeliocentric, moonDirection } from './positions';
 
 /**
  * Upcoming sky events, all computed from astronomy-engine for the current
@@ -159,6 +160,86 @@ function angularSeparation(a: Body, b: Body, date: Date): number {
   return (Math.acos(Math.min(1, Math.max(-1, cos))) * 180) / Math.PI;
 }
 
+/**
+ * Finds the soonest Galilean moon umbra shadow transit across Jupiter's sunlit
+ * cloud deck by scanning Io, Europa and Ganymede in 20-minute steps and
+ * refining the closest Sun–Jupiter line alignment by golden-section search.
+ */
+function nextGalileanShadowTransit(start: Date): SkyEvent | null {
+  const jupiterRadiusKm = getBodyRecord('jupiter').radiusKm;
+  const moons: ReadonlyArray<{ id: 'io' | 'europa' | 'ganymede'; name: string; orbitKm: number }> = [
+    { id: 'io', name: 'Io', orbitKm: getBodyRecord('io').orbitRadiusKm! },
+    { id: 'europa', name: 'Europa', orbitKm: getBodyRecord('europa').orbitRadiusKm! },
+    { id: 'ganymede', name: 'Ganymede', orbitKm: getBodyRecord('ganymede').orbitRadiusKm! }
+  ];
+
+  // Impact parameter in Jupiter radii (Infinity when behind Jupiter on the night side).
+  const impactParam = (moonId: 'io' | 'europa' | 'ganymede', orbitKm: number, tMs: number): number => {
+    const t = new Date(tMs);
+    const jup = getHeliocentric('jupiter', t);
+    const jLen = Math.hypot(jup.x, jup.y, jup.z) || 1;
+    // Unit vector from Jupiter toward the Sun in EQJ.
+    const sx = -jup.x / jLen;
+    const sy = -jup.y / jLen;
+    const sz = -jup.z / jLen;
+    const m = moonDirection(moonId, t);
+    if (!m) return Infinity;
+    const dot = m.x * sx + m.y * sy + m.z * sz;
+    if (dot <= 0) return Infinity;
+    const perpSin = Math.sqrt(Math.max(0, 1 - dot * dot));
+    return (orbitKm * perpSin) / jupiterRadiusKm;
+  };
+
+  const stepMs = 20 * 60_000; // 20 min
+  const startMs = start.getTime();
+  // Io transits every 1.77 days; scanning 4 days guarantees at least two candidates.
+  const steps = Math.ceil((4 * 86_400_000) / stepMs);
+  let best: { moonId: 'io' | 'europa' | 'ganymede'; name: string; peakMs: number } | null = null;
+
+  for (const moon of moons) {
+    let prev = impactParam(moon.id, moon.orbitKm, startMs);
+    let curr = impactParam(moon.id, moon.orbitKm, startMs + stepMs);
+    for (let k = 2; k <= steps; k++) {
+      const nextMs = startMs + k * stepMs;
+      const next = impactParam(moon.id, moon.orbitKm, nextMs);
+      if (curr < 0.94 && curr <= prev && curr <= next) {
+        // Refine local minimum inside [nextMs - 2*stepMs, nextMs] to ~15 s.
+        let lo = nextMs - 2 * stepMs;
+        let hi = nextMs;
+        for (let iter = 0; iter < 12; iter++) {
+          const m1 = lo + (hi - lo) / 3;
+          const m2 = hi - (hi - lo) / 3;
+          if (impactParam(moon.id, moon.orbitKm, m1) < impactParam(moon.id, moon.orbitKm, m2)) {
+            hi = m2;
+          } else {
+            lo = m1;
+          }
+        }
+        const peakMs = (lo + hi) * 0.5;
+        if (!best || peakMs < best.peakMs) {
+          best = { moonId: moon.id, name: moon.name, peakMs };
+        }
+        break;
+      }
+      prev = curr;
+      curr = next;
+    }
+  }
+
+  if (!best) return null;
+  return {
+    id: 'galilean-shadow',
+    label: `${best.name} shadow on Jupiter`,
+    date: new Date(best.peakMs),
+    detail: 'Galilean umbra transit',
+    focusBody: 'jupiter',
+    meta: {
+      eclipseKind: 'shadow',
+      transitBodyId: best.moonId
+    }
+  };
+}
+
 /** The soonest of each kind of event, sorted by date. */
 export function upcomingEvents(date: Date): SkyEvent[] {
   const events: SkyEvent[] = [];
@@ -202,6 +283,9 @@ export function upcomingEvents(date: Date): SkyEvent[] {
     meta: { transitBodyId: transit.id }
   });
 
+  const galileanShadow = nextGalileanShadowTransit(date);
+  if (galileanShadow) events.push(galileanShadow);
+
   const conjunction = nextConjunction(date);
   if (conjunction) events.push(conjunction);
 
@@ -215,6 +299,7 @@ export function eventNarrative(event: SkyEvent): string {
     case 'new': return 'The Moon is near the Sun’s direction, so its illuminated hemisphere faces away from Earth.';
     case 'solar': return 'At peak, the Moon’s shadow geometry aligns with Earth. Visibility remains location-dependent.';
     case 'lunar': return 'The Moon passes through Earth’s shadow; the precise appearance depends on the umbra crossing.';
+    case 'galilean-shadow': return 'A Galilean moon passes between the Sun and Jupiter, casting a sharp dark umbra dot across the Jovian cloud bands.';
     case 'transit': return 'The planet crosses the Sun’s apparent disc. Safe solar filtration is required for any observation.';
     case 'conjunction': return 'The bodies share nearly the same ecliptic longitude as viewed from Earth; they remain far apart in space.';
     default: return event.detail;

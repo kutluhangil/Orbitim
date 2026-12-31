@@ -51,7 +51,9 @@ type SpacecraftModel =
   /** Heliocentric ellipse from osculating elements. */
   | { kind: 'orbit'; elements: OrbitalElements }
   /** Fixed distance beyond Earth along the Sun–Earth line (a Lagrange point). */
-  | { kind: 'lagrange'; offsetAU: number };
+  | { kind: 'lagrange'; offsetAU: number }
+  /** Planetary orbiter tracking its host world when scrubbing outside the live Horizons window. */
+  | { kind: 'orbiter'; host: 'mercury'; offsetAU: number };
 
 export interface Spacecraft {
   id: string;
@@ -180,6 +182,119 @@ export const SPACECRAFT: readonly Spacecraft[] = [
       sourceUrl: 'https://science.nasa.gov/mission/webb/'
     },
     model: { kind: 'lagrange', offsetAU: 0.01003 }
+  },
+  {
+    id: 'bepicolombo', name: 'BepiColombo', agency: 'ESA · JAXA', launched: 2018, color: '#c4b5fd',
+    note: 'Dual-orbiter mission operating at Mercury after its November 2026 orbit insertion.',
+    dossier: {
+      launchDate: '2018-10-20T01:45:28Z',
+      purpose: {
+        en: 'Map Mercury’s surface, interior structure, exosphere and magnetosphere with two dedicated orbiters (MPO & Mio).',
+        tr: 'İki ayrı yörünge aracıyla (MPO ve Mio) Merkür’ün yüzeyini, iç yapısını, ekzosferini ve manyetosferini haritalamak.'
+      },
+      milestone: {
+        en: 'Completed nine planetary flybys and entered Mercury orbit on 21 November 2026.',
+        tr: 'Dokuz gezegen yakın geçişini tamamlayıp 21 Kasım 2026’da Merkür yörüngesine yerleşti.'
+      },
+      sourceUrl: 'https://www.esa.int/Science_Exploration/Space_Science/BepiColombo'
+    },
+    model: { kind: 'orbiter', host: 'mercury', offsetAU: 0.002 }
+  },
+  {
+    id: 'europaclipper', name: 'Europa Clipper', agency: 'NASA', launched: 2024, color: '#7dd3fc',
+    note: 'En route to Jupiter to perform nearly 50 close flybys of the ocean moon Europa.',
+    dossier: {
+      launchDate: '2024-10-14T16:06:00Z',
+      purpose: {
+        en: 'Investigate whether Jupiter’s icy moon Europa hosts conditions capable of supporting life beneath its frozen crust.',
+        tr: 'Jüpiter’in buzlu uydusu Europa’nın donmuş kabuğu altındaki okyanusta yaşamı destekleyebilecek koşullar olup olmadığını araştırmak.'
+      },
+      milestone: {
+        en: 'Completed its Mars (2025) and Earth (Dec 2026) gravity assists on the trajectory to Jupiter arrival in 2030.',
+        tr: '2030 Jüpiter varışı yolunda Mars (2025) ve Dünya (Aralık 2026) kütleçekim sapanlarını tamamladı.'
+      },
+      sourceUrl: 'https://europa.nasa.gov/'
+    },
+    model: {
+      kind: 'orbit',
+      elements: elementsAtEpoch({
+        semiMajorAU: 3.235574, eccentricity: 0.710206, inclinationDeg: 2.9498,
+        ascendingNodeDeg: 71.3537, argPerihelionDeg: 331.8498, meanAnomalyDeg: 8.1113,
+        epochMs: Date.UTC(2026, 11, 31, 6, 24, 0)
+      })
+    }
+  },
+  {
+    id: 'juice', name: 'JUICE', agency: 'ESA', launched: 2023, color: '#93c5fd',
+    note: 'ESA’s Jupiter Icy Moons Explorer bound for Ganymede, Callisto and Europa.',
+    dossier: {
+      launchDate: '2023-04-14T12:14:29Z',
+      purpose: {
+        en: 'Characterise Jupiter’s ocean-bearing moons Ganymede, Callisto and Europa and enter orbit around Ganymede.',
+        tr: 'Jüpiter’in okyanus barındıran uyduları Ganymede, Callisto ve Europa’yı incelemek ve Ganymede yörüngesine yerleşmek.'
+      },
+      milestone: {
+        en: 'Performed the first-ever lunar-Earth double gravity assist (2024), Venus flyby (2025) and Earth flyby (Sep 2026).',
+        tr: 'Tarihteki ilk Ay–Dünya çift kütleçekim sapanını (2024), Venüs geçişini (2025) ve Dünya geçişini (Eylül 2026) tamamladı.'
+      },
+      sourceUrl: 'https://www.esa.int/Science_Exploration/Space_Science/Juice'
+    },
+    model: {
+      kind: 'orbit',
+      elements: elementsAtEpoch({
+        semiMajorAU: 1.630558, eccentricity: 0.478908, inclinationDeg: 0.0044,
+        ascendingNodeDeg: 177.6851, argPerihelionDeg: 245.2547, meanAnomalyDeg: 24.2858,
+        epochMs: Date.UTC(2026, 11, 31, 6, 24, 0)
+      })
+    }
+  },
+  {
+    id: 'psyche', name: 'Psyche', agency: 'NASA', launched: 2023, color: '#f9a8d4',
+    note: 'Solar-electric mission cruising toward the metal-rich main-belt asteroid 16 Psyche.',
+    dossier: {
+      launchDate: '2023-10-13T14:19:43Z',
+      purpose: {
+        en: 'Explore 16 Psyche — a unique metal-rich asteroid thought to preserve the exposed core material of an early planetesimal.',
+        tr: 'Erken bir gezegenimsinin açığa çıkmış metalik çekirdek malzemesini barındırdığı düşünülen 16 Psyche asteroitini keşfetmek.'
+      },
+      milestone: {
+        en: 'Completed its Mars gravity assist in May 2026 and is cruising toward 16 Psyche orbit arrival in 2029.',
+        tr: 'Mayıs 2026 Mars kütleçekim sapanını tamamladı ve 2029’daki 16 Psyche yörünge varışına doğru ilerliyor.'
+      },
+      sourceUrl: 'https://science.nasa.gov/mission/psyche/'
+    },
+    model: {
+      kind: 'orbit',
+      elements: elementsAtEpoch({
+        semiMajorAU: 2.165657, eccentricity: 0.332835, inclinationDeg: 2.7580,
+        ascendingNodeDeg: 157.1420, argPerihelionDeg: 231.8681, meanAnomalyDeg: 62.0503,
+        epochMs: Date.UTC(2026, 11, 31, 6, 24, 0)
+      })
+    }
+  },
+  {
+    id: 'mmx', name: 'MMX', agency: 'JAXA', launched: 2026, color: '#fca5a5',
+    note: 'Martian Moons eXploration sample-return spacecraft en route to Mars and Phobos.',
+    dossier: {
+      launchDate: '2026-10-19T19:41:03Z',
+      purpose: {
+        en: 'Investigate Phobos and Deimos, deploy the IDEFIX rover onto Phobos and return a surface sample to Earth.',
+        tr: 'Phobos ve Deimos’u incelemek, IDEFIX gezginini Phobos’a indirmek ve Dünya’ya yüzey örneği getirmek.'
+      },
+      milestone: {
+        en: 'Launched atop an H3 rocket from Tanegashima in October 2026; Mars orbit insertion scheduled for August 2027.',
+        tr: 'Ekim 2026’da Tanegashima’dan H3 roketiyle fırlatıldı; Mars yörünge girişi Ağustos 2027’de planlanıyor.'
+      },
+      sourceUrl: 'https://www.mmx.jaxa.jp/en/'
+    },
+    model: {
+      kind: 'orbit',
+      elements: elementsAtEpoch({
+        semiMajorAU: 1.269266, eccentricity: 0.220000, inclinationDeg: 0.5472,
+        ascendingNodeDeg: 25.5355, argPerihelionDeg: 15.1359, meanAnomalyDeg: 40.8341,
+        epochMs: Date.UTC(2026, 11, 31, 6, 24, 0)
+      })
+    }
   }
 ];
 
@@ -197,8 +312,15 @@ export function spacecraftPosition(craft: Spacecraft, date: Date, live?: Spacecr
     if (absDtMs <= 60_000) return live.position;
     // Propagate ballistically from the daily Horizons snapshot within a bounded
     // window where straight-line velocity drift stays far below a scene pixel
-    // (±7 days for deep-space coasting craft; ±6 hours for Parker's tight orbit).
-    const maxWindowMs = m.kind === 'coast' ? 7 * 86_400_000 : m.kind === 'lagrange' ? 2 * 86_400_000 : 6 * 3_600_000;
+    // (±7 days for deep-space coasting craft; ±6 hours for tight inner orbits).
+    const maxWindowMs =
+      m.kind === 'coast'
+        ? 7 * 86_400_000
+        : m.kind === 'lagrange'
+          ? 2 * 86_400_000
+          : m.kind === 'orbiter'
+            ? 3 * 3_600_000
+            : 12 * 3_600_000;
     if (live.velocity && absDtMs <= maxWindowMs) {
       const dtDays = dtMs / 86_400_000;
       return {
@@ -218,6 +340,12 @@ export function spacecraftPosition(craft: Spacecraft, date: Date, live?: Spacecr
     };
   }
   if (m.kind === 'orbit') return propagateElements(m.elements, date);
+  if (m.kind === 'orbiter') {
+    const host = getHeliocentric(m.host, date);
+    const r = Math.hypot(host.x, host.y, host.z) || 1;
+    const scale = (r + m.offsetAU) / r;
+    return { x: host.x * scale, y: host.y * scale, z: host.z * scale };
+  }
 
   // Lagrange L2: same direction as Earth from the Sun, a fixed distance beyond.
   const earth = getHeliocentric('earth', date);

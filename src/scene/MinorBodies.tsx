@@ -6,7 +6,7 @@ import { MINOR_BODIES, type MinorBody, type MinorBodyClass } from '../data/minor
 import { orbitSample, propagateElements } from '../lib/ephemeris/cometOrbit';
 import { heliocentricToScene } from '../lib/scale';
 import { useFlight } from '../flight/useFlight';
-import { sceneRadiusOf, type PositionRegistry } from './bodyPositions';
+import { effectiveSceneRadiusOf, type PositionRegistry } from './bodyPositions';
 import { useMinorObjectSelection, writeMinorObjectPosition } from './minorObjectSelection';
 import { useSpacecraftSelection } from './spacecraftSelection';
 import { useSimTime } from './useSimTime';
@@ -98,8 +98,9 @@ function MinorBodyMarker({ body, dot, registry }: { body: MinorBody; dot: THREE.
 
     if (labelRef.current) {
       const flight = useFlight.getState();
-      let occluded = false;
-      if (flight.target && flight.phase !== 'overview') {
+      const { scaleMode, hudHidden } = useViewSettings.getState();
+      let occluded = hudHidden;
+      if (!occluded && flight.target && flight.phase !== 'overview') {
         const occPos = registry.get(flight.target);
         if (occPos) {
           const distSelf = camera.position.distanceTo(group.current.position);
@@ -107,7 +108,7 @@ function MinorBodyMarker({ body, dot, registry }: { body: MinorBody; dot: THREE.
           if (distSelf > distOcc) {
             const perspective = camera as THREE.PerspectiveCamera;
             const tangent = 2 * Math.tan((perspective.fov * Math.PI) / 360);
-            const occPxRadius = sceneRadiusOf(flight.target) / ((tangent * distOcc) / size.height);
+            const occPxRadius = effectiveSceneRadiusOf(flight.target, scaleMode) / ((tangent * distOcc) / size.height);
             scratch.projSelf.copy(group.current.position).project(camera);
             scratch.projOcc.copy(occPos).project(camera);
             const dx = (scratch.projSelf.x - scratch.projOcc.x) * 0.5 * size.width;

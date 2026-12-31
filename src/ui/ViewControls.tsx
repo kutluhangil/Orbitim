@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Activity, Camera, Compass, Moon, Orbit, Route, Search, SlidersHorizontal, Sun, Waypoints } from 'lucide-react';
+import { Activity, Camera, Compass, EyeOff, Moon, Orbit, Route, Scale, Search, SlidersHorizontal, Sun, Waypoints } from 'lucide-react';
 import { useViewSettings } from '../scene/viewSettings';
 import { useCaptureFrame } from '../scene/captureFrame';
 import { ShareLink } from './ShareLink';
@@ -10,6 +10,7 @@ interface ViewControlsProps {
   onOpenDataHealth: () => void;
   onOpenJourneys: () => void;
   onOpenSearch: () => void;
+  onOpenCompare: () => void;
 }
 
 /**
@@ -17,11 +18,14 @@ interface ViewControlsProps {
  * render quality & frame capture in a compact second pill, and secondary scene
  * toggles tucked neatly into an on-demand glass popover.
  */
-export function ViewControls({ onOpenAtlas, onOpenDataHealth, onOpenJourneys, onOpenSearch }: ViewControlsProps) {
+export function ViewControls({ onOpenAtlas, onOpenDataHealth, onOpenJourneys, onOpenSearch, onOpenCompare }: ViewControlsProps) {
   const orbitsVisible = useViewSettings((s) => s.orbitsVisible);
   const toggleOrbits = useViewSettings((s) => s.toggleOrbits);
   const figuresVisible = useViewSettings((s) => s.figuresVisible);
   const toggleFigures = useViewSettings((s) => s.toggleFigures);
+  const scaleMode = useViewSettings((s) => s.scaleMode);
+  const toggleScaleMode = useViewSettings((s) => s.toggleScaleMode);
+  const toggleHudHidden = useViewSettings((s) => s.toggleHudHidden);
   const theme = useViewSettings((s) => s.theme);
   const toggleTheme = useViewSettings((s) => s.toggleTheme);
   const renderQuality = useViewSettings((s) => s.renderQuality);
@@ -80,6 +84,17 @@ export function ViewControls({ onOpenAtlas, onOpenDataHealth, onOpenJourneys, on
         >
           <Route className="h-3.5 w-3.5" aria-hidden />
           <span>{t('journeys')}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenCompare}
+          aria-label={t('compareAndMeasure')}
+          title={t('compareAndMeasure')}
+          className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium tracking-wide text-white/75 transition-colors hover:bg-white/[0.09] hover:text-white"
+        >
+          <Scale className="h-3.5 w-3.5" aria-hidden />
+          <span className="hidden xl:inline">{t('sizeComparator')}</span>
         </button>
 
         <button
@@ -188,6 +203,38 @@ export function ViewControls({ onOpenAtlas, onOpenDataHealth, onOpenJourneys, on
                 {t('constellations')}
               </span>
               <span className={`h-2 w-2 rounded-full ${figuresVisible ? 'bg-sky-300' : 'bg-white/20'}`} />
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleScaleMode}
+              aria-pressed={scaleMode === 'true-local'}
+              aria-label={t('scaleMode')}
+              className="flex w-full items-center justify-between rounded-2xl px-3 py-2 text-[12px] text-white/80 transition-colors hover:bg-white/[0.08]"
+            >
+              <span className="flex items-center gap-2.5">
+                <Scale className="h-4 w-4 text-white/60" aria-hidden />
+                {t('scaleMode')}
+              </span>
+              <span className={`text-[10.5px] ${scaleMode === 'true-local' ? 'text-sky-300' : 'text-white/45'}`}>
+                {scaleMode === 'true-local' ? t('scaleTrueLocal') : t('scaleNavigation')}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setOptionsOpen(false);
+                toggleHudHidden();
+              }}
+              aria-label={t('hideHud')}
+              className="flex w-full items-center justify-between rounded-2xl px-3 py-2 text-[12px] text-white/80 transition-colors hover:bg-white/[0.08]"
+            >
+              <span className="flex items-center gap-2.5">
+                <EyeOff className="h-4 w-4 text-white/60" aria-hidden />
+                {t('cinemaMode')}
+              </span>
+              <kbd className="rounded border border-white/15 bg-white/[0.06] px-1.5 py-0.5 font-mono text-[9px] text-white/50">H</kbd>
             </button>
 
             <button

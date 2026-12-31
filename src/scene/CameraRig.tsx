@@ -6,7 +6,8 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { useFlight } from '../flight/useFlight';
 import { isTouchPrimary } from '../lib/device';
 import { getBodyRecord } from '../lib/ephemeris/bodies';
-import { sceneRadiusOf, type PositionRegistry } from './bodyPositions';
+import { effectiveSceneRadiusOf, type PositionRegistry } from './bodyPositions';
+import { useViewSettings } from './viewSettings';
 import { satelliteFocus, useSatelliteSelection } from './satelliteSelection';
 import { KM_TO_SCENE } from './satelliteFrame';
 import { readSpacecraftPosition, useSpacecraftSelection } from './spacecraftSelection';
@@ -119,7 +120,8 @@ export function CameraRig({ registry }: CameraRigProps) {
   const origin = new THREE.Vector3();
 
   useFrame((_, delta) => {
-    const { phase, target, setProgress, arrive } = useFlight.getState();
+    const { phase, target, directorHint, setProgress, arrive } = useFlight.getState();
+    const scaleMode = useViewSettings.getState().scaleMode;
     const orbitControls = controls.current;
     if (!orbitControls) return;
 
@@ -158,15 +160,22 @@ export function CameraRig({ registry }: CameraRigProps) {
         : inspectingMinor
           ? MINOR_OBJECT_STANDOFF
           : target
-            ? sceneRadiusOf(target) *
-              Math.max(
-                ORBIT_RADII,
-                Math.min(getBodyRecord(target).rings?.outerRadii ?? 1, 2.3) * 1.55
-              )
+            ? effectiveSceneRadiusOf(target, scaleMode) *
+              (directorHint.kind === 'solar-eclipse'
+                ? 2.55
+                : directorHint.kind === 'lunar-eclipse'
+                  ? 2.75
+                  : directorHint.kind === 'transit'
+                    ? 4.4
+                    : Math.max(
+                        ORBIT_RADII,
+                        Math.min(getBodyRecord(target).rings?.outerRadii ?? 1, 2.3) * 1.55
+                      ))
             : overviewEye.current.length();
 
     const minorKey = selectedMinor ? `${selectedMinor.kind}:${selectedMinor.id}` : '';
-    const flightKey = `${target ?? ''}:${selectedCraftId ?? ''}:${minorKey}:${riding ? '1' : '0'}`;
+    const hintKey = directorHint.kind === 'transit' ? `transit:${directorHint.transitBodyId}` : directorHint.kind;
+    const flightKey = `${target ?? ''}:${selectedCraftId ?? ''}:${minorKey}:${riding ? '1' : '0'}:${hintKey}`;
 
     if (phase === 'flying') {
       if (previousPhase.current !== 'flying' || previousFlightKey.current !== flightKey) {
@@ -207,17 +216,48 @@ export function CameraRig({ registry }: CameraRigProps) {
           .multiplyScalar(destinationDistance)
           .add(destinationLook);
       } else if (target) {
-        // Arrive on the sunlit side: the approach vector points from the body
-        // back towards the Sun, lifted slightly so the terminator stays in frame.
-        const approach = destinationLook.lengthSq() > 0 ? destinationLook : new THREE.Vector3(-1, 0, -1);
-        destinationEye = scratchEye
-          .copy(approach)
-          .negate()
-          .normalize()
-          .setY(0.35)
-          .normalize()
-          .multiplyScalar(destinationDistance)
-          .add(destinationLook);
+        if (directorHint.kind === 'solar-eclipse') {
+          // Frame Earth's sunlit hemisphere along the Sun–Earth line with a mild
+          // elevation lift so the Moon's dark umbra shadow stands out on the disc.
+          const sunward = scratchShift.copy(destinationLook).negate().normalize();
+          destinationEye = scratchEye
+            .copy(sunward)
+            .add(new THREE.Vector3(0, 0.22, 0))
+            .normalize()
+            .multiplyScalar(destinationDistance)
+            .add(destinationLook);
+        } else if (directorHint.kind === 'lunar-eclipse') {
+          // Frame the Moon from Earth's side (looking away from the Sun) so the
+          // coppery Earth umbra crossing the lunar disc fills the viewport.
+          const sunward = scratchShift.copy(destinationLook).negate().normalize();
+          destinationEye = scratchEye
+            .copy(sunward)
+            .add(new THREE.Vector3(0.28, 0.16, 0))
+            .normalize()
+            .multiplyScalar(destinationDistance)
+            .add(destinationLook);
+        } else if (directorHint.kind === 'transit') {
+          // Sight along the planet–Sun vector from outside the transiting planet
+          // so the planet appears silhouetted in front of the white solar disc.
+          const transiting = registry.get(directorHint.transitBodyId);
+          const dir = transiting && transiting.lengthSq() > 0 ? transiting : new THREE.Vector3(1, 0, 0);
+          destinationEye = scratchEye
+            .copy(dir)
+            .normalize()
+            .multiplyScalar(Math.max(destinationDistance, dir.length() * 1.28));
+        } else {
+          // Arrive on the sunlit side: the approach vector points from the body
+          // back towards the Sun, lifted slightly so the terminator stays in frame.
+          const approach = destinationLook.lengthSq() > 0 ? destinationLook : new THREE.Vector3(-1, 0, -1);
+          destinationEye = scratchEye
+            .copy(approach)
+            .negate()
+            .normalize()
+            .setY(0.35)
+            .normalize()
+            .multiplyScalar(destinationDistance)
+            .add(destinationLook);
+        }
       } else {
         destinationEye = scratchEye.copy(overviewEye.current);
       }
@@ -250,7 +290,7 @@ export function CameraRig({ registry }: CameraRigProps) {
         ? SPACECRAFT_MIN_DISTANCE
         : inspectingMinor
           ? MINOR_OBJECT_MIN_DISTANCE
-          : sceneRadiusOf(target ?? 'sun') * MIN_APPROACH_RADII;
+          : effectiveSceneRadiusOf(target ?? 'sun', scaleMode) * MIN_APPROACH_RADII;
     // Clamping only the input leaves a camera that was already inside the floor
     // — arriving from a flight, or switching focus — stuck there, so push it
     // back out along its own view direction. A flight owns the camera outright
@@ -263,10 +303,11 @@ export function CameraRig({ registry }: CameraRigProps) {
         .add(orbitControls.target);
     }
 
-    // Keep depth precision usable across eight orders of magnitude of distance.
+    // Keep depth precision usable across eight orders of magnitude of distance,
+    // including 1:1 true-local moon scale (e.g., Phobos at ~0.006 scene units).
     const perspective = camera as THREE.PerspectiveCamera;
     const distance = camera.position.distanceTo(orbitControls.target);
-    perspective.near = Math.max(0.001, distance * 0.002);
+    perspective.near = Math.max(0.0002, distance * 0.002);
     perspective.far = 80000;
     perspective.updateProjectionMatrix();
 
