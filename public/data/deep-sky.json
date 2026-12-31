@@ -21,7 +21,7 @@
     },
     "source": "NASA/IPAC Extragalactic Database (NED)",
     "sourceUrl": "https://ned.ipac.caltech.edu/Docs::API/",
-    "fetchedAt": "2026-11-28T09:15:52.780Z"
+    "fetchedAt": "2026-12-31T06:05:21.703Z"
   },
   "ngc 1300": {
     "kind": "resolved",
@@ -45,7 +45,7 @@
     },
     "source": "NASA/IPAC Extragalactic Database (NED)",
     "sourceUrl": "https://ned.ipac.caltech.edu/Docs::API/",
-    "fetchedAt": "2026-11-28T09:15:54.896Z"
+    "fetchedAt": "2026-12-31T06:05:23.482Z"
   },
   "m87": {
     "kind": "resolved",
@@ -69,7 +69,7 @@
     },
     "source": "NASA/IPAC Extragalactic Database (NED)",
     "sourceUrl": "https://ned.ipac.caltech.edu/Docs::API/",
-    "fetchedAt": "2026-11-28T09:15:58.122Z"
+    "fetchedAt": "2026-12-31T06:05:26.429Z"
   },
   "arp 220": {
     "kind": "resolved",
@@ -93,7 +93,7 @@
     },
     "source": "NASA/IPAC Extragalactic Database (NED)",
     "sourceUrl": "https://ned.ipac.caltech.edu/Docs::API/",
-    "fetchedAt": "2026-11-28T09:16:00.711Z"
+    "fetchedAt": "2026-12-31T06:05:29.074Z"
   },
   "m51": {
     "kind": "resolved",
@@ -117,7 +117,7 @@
     },
     "source": "NASA/IPAC Extragalactic Database (NED)",
     "sourceUrl": "https://ned.ipac.caltech.edu/Docs::API/",
-    "fetchedAt": "2026-11-28T09:16:02.989Z"
+    "fetchedAt": "2026-12-31T06:05:31.119Z"
   },
   "m104": {
     "kind": "resolved",
@@ -141,7 +141,7 @@
     },
     "source": "NASA/IPAC Extragalactic Database (NED)",
     "sourceUrl": "https://ned.ipac.caltech.edu/Docs::API/",
-    "fetchedAt": "2026-11-28T09:16:05.131Z"
+    "fetchedAt": "2026-12-31T06:05:33.742Z"
   },
   "3c 273": {
     "kind": "resolved",
@@ -165,7 +165,7 @@
     },
     "source": "NASA/IPAC Extragalactic Database (NED)",
     "sourceUrl": "https://ned.ipac.caltech.edu/Docs::API/",
-    "fetchedAt": "2026-11-28T09:16:07.614Z"
+    "fetchedAt": "2026-12-31T06:05:36.918Z"
   },
   "m42": {
     "kind": "resolved",
@@ -189,7 +189,7 @@
     },
     "source": "NASA/IPAC Extragalactic Database (NED)",
     "sourceUrl": "https://ned.ipac.caltech.edu/Docs::API/",
-    "fetchedAt": "2026-11-28T09:16:09.867Z"
+    "fetchedAt": "2026-12-31T06:05:39.285Z"
   },
   "cartwheel galaxy": {
     "kind": "resolved",
@@ -213,6 +213,6 @@
     },
     "source": "NASA/IPAC Extragalactic Database (NED)",
     "sourceUrl": "https://ned.ipac.caltech.edu/Docs::API/",
-    "fetchedAt": "2026-11-28T09:16:12.291Z"
+    "fetchedAt": "2026-12-31T06:05:41.197Z"
   }
 }

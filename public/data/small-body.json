@@ -13,94 +13,94 @@
       "absoluteMagnitude": 19.09,
       "albedo": 0.35,
       "rotationHours": 30.56,
-      "perihelionAu": 0.746,
-      "aphelionAu": 1.1,
-      "semiMajorAu": 0.922,
-      "eccentricity": 0.191,
-      "inclinationDeg": 3.34,
-      "earthMoidAu": 0.000108,
+      "perihelionAu": 0.7460509677535309,
+      "aphelionAu": 1.098667473641473,
+      "semiMajorAu": 0.9223592206975018,
+      "eccentricity": 0.1911492279663492,
+      "inclinationDeg": 3.340996879880978,
+      "earthMoidAu": 0.000107917,
       "conditionCode": "0",
       "lastObserved": "2022-04-09",
       "earthApproaches": [
         {
           "at": "1905-Dec-26 05:03",
-          "distanceAu": 0.27621,
-          "velocityKmS": 14.16,
+          "distanceAu": 0.276205741255978,
+          "velocityKmS": 14.1571758266003,
           "uncertainty": null
         },
         {
           "at": "1906-Sep-12 20:32",
-          "distanceAu": 0.25182,
-          "velocityKmS": 7.72,
+          "distanceAu": 0.251821270066668,
+          "velocityKmS": 7.71646858227108,
           "uncertainty": null
         },
         {
           "at": "1907-Apr-13 01:12",
-          "distanceAu": 0.02861,
-          "velocityKmS": 5.1,
+          "distanceAu": 0.0286132572302756,
+          "velocityKmS": 5.09663023791426,
           "uncertainty": null
         },
         {
           "at": "1914-Nov-06 19:56",
-          "distanceAu": 0.16311,
-          "velocityKmS": 4.12,
+          "distanceAu": 0.163107867004413,
+          "velocityKmS": 4.11723198827734,
           "uncertainty": null
         },
         {
           "at": "1915-Jan-28 21:09",
-          "distanceAu": 0.12213,
-          "velocityKmS": 4.5,
+          "distanceAu": 0.122134946686818,
+          "velocityKmS": 4.50368276363241,
           "uncertainty": null
         },
         {
           "at": "1915-Jun-29 18:37",
-          "distanceAu": 0.22786,
-          "velocityKmS": 6.14,
+          "distanceAu": 0.227857250276193,
+          "velocityKmS": 6.14153781408813,
           "uncertainty": null
         },
         {
           "at": "1916-Apr-03 20:32",
-          "distanceAu": 0.36822,
-          "velocityKmS": 17.04,
+          "distanceAu": 0.368223487972022,
+          "velocityKmS": 17.0360500476361,
           "uncertainty": null
         },
         {
           "at": "1922-Dec-19 04:32",
-          "distanceAu": 0.11535,
-          "velocityKmS": 8.98,
+          "distanceAu": 0.115350960684972,
+          "velocityKmS": 8.97825127786647,
           "uncertainty": null
         },
         {
           "at": "1923-Aug-17 11:04",
-          "distanceAu": 0.26362,
-          "velocityKmS": 8.07,
+          "distanceAu": 0.2636241678624,
+          "velocityKmS": 8.06935146413674,
           "uncertainty": null
         },
         {
           "at": "1924-Apr-13 06:41",
-          "distanceAu": 0.10786,
-          "velocityKmS": 9.07,
+          "distanceAu": 0.107861380136818,
+          "velocityKmS": 9.06849998349406,
           "uncertainty": null
         },
         {
           "at": "1930-Dec-30 00:09",
-          "distanceAu": 0.37801,
-          "velocityKmS": 17.39,
+          "distanceAu": 0.378005135647911,
+          "velocityKmS": 17.3869655354222,
           "uncertainty": null
         },
         {
           "at": "1931-Oct-04 17:25",
-          "distanceAu": 0.22229,
-          "velocityKmS": 6.58,
+          "distanceAu": 0.222292950882135,
+          "velocityKmS": 6.58333240693434,
           "uncertainty": null
         }
       ],
-      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=99942&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?des=99942&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd&full-prec=1"
     },
     "query": "Apophis",
     "source": "NASA/JPL Small-Body Database (SBDB) API",
     "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
-    "fetchedAt": "2026-11-28T09:15:44.294Z"
+    "fetchedAt": "2026-12-31T06:05:12.632Z"
   },
   "433 eros": {
     "kind": "resolved",
@@ -116,94 +116,94 @@
       "absoluteMagnitude": 10.4,
       "albedo": 0.25,
       "rotationHours": 5.27,
-      "perihelionAu": 1.13,
-      "aphelionAu": 1.78,
-      "semiMajorAu": 1.46,
-      "eccentricity": 0.223,
-      "inclinationDeg": 10.8,
-      "earthMoidAu": 0.149,
+      "perihelionAu": 1.133233327946397,
+      "aphelionAu": 1.783254105573937,
+      "semiMajorAu": 1.458243716760167,
+      "eccentricity": 0.2228779627700761,
+      "inclinationDeg": 10.82854410314273,
+      "earthMoidAu": 0.148798,
       "conditionCode": "0",
       "lastObserved": "2021-05-13",
       "earthApproaches": [
         {
           "at": "1900-Dec-27 01:30",
-          "distanceAu": 0.31493,
-          "velocityKmS": 5.58,
+          "distanceAu": 0.314929169289996,
+          "velocityKmS": 5.5786191874778,
           "uncertainty": null
         },
         {
           "at": "1907-Nov-05 03:31",
-          "distanceAu": 0.47149,
-          "velocityKmS": 4.39,
+          "distanceAu": 0.471485542509054,
+          "velocityKmS": 4.39449088848241,
           "uncertainty": null
         },
         {
           "at": "1917-Apr-20 21:19",
-          "distanceAu": 0.49926,
-          "velocityKmS": 4.82,
+          "distanceAu": 0.499257206013628,
+          "velocityKmS": 4.81678401839605,
           "uncertainty": null
         },
         {
           "at": "1924-Mar-05 22:13",
-          "distanceAu": 0.35979,
-          "velocityKmS": 4.6,
+          "distanceAu": 0.359786488863315,
+          "velocityKmS": 4.59605488548972,
           "uncertainty": null
         },
         {
           "at": "1931-Jan-30 04:07",
-          "distanceAu": 0.17407,
-          "velocityKmS": 5.92,
+          "distanceAu": 0.174073145828143,
+          "velocityKmS": 5.92081853410288,
           "uncertainty": null
         },
         {
           "at": "1938-Jan-13 22:04",
-          "distanceAu": 0.21501,
-          "velocityKmS": 6.08,
+          "distanceAu": 0.215005240475579,
+          "velocityKmS": 6.08405240457237,
           "uncertainty": null
         },
         {
           "at": "1944-Nov-27 01:41",
-          "distanceAu": 0.40301,
-          "velocityKmS": 3.63,
+          "distanceAu": 0.403009056102249,
+          "velocityKmS": 3.62609863601348,
           "uncertainty": null
         },
         {
           "at": "1961-Apr-04 09:08",
-          "distanceAu": 0.44249,
-          "velocityKmS": 3.71,
+          "distanceAu": 0.442492130055115,
+          "velocityKmS": 3.70783644822376,
           "uncertainty": null
         },
         {
           "at": "1968-Feb-11 13:46",
-          "distanceAu": 0.26627,
-          "velocityKmS": 6.07,
+          "distanceAu": 0.266271405678683,
+          "velocityKmS": 6.06688497246724,
           "uncertainty": null
         },
         {
           "at": "1975-Jan-23 07:39",
-          "distanceAu": 0.15113,
-          "velocityKmS": 5.83,
+          "distanceAu": 0.151134190879819,
+          "velocityKmS": 5.82530768329976,
           "uncertainty": null
         },
         {
           "at": "1981-Dec-29 08:05",
-          "distanceAu": 0.30849,
-          "velocityKmS": 5.67,
+          "distanceAu": 0.308489327084792,
+          "velocityKmS": 5.66527184593152,
           "uncertainty": null
         },
         {
           "at": "1988-Nov-06 14:56",
-          "distanceAu": 0.46764,
-          "velocityKmS": 4.31,
+          "distanceAu": 0.467640207739125,
+          "velocityKmS": 4.30590213802903,
           "uncertainty": null
         }
       ],
-      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=433&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?des=433&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd&full-prec=1"
     },
     "query": "433 Eros",
     "source": "NASA/JPL Small-Body Database (SBDB) API",
     "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
-    "fetchedAt": "2026-11-28T09:15:45.086Z"
+    "fetchedAt": "2026-12-31T06:05:13.420Z"
   },
   "bennu": {
     "kind": "resolved",
@@ -219,94 +219,94 @@
       "absoluteMagnitude": 20.21,
       "albedo": 0.044,
       "rotationHours": 4.296061,
-      "perihelionAu": 0.897,
-      "aphelionAu": 1.36,
-      "semiMajorAu": 1.13,
-      "eccentricity": 0.204,
-      "inclinationDeg": 6.03,
-      "earthMoidAu": 0.00322,
+      "perihelionAu": 0.8968944004459729,
+      "aphelionAu": 1.355887651343651,
+      "semiMajorAu": 1.126391025894812,
+      "eccentricity": 0.2037450762416414,
+      "inclinationDeg": 6.03494377024794,
+      "earthMoidAu": 0.0032228,
       "conditionCode": "0",
       "lastObserved": "2020-10-03",
       "earthApproaches": [
         {
           "at": "1900-Jun-15 03:08",
-          "distanceAu": 0.36503,
-          "velocityKmS": 6.49,
+          "distanceAu": 0.365025165167407,
+          "velocityKmS": 6.48614332124774,
           "uncertainty": null
         },
         {
           "at": "1901-Feb-17 12:52",
-          "distanceAu": 0.30873,
-          "velocityKmS": 14.36,
+          "distanceAu": 0.308729878826653,
+          "velocityKmS": 14.3647041521791,
           "uncertainty": null
         },
         {
           "at": "1905-Aug-31 15:09",
-          "distanceAu": 0.35414,
-          "velocityKmS": 15.86,
+          "distanceAu": 0.354143593731979,
+          "velocityKmS": 15.864816563979,
           "uncertainty": null
         },
         {
           "at": "1906-May-10 00:54",
-          "distanceAu": 0.36293,
-          "velocityKmS": 6.87,
+          "distanceAu": 0.362930927627061,
+          "velocityKmS": 6.87140079401422,
           "uncertainty": null
         },
         {
           "at": "1911-Sep-22 21:18",
-          "distanceAu": 0.01418,
-          "velocityKmS": 6.35,
+          "distanceAu": 0.0141779601165831,
+          "velocityKmS": 6.34988949964609,
           "uncertainty": null
         },
         {
           "at": "1912-Apr-02 22:40",
-          "distanceAu": 0.27163,
-          "velocityKmS": 5.78,
+          "distanceAu": 0.271633520784317,
+          "velocityKmS": 5.77910698042366,
           "uncertainty": null
         },
         {
           "at": "1917-Oct-03 14:47",
-          "distanceAu": 0.05295,
-          "velocityKmS": 4.84,
+          "distanceAu": 0.0529473215667847,
+          "velocityKmS": 4.84359701914909,
           "uncertainty": null
         },
         {
           "at": "1918-Mar-23 10:11",
-          "distanceAu": 0.23965,
-          "velocityKmS": 5.3,
+          "distanceAu": 0.23965371120744,
+          "velocityKmS": 5.30288847166626,
           "uncertainty": null
         },
         {
           "at": "1923-Nov-21 06:29",
-          "distanceAu": 0.12183,
-          "velocityKmS": 4.7,
+          "distanceAu": 0.121831003045552,
+          "velocityKmS": 4.69540694857532,
           "uncertainty": null
         },
         {
           "at": "1924-Mar-01 06:33",
-          "distanceAu": 0.17311,
-          "velocityKmS": 4.25,
+          "distanceAu": 0.173110485960299,
+          "velocityKmS": 4.25120675179013,
           "uncertainty": null
         },
         {
           "at": "1929-Jul-31 08:23",
-          "distanceAu": 0.26888,
-          "velocityKmS": 4.49,
+          "distanceAu": 0.268880762495145,
+          "velocityKmS": 4.48825126146278,
           "uncertainty": null
         },
         {
           "at": "1930-Feb-05 17:26",
-          "distanceAu": 0.08925,
-          "velocityKmS": 4.65,
+          "distanceAu": 0.0892488744245125,
+          "velocityKmS": 4.64603737250408,
           "uncertainty": null
         }
       ],
-      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=101955&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?des=101955&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd&full-prec=1"
     },
     "query": "Bennu",
     "source": "NASA/JPL Small-Body Database (SBDB) API",
     "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
-    "fetchedAt": "2026-11-28T09:15:45.324Z"
+    "fetchedAt": "2026-12-31T06:05:13.662Z"
   },
   "ceres": {
     "kind": "resolved",
@@ -322,21 +322,21 @@
       "absoluteMagnitude": 3.34,
       "albedo": 0.09,
       "rotationHours": 9.07417,
-      "perihelionAu": 2.55,
-      "aphelionAu": 2.99,
-      "semiMajorAu": 2.77,
-      "eccentricity": 0.0797,
-      "inclinationDeg": 10.6,
-      "earthMoidAu": 1.58,
+      "perihelionAu": 2.545159361382861,
+      "aphelionAu": 2.985945828685327,
+      "semiMajorAu": 2.765552595034094,
+      "eccentricity": 0.07969229514816586,
+      "inclinationDeg": 10.58802780183462,
+      "earthMoidAu": 1.58107,
       "conditionCode": "0",
       "lastObserved": "2021-01-28",
       "earthApproaches": [],
-      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=1&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?des=1&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd&full-prec=1"
     },
     "query": "Ceres",
     "source": "NASA/JPL Small-Body Database (SBDB) API",
     "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
-    "fetchedAt": "2026-11-28T09:15:47.451Z"
+    "fetchedAt": "2026-12-31T06:05:16.275Z"
   },
   "vesta": {
     "kind": "resolved",
@@ -352,21 +352,21 @@
       "absoluteMagnitude": 3.25,
       "albedo": 0.4228,
       "rotationHours": 5.3421276322,
-      "perihelionAu": 2.15,
-      "aphelionAu": 2.57,
-      "semiMajorAu": 2.36,
-      "eccentricity": 0.0902,
-      "inclinationDeg": 7.14,
-      "earthMoidAu": 1.14,
+      "perihelionAu": 2.148361914524259,
+      "aphelionAu": 2.574370015730939,
+      "semiMajorAu": 2.361365965127599,
+      "eccentricity": 0.09020374382834395,
+      "inclinationDeg": 7.143925545058711,
+      "earthMoidAu": 1.13603,
       "conditionCode": "0",
       "lastObserved": "2021-03-17",
       "earthApproaches": [],
-      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=4&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?des=4&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd&full-prec=1"
     },
     "query": "Vesta",
     "source": "NASA/JPL Small-Body Database (SBDB) API",
     "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
-    "fetchedAt": "2026-11-28T09:15:47.692Z"
+    "fetchedAt": "2026-12-31T06:05:16.503Z"
   },
   "psyche": {
     "kind": "resolved",
@@ -382,21 +382,21 @@
       "absoluteMagnitude": 6.2,
       "albedo": 0.1203,
       "rotationHours": 4.196,
-      "perihelionAu": 2.53,
-      "aphelionAu": 3.32,
-      "semiMajorAu": 2.93,
-      "eccentricity": 0.135,
-      "inclinationDeg": 3.1,
-      "earthMoidAu": 1.53,
+      "perihelionAu": 2.53094576621639,
+      "aphelionAu": 3.320495166708687,
+      "semiMajorAu": 2.925720466462538,
+      "eccentricity": 0.1349324738201893,
+      "inclinationDeg": 3.098749116151128,
+      "earthMoidAu": 1.53339,
       "conditionCode": "0",
       "lastObserved": "2024-12-11",
       "earthApproaches": [],
-      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=16&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?des=16&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd&full-prec=1"
     },
     "query": "Psyche",
     "source": "NASA/JPL Small-Body Database (SBDB) API",
     "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
-    "fetchedAt": "2026-11-28T09:15:49.398Z"
+    "fetchedAt": "2026-12-31T06:05:18.137Z"
   },
   "ryugu": {
     "kind": "resolved",
@@ -412,112 +412,137 @@
       "absoluteMagnitude": 19.55,
       "albedo": 0.045,
       "rotationHours": 7.63262,
-      "perihelionAu": 0.963,
-      "aphelionAu": 1.42,
-      "semiMajorAu": 1.19,
-      "eccentricity": 0.191,
-      "inclinationDeg": 5.87,
-      "earthMoidAu": 0.000539,
+      "perihelionAu": 0.9633664739388087,
+      "aphelionAu": 1.418471391466119,
+      "semiMajorAu": 1.190918932702464,
+      "eccentricity": 0.1910730046480051,
+      "inclinationDeg": 5.866442486408568,
+      "earthMoidAu": 0.000538502,
       "conditionCode": "0",
       "lastObserved": "2025-07-23",
       "earthApproaches": [
         {
           "at": "1917-Feb-03 07:28",
-          "distanceAu": 0.10877,
-          "velocityKmS": 5.13,
+          "distanceAu": 0.108770020173225,
+          "velocityKmS": 5.13022856261858,
           "uncertainty": null
         },
         {
           "at": "1930-Jan-13 22:45",
-          "distanceAu": 0.08046,
-          "velocityKmS": 4.33,
+          "distanceAu": 0.0804632003753643,
+          "velocityKmS": 4.32559624734679,
           "uncertainty": null
         },
         {
           "at": "1943-Feb-10 09:29",
-          "distanceAu": 0.12453,
-          "velocityKmS": 5.79,
+          "distanceAu": 0.124529502984094,
+          "velocityKmS": 5.79153172996814,
           "uncertainty": null
         },
         {
           "at": "1972-Nov-20 13:58",
-          "distanceAu": 0.08266,
-          "velocityKmS": 6.56,
+          "distanceAu": 0.0826612209814889,
+          "velocityKmS": 6.5599064736013,
           "uncertainty": null
         },
         {
           "at": "1985-Nov-24 21:16",
-          "distanceAu": 0.04979,
-          "velocityKmS": 5.7,
+          "distanceAu": 0.0497927318974426,
+          "velocityKmS": 5.70057285204134,
           "uncertainty": null
         },
         {
           "at": "2008-Feb-20 15:57",
-          "distanceAu": 0.16393,
-          "velocityKmS": 7.34,
+          "distanceAu": 0.163930581955843,
+          "velocityKmS": 7.33505150205329,
           "uncertainty": null
         },
         {
           "at": "2020-Dec-29 00:46",
-          "distanceAu": 0.06053,
-          "velocityKmS": 4.11,
+          "distanceAu": 0.0605273947072522,
+          "velocityKmS": 4.11046294309946,
           "uncertainty": null
         },
         {
           "at": "2033-Dec-21 05:53",
-          "distanceAu": 0.04744,
-          "velocityKmS": 4.08,
+          "distanceAu": 0.0474442747876762,
+          "velocityKmS": 4.07845861740696,
           "uncertainty": null
         },
         {
           "at": "2047-Feb-16 10:37",
-          "distanceAu": 0.14278,
-          "velocityKmS": 6.52,
+          "distanceAu": 0.142783082844211,
+          "velocityKmS": 6.52450855297194,
           "uncertainty": null
         },
         {
           "at": "2063-Nov-16 06:52",
-          "distanceAu": 0.1413,
-          "velocityKmS": 8.21,
+          "distanceAu": 0.141301653451185,
+          "velocityKmS": 8.2130829725281,
           "uncertainty": null
         },
         {
           "at": "2076-Dec-06 05:43",
-          "distanceAu": 0.01044,
-          "velocityKmS": 4.47,
+          "distanceAu": 0.01044083020468,
+          "velocityKmS": 4.46609808528083,
           "uncertainty": null
         },
         {
           "at": "2101-Dec-29 22:41",
-          "distanceAu": 0.0587,
-          "velocityKmS": 4.11,
+          "distanceAu": 0.0587047234544721,
+          "velocityKmS": 4.10900017639356,
           "uncertainty": null
         }
       ],
-      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=162173&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?des=162173&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd&full-prec=1"
     },
     "query": "Ryugu",
     "source": "NASA/JPL Small-Body Database (SBDB) API",
     "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
-    "fetchedAt": "2026-11-28T09:15:45.776Z"
+    "fetchedAt": "2026-12-31T06:05:14.120Z"
   },
   "1p/halley": {
-    "kind": "ambiguous",
-    "matches": [
-      {
-        "designation": "2688",
-        "name": "2688 Halley (1982 HG1)"
-      },
-      {
-        "designation": "1P",
-        "name": "1P/Halley"
-      }
-    ],
-    "record": null,
+    "kind": "resolved",
+    "matches": [],
+    "record": {
+      "name": "1P/Halley",
+      "designation": "1P",
+      "kind": "cn",
+      "orbitClass": "Halley-type Comet*",
+      "neo": true,
+      "pha": false,
+      "diameterKm": 11,
+      "absoluteMagnitude": null,
+      "albedo": 0.04,
+      "rotationHours": null,
+      "perihelionAu": 0.5748638313743413,
+      "aphelionAu": 35.28240626576412,
+      "semiMajorAu": 17.92863504856923,
+      "eccentricity": 0.9679359956953211,
+      "inclinationDeg": 162.1905300439129,
+      "earthMoidAu": 0.0745097,
+      "conditionCode": "0",
+      "lastObserved": "1994-01-11",
+      "earthApproaches": [
+        {
+          "at": "1910-May-20 12:50",
+          "distanceAu": 0.151351753067528,
+          "velocityKmS": 70.5589934895771,
+          "uncertainty": null
+        },
+        {
+          "at": "2134-May-07 12:15",
+          "distanceAu": 0.0915875373956983,
+          "velocityKmS": 65.2797017058519,
+          "uncertainty": null
+        }
+      ],
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?des=1P&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd&full-prec=1"
+    },
     "query": "1P/Halley",
     "source": "NASA/JPL Small-Body Database (SBDB) API",
     "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
-    "fetchedAt": "2026-11-28T09:15:46.251Z"
+    "fetchedAt": "2026-12-31T06:05:14.819Z"
   },
   "3200 phaethon": {
     "kind": "resolved",
@@ -533,94 +558,94 @@
       "absoluteMagnitude": 14.38,
       "albedo": 0.1066,
       "rotationHours": 3.604,
-      "perihelionAu": 0.14,
-      "aphelionAu": 2.4,
-      "semiMajorAu": 1.27,
-      "eccentricity": 0.89,
-      "inclinationDeg": 22.3,
-      "earthMoidAu": 0.0187,
+      "perihelionAu": 0.1402777890058171,
+      "aphelionAu": 2.402651452040776,
+      "semiMajorAu": 1.271464620523296,
+      "eccentricity": 0.8896722828606249,
+      "inclinationDeg": 22.31052712023427,
+      "earthMoidAu": 0.0187322,
       "conditionCode": "0",
-      "lastObserved": "2026-11-26",
+      "lastObserved": "2026-12-28",
       "earthApproaches": [
         {
           "at": "1931-Dec-13 12:01",
-          "distanceAu": 0.03841,
-          "velocityKmS": 34.6,
+          "distanceAu": 0.0384060418591756,
+          "velocityKmS": 34.5975636864299,
           "uncertainty": null
         },
         {
           "at": "1941-Dec-20 07:41",
-          "distanceAu": 0.18849,
-          "velocityKmS": 28.64,
+          "distanceAu": 0.188491658514138,
+          "velocityKmS": 28.6412093053479,
           "uncertainty": null
         },
         {
           "at": "1964-Dec-08 17:02",
-          "distanceAu": 0.13129,
-          "velocityKmS": 37.77,
+          "distanceAu": 0.131287078922768,
+          "velocityKmS": 37.7744174991963,
           "uncertainty": null
         },
         {
           "at": "1974-Dec-16 08:42",
-          "distanceAu": 0.05474,
-          "velocityKmS": 32.37,
+          "distanceAu": 0.0547422669499861,
+          "velocityKmS": 32.3655915037079,
           "uncertainty": null
         },
         {
           "at": "2007-Dec-10 04:43",
-          "distanceAu": 0.1209,
-          "velocityKmS": 37.45,
+          "distanceAu": 0.120895617568954,
+          "velocityKmS": 37.4463709084394,
           "uncertainty": null
         },
         {
           "at": "2017-Dec-16 23:00",
-          "distanceAu": 0.06893,
-          "velocityKmS": 31.89,
+          "distanceAu": 0.0689316912229029,
+          "velocityKmS": 31.888295629432,
           "uncertainty": null
         },
         {
           "at": "2050-Dec-11 19:44",
-          "distanceAu": 0.08258,
-          "velocityKmS": 36.24,
+          "distanceAu": 0.0825755710071643,
+          "velocityKmS": 36.236046711026,
           "uncertainty": null
         },
         {
           "at": "2060-Dec-18 11:32",
-          "distanceAu": 0.11112,
-          "velocityKmS": 30.65,
+          "distanceAu": 0.111122248499973,
+          "velocityKmS": 30.6483051343542,
           "uncertainty": null
         },
         {
           "at": "2093-Dec-14 10:52",
-          "distanceAu": 0.01982,
-          "velocityKmS": 34.23,
+          "distanceAu": 0.0198242033939601,
+          "velocityKmS": 34.2346564339413,
           "uncertainty": null
         },
         {
           "at": "2103-Dec-22 08:49",
-          "distanceAu": 0.17153,
-          "velocityKmS": 29.01,
+          "distanceAu": 0.171532106768057,
+          "velocityKmS": 29.0148216633397,
           "uncertainty": null
         },
         {
           "at": "2136-Dec-13 22:14",
-          "distanceAu": 0.05506,
-          "velocityKmS": 35.4,
+          "distanceAu": 0.055063002329165,
+          "velocityKmS": 35.4009716207092,
           "uncertainty": null
         },
         {
           "at": "2146-Dec-19 20:02",
-          "distanceAu": 0.09025,
-          "velocityKmS": 31.17,
+          "distanceAu": 0.0902547888483882,
+          "velocityKmS": 31.1703823121975,
           "uncertainty": null
         }
       ],
-      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=3200&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?des=3200&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd&full-prec=1"
     },
     "query": "3200 Phaethon",
     "source": "NASA/JPL Small-Body Database (SBDB) API",
     "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
-    "fetchedAt": "2026-11-28T09:15:45.543Z"
+    "fetchedAt": "2026-12-31T06:05:13.884Z"
   },
   "65803 didymos": {
     "kind": "resolved",
@@ -636,112 +661,155 @@
       "absoluteMagnitude": 18.11,
       "albedo": null,
       "rotationHours": 2.2593,
-      "perihelionAu": 1.01,
-      "aphelionAu": 2.27,
-      "semiMajorAu": 1.64,
-      "eccentricity": 0.383,
-      "inclinationDeg": 3.41,
-      "earthMoidAu": 0.0396,
+      "perihelionAu": 1.013349242511927,
+      "aphelionAu": 2.272069974547477,
+      "semiMajorAu": 1.642709608529702,
+      "eccentricity": 0.3831233242624545,
+      "inclinationDeg": 3.413876519313629,
+      "earthMoidAu": 0.039575,
       "conditionCode": "0",
       "lastObserved": "2025-03-11",
       "earthApproaches": [
         {
           "at": "1902-Sep-29 14:48",
-          "distanceAu": 0.07995,
-          "velocityKmS": 6.35,
+          "distanceAu": 0.079953161881234,
+          "velocityKmS": 6.35312077204425,
           "uncertainty": null
         },
         {
           "at": "1942-Oct-09 18:26",
-          "distanceAu": 0.06031,
-          "velocityKmS": 5.45,
+          "distanceAu": 0.060309009057992,
+          "velocityKmS": 5.45308589445674,
           "uncertainty": null
         },
         {
           "at": "1963-Nov-21 10:07",
-          "distanceAu": 0.08687,
-          "velocityKmS": 7.59,
+          "distanceAu": 0.0868675120320445,
+          "velocityKmS": 7.59098063813477,
           "uncertainty": null
         },
         {
           "at": "1982-Sep-14 01:39",
-          "distanceAu": 0.17855,
-          "velocityKmS": 10.12,
+          "distanceAu": 0.178547989647086,
+          "velocityKmS": 10.1206873943153,
           "uncertainty": null
         },
         {
           "at": "2003-Nov-12 23:24",
-          "distanceAu": 0.04802,
-          "velocityKmS": 6.01,
+          "distanceAu": 0.0480178854650867,
+          "velocityKmS": 6.01221006204199,
           "uncertainty": null
         },
         {
           "at": "2022-Oct-04 09:48",
-          "distanceAu": 0.07123,
-          "velocityKmS": 5.99,
+          "distanceAu": 0.0712331452798555,
+          "velocityKmS": 5.99364926716806,
           "uncertainty": null
         },
         {
           "at": "2062-Oct-20 02:38",
-          "distanceAu": 0.04965,
-          "velocityKmS": 5.14,
+          "distanceAu": 0.0496501607904902,
+          "velocityKmS": 5.14062680447825,
           "uncertainty": null
         },
         {
           "at": "2083-Nov-29 13:12",
-          "distanceAu": 0.1473,
-          "velocityKmS": 9.58,
+          "distanceAu": 0.147295518747582,
+          "velocityKmS": 9.58221811230363,
           "uncertainty": null
         },
         {
           "at": "2102-Sep-19 18:47",
-          "distanceAu": 0.15236,
-          "velocityKmS": 9.16,
+          "distanceAu": 0.152355403429269,
+          "velocityKmS": 9.15736834988803,
           "uncertainty": null
         },
         {
           "at": "2123-Nov-04 05:44",
-          "distanceAu": 0.03915,
-          "velocityKmS": 5.23,
+          "distanceAu": 0.0391459578468761,
+          "velocityKmS": 5.22971127317509,
           "uncertainty": null
         },
         {
           "at": "2144-Dec-02 23:10",
-          "distanceAu": 0.17818,
-          "velocityKmS": 10.56,
+          "distanceAu": 0.178179578469572,
+          "velocityKmS": 10.5568540509018,
           "uncertainty": null
         },
         {
           "at": "2163-Sep-17 16:09",
-          "distanceAu": 0.18156,
-          "velocityKmS": 10.17,
+          "distanceAu": 0.181563626603704,
+          "velocityKmS": 10.1714833251151,
           "uncertainty": null
         }
       ],
-      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=65803&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?des=65803&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd&full-prec=1"
     },
     "query": "65803 Didymos",
     "source": "NASA/JPL Small-Body Database (SBDB) API",
     "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
-    "fetchedAt": "2026-11-28T09:15:46.015Z"
+    "fetchedAt": "2026-12-31T06:05:14.363Z"
   },
   "2p/encke": {
-    "kind": "ambiguous",
-    "matches": [
-      {
-        "designation": "9134",
-        "name": "9134 Encke (4822 P-L)"
-      },
-      {
-        "designation": "2P",
-        "name": "2P/Encke"
-      }
-    ],
-    "record": null,
+    "kind": "resolved",
+    "matches": [],
+    "record": {
+      "name": "2P/Encke",
+      "designation": "2P",
+      "kind": "cn",
+      "orbitClass": "Encke-type Comet",
+      "neo": true,
+      "pha": false,
+      "diameterKm": 4.8,
+      "absoluteMagnitude": null,
+      "albedo": 0.046,
+      "rotationHours": 11.083,
+      "perihelionAu": 0.339196132360472,
+      "aphelionAu": 4.097227104200451,
+      "semiMajorAu": 2.218211618280462,
+      "eccentricity": 0.8470857651429065,
+      "inclinationDeg": 11.34290090487419,
+      "earthMoidAu": 0.165914,
+      "conditionCode": "0",
+      "lastObserved": "2026-12-18",
+      "earthApproaches": [
+        {
+          "at": "1997-Jul-04 21:09",
+          "distanceAu": 0.190414277227188,
+          "velocityKmS": 31.6510086663431,
+          "uncertainty": null
+        },
+        {
+          "at": "2063-Jul-07 07:32",
+          "distanceAu": 0.195155911152444,
+          "velocityKmS": 32.5097179771838,
+          "uncertainty": null
+        },
+        {
+          "at": "2106-Jun-28 07:48",
+          "distanceAu": 0.192329606259563,
+          "velocityKmS": 25.8576774915498,
+          "uncertainty": null
+        },
+        {
+          "at": "2172-Jun-30 07:47",
+          "distanceAu": 0.161985106482202,
+          "velocityKmS": 26.8030490247544,
+          "uncertainty": null
+        },
+        {
+          "at": "2178-Nov-06 17:05",
+          "distanceAu": 0.185832645367392,
+          "velocityKmS": 32.0057361093305,
+          "uncertainty": null
+        }
+      ],
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?des=2P&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd&full-prec=1"
+    },
     "query": "2P/Encke",
     "source": "NASA/JPL Small-Body Database (SBDB) API",
     "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
-    "fetchedAt": "2026-11-28T09:15:46.462Z"
+    "fetchedAt": "2026-12-31T06:05:15.307Z"
   },
   "67p": {
     "kind": "resolved",
@@ -757,21 +825,21 @@
       "absoluteMagnitude": null,
       "albedo": null,
       "rotationHours": 12.76129,
-      "perihelionAu": 1.24,
-      "aphelionAu": 5.68,
-      "semiMajorAu": 3.46,
-      "eccentricity": 0.641,
-      "inclinationDeg": 7.04,
-      "earthMoidAu": 0.257,
+      "perihelionAu": 1.243265640702404,
+      "aphelionAu": 5.681233339556694,
+      "semiMajorAu": 3.462249490129549,
+      "eccentricity": 0.6409081308996354,
+      "inclinationDeg": 7.040294937543767,
+      "earthMoidAu": 0.256932,
       "conditionCode": "0",
       "lastObserved": "2025-06-21",
       "earthApproaches": [],
-      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=67P&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?des=67P&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd&full-prec=1"
     },
     "query": "67P",
     "source": "NASA/JPL Small-Body Database (SBDB) API",
     "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
-    "fetchedAt": "2026-11-28T09:15:46.750Z"
+    "fetchedAt": "2026-12-31T06:05:15.566Z"
   },
   "c/1995 o1": {
     "kind": "resolved",
@@ -787,21 +855,21 @@
       "absoluteMagnitude": null,
       "albedo": 0.04,
       "rotationHours": null,
-      "perihelionAu": 0.891,
-      "aphelionAu": 354,
-      "semiMajorAu": 177,
-      "eccentricity": 0.995,
-      "inclinationDeg": 89.3,
-      "earthMoidAu": 0.0878,
+      "perihelionAu": 0.890537663547794,
+      "aphelionAu": 353.9762301599687,
+      "semiMajorAu": 177.4333839117583,
+      "eccentricity": 0.9949810027633206,
+      "inclinationDeg": 89.28759424740302,
+      "earthMoidAu": 0.0878151,
       "conditionCode": null,
       "lastObserved": "2022-07-09",
       "earthApproaches": [],
-      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=1995%20O1&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?des=1995%20O1&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd&full-prec=1"
     },
     "query": "C/1995 O1",
     "source": "NASA/JPL Small-Body Database (SBDB) API",
     "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
-    "fetchedAt": "2026-11-28T09:15:46.978Z"
+    "fetchedAt": "2026-12-31T06:05:15.787Z"
   },
   "c/2020 f3": {
     "kind": "resolved",
@@ -817,21 +885,21 @@
       "absoluteMagnitude": null,
       "albedo": null,
       "rotationHours": null,
-      "perihelionAu": 0.295,
-      "aphelionAu": 717,
-      "semiMajorAu": 358,
-      "eccentricity": 0.999,
-      "inclinationDeg": 129,
-      "earthMoidAu": 0.363,
+      "perihelionAu": 0.2946512493809196,
+      "aphelionAu": 716.6412618564832,
+      "semiMajorAu": 358.4679565529321,
+      "eccentricity": 0.9991780262531292,
+      "inclinationDeg": 128.9375027594809,
+      "earthMoidAu": 0.362514,
       "conditionCode": null,
       "lastObserved": "2021-06-08",
       "earthApproaches": [],
-      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=2020%20F3&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?des=2020%20F3&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd&full-prec=1"
     },
     "query": "C/2020 F3",
     "source": "NASA/JPL Small-Body Database (SBDB) API",
     "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
-    "fetchedAt": "2026-11-28T09:15:47.211Z"
+    "fetchedAt": "2026-12-31T06:05:16.030Z"
   },
   "2 pallas": {
     "kind": "resolved",
@@ -847,21 +915,21 @@
       "absoluteMagnitude": 4.12,
       "albedo": 0.155,
       "rotationHours": 7.8132214,
-      "perihelionAu": 2.13,
-      "aphelionAu": 3.41,
-      "semiMajorAu": 2.77,
-      "eccentricity": 0.231,
-      "inclinationDeg": 34.9,
-      "earthMoidAu": 1.23,
+      "perihelionAu": 2.130621471209779,
+      "aphelionAu": 3.408496550265638,
+      "semiMajorAu": 2.769559010737709,
+      "eccentricity": 0.2307000995648547,
+      "inclinationDeg": 34.93279321851542,
+      "earthMoidAu": 1.22683,
       "conditionCode": "0",
       "lastObserved": "2025-12-14",
       "earthApproaches": [],
-      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=2&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?des=2&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd&full-prec=1"
     },
     "query": "2 Pallas",
     "source": "NASA/JPL Small-Body Database (SBDB) API",
     "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
-    "fetchedAt": "2026-11-28T09:15:47.963Z"
+    "fetchedAt": "2026-12-31T06:05:16.742Z"
   },
   "10 hygiea": {
     "kind": "resolved",
@@ -877,21 +945,21 @@
       "absoluteMagnitude": 5.65,
       "albedo": 0.0717,
       "rotationHours": 13.828,
-      "perihelionAu": 2.81,
-      "aphelionAu": 3.49,
-      "semiMajorAu": 3.15,
-      "eccentricity": 0.107,
-      "inclinationDeg": 3.83,
-      "earthMoidAu": 1.81,
+      "perihelionAu": 2.814735882015559,
+      "aphelionAu": 3.487212185911843,
+      "semiMajorAu": 3.150974033963701,
+      "eccentricity": 0.1067092741240963,
+      "inclinationDeg": 3.829529946447122,
+      "earthMoidAu": 1.80514,
       "conditionCode": "0",
       "lastObserved": "2026-04-07",
       "earthApproaches": [],
-      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=10&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?des=10&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd&full-prec=1"
     },
     "query": "10 Hygiea",
     "source": "NASA/JPL Small-Body Database (SBDB) API",
     "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
-    "fetchedAt": "2026-11-28T09:15:48.201Z"
+    "fetchedAt": "2026-12-31T06:05:16.975Z"
   },
   "3 juno": {
     "kind": "resolved",
@@ -907,21 +975,21 @@
       "absoluteMagnitude": 5.19,
       "albedo": 0.214,
       "rotationHours": 7.21,
-      "perihelionAu": 1.99,
-      "aphelionAu": 3.35,
-      "semiMajorAu": 2.67,
-      "eccentricity": 0.256,
-      "inclinationDeg": 13,
-      "earthMoidAu": 1.04,
+      "perihelionAu": 1.98801754864507,
+      "aphelionAu": 3.353961505561487,
+      "semiMajorAu": 2.670989527103278,
+      "eccentricity": 0.2556999836681878,
+      "inclinationDeg": 12.98659236598085,
+      "earthMoidAu": 1.0383,
       "conditionCode": "0",
       "lastObserved": "2026-04-13",
       "earthApproaches": [],
-      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=3&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?des=3&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd&full-prec=1"
     },
     "query": "3 Juno",
     "source": "NASA/JPL Small-Body Database (SBDB) API",
     "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
-    "fetchedAt": "2026-11-28T09:15:48.418Z"
+    "fetchedAt": "2026-12-31T06:05:17.194Z"
   },
   "136199 eris": {
     "kind": "resolved",
@@ -937,21 +1005,21 @@
       "absoluteMagnitude": -1.26,
       "albedo": null,
       "rotationHours": 25.9,
-      "perihelionAu": 38.2,
-      "aphelionAu": 97.7,
-      "semiMajorAu": 67.9,
-      "eccentricity": 0.438,
-      "inclinationDeg": 43.9,
-      "earthMoidAu": 37.2,
+      "perihelionAu": 38.16267353549761,
+      "aphelionAu": 97.70522022157373,
+      "semiMajorAu": 67.93394687853566,
+      "eccentricity": 0.4382385347971672,
+      "inclinationDeg": 43.9258279471791,
+      "earthMoidAu": 37.221,
       "conditionCode": "3",
       "lastObserved": "2026-02-06",
       "earthApproaches": [],
-      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=136199&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?des=136199&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd&full-prec=1"
     },
     "query": "136199 Eris",
     "source": "NASA/JPL Small-Body Database (SBDB) API",
     "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
-    "fetchedAt": "2026-11-28T09:15:48.672Z"
+    "fetchedAt": "2026-12-31T06:05:17.445Z"
   },
   "136472 makemake": {
     "kind": "resolved",
@@ -967,21 +1035,21 @@
       "absoluteMagnitude": -0.25,
       "albedo": null,
       "rotationHours": 22.8266,
-      "perihelionAu": 38.3,
-      "aphelionAu": 52.8,
-      "semiMajorAu": 45.6,
-      "eccentricity": 0.159,
-      "inclinationDeg": 29,
-      "earthMoidAu": 37.4,
+      "perihelionAu": 38.33021338173601,
+      "aphelionAu": 52.81165296426503,
+      "semiMajorAu": 45.57093317300052,
+      "eccentricity": 0.1588889953992523,
+      "inclinationDeg": 29.02785603743067,
+      "earthMoidAu": 37.4313,
       "conditionCode": "1",
       "lastObserved": "2026-04-05",
       "earthApproaches": [],
-      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=136472&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?des=136472&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd&full-prec=1"
     },
     "query": "136472 Makemake",
     "source": "NASA/JPL Small-Body Database (SBDB) API",
     "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
-    "fetchedAt": "2026-11-28T09:15:48.894Z"
+    "fetchedAt": "2026-12-31T06:05:17.668Z"
   },
   "136108 haumea": {
     "kind": "resolved",
@@ -997,20 +1065,20 @@
       "absoluteMagnitude": 0.14,
       "albedo": null,
       "rotationHours": 3.9154,
-      "perihelionAu": 34.7,
-      "aphelionAu": 51.4,
-      "semiMajorAu": 43.1,
-      "eccentricity": 0.194,
-      "inclinationDeg": 28.2,
-      "earthMoidAu": 33.8,
+      "perihelionAu": 34.68751758088936,
+      "aphelionAu": 51.43306289212968,
+      "semiMajorAu": 43.06029023650952,
+      "eccentricity": 0.1944430148898797,
+      "inclinationDeg": 28.20847393040364,
+      "earthMoidAu": 33.7736,
       "conditionCode": "1",
       "lastObserved": "2026-04-14",
       "earthApproaches": [],
-      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=136108&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd"
+      "detailUrl": "https://ssd-api.jpl.nasa.gov/sbdb.api?des=136108&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd&full-prec=1"
     },
     "query": "136108 Haumea",
     "source": "NASA/JPL Small-Body Database (SBDB) API",
     "sourceUrl": "https://ssd-api.jpl.nasa.gov/doc/sbdb.html",
-    "fetchedAt": "2026-11-28T09:15:49.157Z"
+    "fetchedAt": "2026-12-31T06:05:17.902Z"
   }
 }

@@ -19,6 +19,26 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA_DIR = path.join(ROOT, 'public', 'data');
 const REQUEST_TIMEOUT_MS = 25000;
 
+async function loadLocalEnvKey(keyName) {
+  if (process.env[keyName]) return process.env[keyName];
+  try {
+    const raw = await fs.readFile(path.join(ROOT, 'deploy', '.env'), 'utf8');
+    for (const line of raw.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      const eq = trimmed.indexOf('=');
+      if (eq <= 0) continue;
+      const k = trimmed.slice(0, eq).trim();
+      if (k !== keyName) continue;
+      const v = trimmed.slice(eq + 1).trim().replace(/^["']|["']$/g, '');
+      if (v) return v;
+    }
+  } catch {
+    // Optional local env file.
+  }
+  return '';
+}
+
 async function fetchWithTimeout(url, options = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? REQUEST_TIMEOUT_MS);
@@ -38,9 +58,10 @@ async function readExistingJson(filename) {
   }
 }
 
-async function writeSnapshot(filename, payload) {
+async function writeSnapshot(filename, payload, { minify = false } = {}) {
   await fs.mkdir(DATA_DIR, { recursive: true });
-  await fs.writeFile(path.join(DATA_DIR, filename), `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+  const serialized = minify ? JSON.stringify(payload) : `${JSON.stringify(payload, null, 2)}\n`;
+  await fs.writeFile(path.join(DATA_DIR, filename), serialized, 'utf8');
 }
 
 async function sleep(ms) {
@@ -298,36 +319,48 @@ async function fetchDonkiEndpoint(endpoint, startDate, endDate, apiKey) {
 }
 
 async function syncSpaceWeather() {
-  const apiKey = process.env.NASA_API_KEY || 'DEMO_KEY';
+  const apiKey = (await loadLocalEnvKey('NASA_API_KEY')) || 'DEMO_KEY';
+  const existing = (await readExistingJson('space-weather.json')) ?? null;
   const now = new Date();
   const start = new Date(now);
   start.setUTCDate(start.getUTCDate() - 14);
   const startDate = start.toISOString().slice(0, 10);
   const endDate = now.toISOString().slice(0, 10);
 
-  const tryCore = async (endpoint) => {
+  const tryCore = async (endpoint, fallback) => {
     try {
       return await fetchDonkiEndpoint(endpoint, startDate, endDate, apiKey);
     } catch (err) {
       console.warn(`[sync-snapshots] DONKI ${endpoint}: ${err.message}`);
-      return [];
+      return Array.isArray(fallback) ? fallback : [];
     }
   };
 
-  const flares = await tryCore('FLR');
-  if (apiKey === 'DEMO_KEY') await sleep(300);
-  const cmes = await tryCore('CME');
-  if (apiKey === 'DEMO_KEY') await sleep(300);
-  const storms = await tryCore('GST');
+  const spacingMs = apiKey === 'DEMO_KEY' ? 1200 : 120;
+  const flares = await tryCore('FLR', existing?.flares);
+  await sleep(spacingMs);
+  const cmes = await tryCore('CME', existing?.cmes);
+  await sleep(spacingMs);
+  const storms = await tryCore('GST', existing?.storms);
+
+  const existingStreams = new Map(
+    Array.isArray(existing?.impactStreams) ? existing.impactStreams.map((s) => [s.id, s]) : []
+  );
 
   const impactStreams = [];
   for (const stream of IMPACT_STREAMS) {
-    if (apiKey === 'DEMO_KEY') await sleep(300);
+    await sleep(spacingMs);
     try {
       const reports = await fetchDonkiEndpoint(stream.endpoint, startDate, endDate, apiKey);
       impactStreams.push({ ...stream, reports, error: null });
     } catch (err) {
-      impactStreams.push({ ...stream, reports: [], error: err.message });
+      const prev = existingStreams.get(stream.id);
+      if (prev && !prev.error && Array.isArray(prev.reports)) {
+        console.warn(`[sync-snapshots] DONKI ${stream.endpoint} failed (${err.message}); keeping previous valid stream.`);
+        impactStreams.push(prev);
+      } else {
+        impactStreams.push({ ...stream, reports: [], error: err.message });
+      }
     }
   }
 
@@ -384,7 +417,7 @@ async function syncExoplanets() {
     source: 'NASA Exoplanet Archive · PSCompPars',
     sourceUrl: 'https://exoplanetarchive.ipac.caltech.edu/docs/API_resources.html',
     fetchedAt: new Date().toISOString()
-  });
+  }, { minify: true });
 }
 
 async function syncTessCandidates() {
@@ -426,7 +459,7 @@ async function syncTessCandidates() {
     source: 'NASA Exoplanet Archive · TESS TOI · PC',
     sourceUrl: 'https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html',
     fetchedAt: new Date().toISOString()
-  });
+  }, { minify: true });
 }
 
 // ---------------------------------------------------------------------------
@@ -505,24 +538,41 @@ async function syncSmallBodies() {
   const existing = (await readExistingJson('small-body.json')) ?? {};
   const map = { ...existing };
 
+  const querySbdb = async (params) => {
+    const url = new URL('https://ssd-api.jpl.nasa.gov/sbdb.api');
+    for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+    url.searchParams.set('phys-par', '1');
+    url.searchParams.set('ca-data', '1');
+    url.searchParams.set('ca-body', 'Earth');
+    url.searchParams.set('ca-time', 'cd');
+    url.searchParams.set('full-prec', '1');
+    const res = await fetchWithTimeout(url);
+    if (!res.ok && res.status !== 300) throw new Error(`HTTP ${res.status}`);
+    return { status: res.status, payload: await res.json() };
+  };
+
   for (const query of SBDB_DEFAULT_QUERIES) {
     try {
-      const url = new URL('https://ssd-api.jpl.nasa.gov/sbdb.api');
-      url.searchParams.set('sstr', query);
-      url.searchParams.set('phys-par', '1');
-      url.searchParams.set('ca-data', '1');
-      url.searchParams.set('ca-body', 'Earth');
-      url.searchParams.set('ca-time', 'cd');
-      const res = await fetchWithTimeout(url);
-      if (!res.ok && res.status !== 300) throw new Error(`HTTP ${res.status}`);
-      const payload = await res.json();
+      let { status, payload } = await querySbdb({ sstr: query });
+      // Periodic comets such as 1P/Halley and 2P/Encke collide with minor planets
+      // sharing the surname (2688 Halley, 9134 Encke). When the disambiguation
+      // list includes an exact name match, re-query by its primary designation.
+      if ((status === 300 || payload.code === '300' || payload.code === 300) && Array.isArray(payload.list)) {
+        const needle = query.trim().toLowerCase();
+        const exact = payload.list.find(
+          (item) => String(item.name ?? '').trim().toLowerCase() === needle || String(item.pdes ?? '').trim().toLowerCase() === needle
+        );
+        if (exact?.pdes) {
+          ({ status, payload } = await querySbdb({ des: String(exact.pdes) }));
+        }
+      }
       const base = {
         query,
         source: payload.signature?.source ?? 'NASA/JPL Small-Body Database (SBDB) API',
         sourceUrl: 'https://ssd-api.jpl.nasa.gov/doc/sbdb.html',
         fetchedAt: new Date().toISOString()
       };
-      if ((res.status === 300 || payload.code === '300' || payload.code === 300) && Array.isArray(payload.list)) {
+      if ((status === 300 || payload.code === '300' || payload.code === 300) && Array.isArray(payload.list)) {
         map[query.toLowerCase()] = {
           kind: 'ambiguous',
           matches: payload.list.slice(0, 12).map((item) => ({
@@ -563,7 +613,7 @@ async function syncSmallBodies() {
               velocityKmS: sbdbNum(row.v_rel),
               uncertainty: row.sigma_tf ?? null
             })),
-            detailUrl: `https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=${encodeURIComponent(obj.des)}&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd`
+            detailUrl: `https://ssd-api.jpl.nasa.gov/sbdb.api?des=${encodeURIComponent(obj.des)}&phys-par=1&ca-data=1&ca-body=Earth&ca-time=cd&full-prec=1`
           },
           ...base
         };

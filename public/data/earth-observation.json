@@ -1,8 +1,8 @@
 {
   "source": "NASA EPIC · NOAA DSCOVR",
   "sourceUrl": "https://epic.gsfc.nasa.gov/",
-  "observedAt": "2026-11-25T21:49:30.000Z",
-  "imageUrl": "https://epic.gsfc.nasa.gov/archive/natural/2026/11/25/png/epic_1b_20261125215419.png",
+  "observedAt": "2026-12-28T20:20:49.000Z",
+  "imageUrl": "https://epic.gsfc.nasa.gov/archive/natural/2026/12/28/png/epic_1b_20261228202538.png",
   "caption": "This image was taken by NASA's EPIC camera onboard the NOAA DSCOVR spacecraft",
-  "fetchedAt": "2026-11-28T09:15:25.078Z"
+  "fetchedAt": "2026-12-31T06:04:52.784Z"
 }

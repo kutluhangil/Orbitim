@@ -41,7 +41,7 @@ export const BODY_FACTS: Record<BodyId, BodyFacts> = {
     yearLength: '88.0 days',
     moons: 0,
     atmosphere: 'Trace exosphere: oxygen, sodium, hydrogen',
-    activeMissions: ['BepiColombo (Mercury orbit insertion November 2026)']
+    activeMissions: ['BepiColombo (in Mercury orbit since November 2026)']
   },
   venus: {
     tagline: 'Runaway greenhouse, hot enough to melt lead, spinning backwards.',
@@ -59,7 +59,7 @@ export const BODY_FACTS: Record<BodyId, BodyFacts> = {
     massKg: '5.972 × 10^24 kg',
     gravity: '9.8 m/s²',
     meanTemp: '15 °C',
-    dayLength: '23.93 hours',
+    dayLength: '23.93 hours (sidereal)',
     yearLength: '365.26 days',
     moons: 1,
     atmosphere: 'Nitrogen 78%, oxygen 21%',
@@ -370,7 +370,7 @@ const BODY_FACTS_TR: Record<BodyId, LocalizedFactsOverride> = {
     dayLength: '4 222,6 sa (güneş günü) · 1 407,6 sa yıldız günü',
     yearLength: '88,0 gün',
     atmosphere: 'İz ekzosfer: oksijen, sodyum, hidrojen',
-    activeMissions: ['BepiColombo (Merkür yörünge girişi Kasım 2026)']
+    activeMissions: ['BepiColombo (Kasım 2026’dan beri Merkür yörüngesinde)']
   },
   venus: {
     tagline: 'Kontrolsüz sera etkisi, kurşunu eritecek sıcaklık ve ters yönde dönüş.',

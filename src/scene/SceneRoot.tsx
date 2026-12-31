@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { ACESFilmicToneMapping } from 'three';
+import { NoToneMapping } from 'three';
 import { SolarSystem } from './SolarSystem';
 import { Effects } from './Effects';
 import { maxPixelRatio } from '../lib/device';
@@ -210,8 +210,10 @@ export function SceneRoot() {
         dpr={[1, targetMaxDpr]}
         frameloop={visible ? 'always' : 'never'}
         onCreated={({ gl }) => {
-          gl.toneMapping = ACESFilmicToneMapping;
-          gl.toneMappingExposure = 0.88;
+          // Tone mapping (AgX) runs inside EffectComposer (<ToneMapping />) so
+          // the renderer itself stays linear until the final post-process pass.
+          gl.toneMapping = NoToneMapping;
+          gl.toneMappingExposure = 1.0;
           setStatus('ready');
         }}
       >

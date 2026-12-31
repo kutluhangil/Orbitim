@@ -198,7 +198,7 @@ export function MinorObjectInfo({ selected, onClose }: MinorObjectInfoProps) {
           <Row label={language === 'tr' ? 'Yörünge sınıfı' : 'Orbit class'} value={record.orbitClass} muted={muted} />
         )}
         {record?.earthMoidAu !== null && record?.earthMoidAu !== undefined && (
-          <Row label="Earth MOID" value={`${record.earthMoidAu.toFixed(4)} AU`} muted={muted} />
+          <Row label={language === 'tr' ? 'Dünya MOID' : 'Earth MOID'} value={`${record.earthMoidAu.toFixed(4)} AU`} muted={muted} />
         )}
         {record?.rotationHours !== null && record?.rotationHours !== undefined && (
           <Row

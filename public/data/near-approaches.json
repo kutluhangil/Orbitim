@@ -1,50 +1,50 @@
 {
   "approaches": [
     {
-      "at": "2026-Nov-28 10:50",
-      "distanceAu": 0.00379669804270827,
-      "velocityKmS": 9.23372390064645,
+      "at": "2027-Jan-02 11:18",
+      "distanceAu": 0.0420278472369122,
+      "velocityKmS": 10.2718639350323,
       "diameterKm": null,
-      "name": "(2026 WK3)"
+      "name": "(2026 XM6)"
     },
     {
-      "at": "2026-Nov-30 17:53",
-      "distanceAu": 0.0329446831842558,
-      "velocityKmS": 10.8186734875783,
+      "at": "2027-Jan-03 15:39",
+      "distanceAu": 0.00563522936006206,
+      "velocityKmS": 7.21655257158706,
       "diameterKm": null,
-      "name": "(2025 CP1)"
+      "name": "(2026 XP5)"
     },
     {
-      "at": "2026-Dec-03 11:08",
-      "distanceAu": 0.0134888539016526,
-      "velocityKmS": 6.33437475340908,
+      "at": "2027-Jan-03 20:58",
+      "distanceAu": 0.0192807293456505,
+      "velocityKmS": 7.37353824452343,
       "diameterKm": null,
-      "name": "(2026 WK1)"
+      "name": "(2026 YX2)"
     },
     {
-      "at": "2026-Dec-04 00:35",
-      "distanceAu": 0.00795386356544704,
-      "velocityKmS": 10.2034308257869,
+      "at": "2027-Jan-04 23:33",
+      "distanceAu": 0.0452629080067286,
+      "velocityKmS": 6.83760872184895,
       "diameterKm": null,
-      "name": "(2019 XF2)"
+      "name": "(2026 YM)"
     },
     {
-      "at": "2026-Dec-06 19:09",
-      "distanceAu": 0.0478012298502166,
-      "velocityKmS": 16.4857689880392,
+      "at": "2027-Jan-05 02:23",
+      "distanceAu": 0.0267143320417208,
+      "velocityKmS": 2.72242018066942,
       "diameterKm": null,
-      "name": "(2023 XH3)"
+      "name": "(2023 FP1)"
     },
     {
-      "at": "2026-Dec-08 00:44",
-      "distanceAu": 0.0371477058612161,
-      "velocityKmS": 14.2984535272132,
+      "at": "2027-Jan-13 15:43",
+      "distanceAu": 0.0221688007445832,
+      "velocityKmS": 10.4181499474939,
       "diameterKm": null,
-      "name": "(2020 XC3)"
+      "name": "(2014 BP)"
     }
   ],
   "count": 6,
   "source": "NASA/JPL SBDB Close Approach Data API",
   "version": "1.5",
-  "fetchedAt": "2026-11-28T09:15:20.871Z"
+  "fetchedAt": "2026-12-31T06:04:48.714Z"
 }

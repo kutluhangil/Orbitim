@@ -63,10 +63,9 @@ const RECORDS: BodyRecord[] = [
   // shipped theory. NASA Dawn biaxial ellipsoid radii (482.6 km eq, 445.6 km polar).
   { id: 'ceres', name: 'Ceres', kind: 'dwarf', engineBody: null, radiusKm: 482.6, polarRadiusKm: 445.6, axialTiltDeg: 4, rotationHours: 9.074, elements: elementsAtEpoch({ semiMajorAU: 2.765552595034094, eccentricity: 0.07969229514816586, inclinationDeg: 10.58802780183462, ascendingNodeDeg: 80.24862682043221, argPerihelionDeg: 73.29421453021587, meanAnomalyDeg: 274.4193463761342, epochMs: (2461200.5 - 2440587.5) * 86400000 }), color: '#9a9086' },
 
-  // Juno radio occultations published in 2026 narrowed Jupiter's equatorial
-  // radius by 4 km from the previous adopted figure. The polar figure retains
-  // the same reference level until the full revised ellipsoid is standardized.
-  { id: 'jupiter', name: 'Jupiter', kind: 'planet', engineBody: Body.Jupiter, radiusKm: 71488, polarRadiusKm: 66854, axialTiltDeg: 3.13, rotationHours: 9.925, color: '#d9a066' },
+  // Juno radio occultations published in February 2026 refined Jupiter's
+  // 1-bar ellipsoid to 71,488 km equatorial (−4 km) and 66,842 km polar (−12 km).
+  { id: 'jupiter', name: 'Jupiter', kind: 'planet', engineBody: Body.Jupiter, radiusKm: 71488, polarRadiusKm: 66842, axialTiltDeg: 3.13, rotationHours: 9.925, color: '#d9a066' },
   { id: 'saturn', name: 'Saturn', kind: 'planet', engineBody: Body.Saturn, radiusKm: 60268, polarRadiusKm: 54364, axialTiltDeg: 26.73, rotationHours: 10.656, rings: { innerRadii: 1.24, outerRadii: 2.27 }, color: '#e3d1a0' },
   // NASA's named system runs from the diffuse Zeta ring to the faint outer Mu
   // ring. The renderer resolves each named structure rather than filling the

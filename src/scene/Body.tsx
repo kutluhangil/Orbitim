@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { Suspense, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
@@ -163,6 +163,10 @@ export function Body({ id, registry, onSelect }: BodyProps) {
   );
 
   const radius = sceneRadiusOf(id);
+  const emissiveColor = useMemo(
+    () => new THREE.Color(textures.emissiveMap ? '#ffcf87' : '#000000'),
+    [textures.emissiveMap]
+  );
   const displacementScale = id === 'mars' && textures.heightMap
     ? radius * (MARS_MOLA_MAX_KM - MARS_MOLA_MIN_KM) / record.radiusKm
     : 0;
@@ -219,47 +223,57 @@ export function Body({ id, registry, onSelect }: BodyProps) {
           document.body.style.cursor = '';
         }}
       >
-        {nasaModelUrl && lod === 'near' ? (
-          <NasaMoonModel url={nasaModelUrl} radius={radius} />
-        ) : (
-          <mesh scale={shapeScale}>
-            <sphereGeometry args={[radius, segments, segments / 2]} />
-            {isStar ? (
-              <SunSurface map={textures.map} />
-            ) : (
-              <meshStandardMaterial
-                key={`${id}-${surfaceMaterial.customProgramCacheKey()}-${Boolean(textures.map)}-${Boolean(textures.normalMap)}-${Boolean(textures.emissiveMap)}-${Boolean(textures.roughnessMap)}-${Boolean(textures.heightMap)}`}
-                map={textures.map ?? undefined}
-                normalMap={textures.normalMap ?? undefined}
-                normalScale={normalScale}
-                /* The registry colour is the fallback for a body with neither a
-                   published map nor a generated surface; anything that supplies its
-                   own albedo must not be tinted by it a second time. */
-                color={textures.map || relief ? '#ffffff' : record.color}
-                emissiveMap={textures.emissiveMap ?? undefined}
-                emissive={textures.emissiveMap ? new THREE.Color('#ffcf87') : new THREE.Color('#000000')}
-                /* Confined to the night side by the shading patch, the lights can
-                   carry their real brightness instead of the dim average that kept
-                   them from washing out the daylit hemisphere. */
-                emissiveIntensity={textures.emissiveMap ? 1.25 : 0}
-                /* Where a roughness map is supplied it carries the absolute value —
-                   low over ocean for the sun-glint, matte over land — so the scalar
-                   passes it through untouched. Everything else keeps the flat matte. */
-                roughnessMap={textures.roughnessMap ?? undefined}
-                roughness={textures.roughnessMap ? 1 : (SURFACE_ROUGHNESS[id] ?? 0.92)}
-                displacementMap={textures.heightMap ?? undefined}
-                displacementScale={displacementScale}
-                displacementBias={displacementBias}
-                metalness={0}
-                onBeforeCompile={surfaceMaterial.onBeforeCompile}
-                customProgramCacheKey={surfaceMaterial.customProgramCacheKey}
-              />
-            )}
+        {(() => {
+          const sphereFallback = (
+            <mesh scale={shapeScale}>
+              <sphereGeometry args={[radius, segments, segments / 2]} />
+              {isStar ? (
+                <SunSurface map={textures.map} />
+              ) : (
+                <meshStandardMaterial
+                  key={`${id}-${surfaceMaterial.customProgramCacheKey()}-${Boolean(textures.map)}-${Boolean(textures.normalMap)}-${Boolean(textures.emissiveMap)}-${Boolean(textures.roughnessMap)}-${Boolean(textures.heightMap)}`}
+                  map={textures.map ?? undefined}
+                  normalMap={textures.normalMap ?? undefined}
+                  normalScale={normalScale}
+                  /* The registry colour is the fallback for a body with neither a
+                     published map nor a generated surface; anything that supplies its
+                     own albedo must not be tinted by it a second time. */
+                  color={textures.map || relief ? '#ffffff' : record.color}
+                  emissiveMap={textures.emissiveMap ?? undefined}
+                  emissive={emissiveColor}
+                  /* Confined to the night side by the shading patch, the lights can
+                     carry their real brightness instead of the dim average that kept
+                     them from washing out the daylit hemisphere. */
+                  emissiveIntensity={textures.emissiveMap ? 1.25 : 0}
+                  /* Where a roughness map is supplied it carries the absolute value —
+                     low over ocean for the sun-glint, matte over land — so the scalar
+                     passes it through untouched. Everything else keeps the flat matte. */
+                  roughnessMap={textures.roughnessMap ?? undefined}
+                  roughness={textures.roughnessMap ? 1 : (SURFACE_ROUGHNESS[id] ?? 0.92)}
+                  displacementMap={textures.heightMap ?? undefined}
+                  displacementScale={displacementScale}
+                  displacementBias={displacementBias}
+                  metalness={0}
+                  onBeforeCompile={surfaceMaterial.onBeforeCompile}
+                  customProgramCacheKey={surfaceMaterial.customProgramCacheKey}
+                />
+              )}
 
-            {isStar && <SolarProminences radius={radius} />}
-            {id === 'enceladus' && <EnceladusPlume radius={radius} />}
-          </mesh>
-        )}
+              {isStar && <SolarProminences radius={radius} />}
+              {id === 'enceladus' && <EnceladusPlume radius={radius} />}
+            </mesh>
+          );
+
+          if (nasaModelUrl && lod === 'near') {
+            return (
+              <Suspense fallback={sphereFallback}>
+                <NasaMoonModel url={nasaModelUrl} radius={radius} shading={shading.surface} />
+              </Suspense>
+            );
+          }
+
+          return sphereFallback;
+        })()}
       </group>
 
       {/* Surface landing sites always ride the solid-crust rotation (important

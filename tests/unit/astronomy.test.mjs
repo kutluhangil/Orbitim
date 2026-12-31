@@ -191,6 +191,10 @@ test('circular fallback scene Z sign matches EQJ-to-scene mapping', () => {
 });
 
 test('NASA and JPL physical parameters and moon counts are aligned', () => {
+  const jupiter = getBodyRecord('jupiter');
+  assert.equal(jupiter.radiusKm, 71488);
+  assert.equal(jupiter.polarRadiusKm, 66842);
+
   const ceres = getBodyRecord('ceres');
   assert.equal(ceres.radiusKm, 482.6);
   assert.equal(ceres.polarRadiusKm, 445.6);
@@ -206,6 +210,19 @@ test('NASA and JPL physical parameters and moon counts are aligned', () => {
   assert.equal(BODY_FACTS.titania.gravity, '0.365 m/s²');
   assert.equal(BODY_FACTS.oberon.gravity, '0.354 m/s²');
   assert.equal(BODY_FACTS.tethys.gravity, '0.146 m/s²');
+});
+
+test('small-body.json resolves periodic comets with full precision and space-weather.json has no 429 failures', async () => {
+  const sb = JSON.parse(await fs.readFile(path.join(ROOT, 'public', 'data', 'small-body.json'), 'utf8'));
+  assert.equal(sb['1p/halley']?.kind, 'resolved');
+  assert.equal(sb['2p/encke']?.kind, 'resolved');
+  // Full precision (full-prec=1) yields > 6 decimal digits rather than 3 significant figures
+  assert.ok(String(sb.ceres?.record?.semiMajorAu ?? '').length > 6, 'Ceres semiMajorAu should keep full SBDB precision');
+
+  const sw = JSON.parse(await fs.readFile(path.join(ROOT, 'public', 'data', 'space-weather.json'), 'utf8'));
+  for (const stream of sw.impactStreams ?? []) {
+    assert.equal(stream.error, null, `DONKI impact stream ${stream.id} should not carry a rate-limit error`);
+  }
 });
 
 test('no sibling moons overlap and all moons clear parent disc/rings across all systems', () => {

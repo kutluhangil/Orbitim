@@ -23,7 +23,7 @@ export function ObservationCard({ target }: { target: ObservationTarget }) {
   const [observation, setObservation] = useState<Observation | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const { t } = useTranslation();
+  const { language, t } = useTranslation();
 
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
@@ -65,7 +65,15 @@ export function ObservationCard({ target }: { target: ObservationTarget }) {
       ) : observation ? (
         <div className="mt-3 overflow-hidden rounded-xl border border-white/10 bg-black/25">
           <a href={observation.sourceUrl} target="_blank" rel="noreferrer" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300">
-            <img src={observation.imageUrl} alt={isEarth(observation) ? 'NASA EPIC full-disc Earth observation' : 'NASA SDO AIA 171 solar observation'} className="aspect-square w-full object-cover" />
+            <img
+              src={observation.imageUrl}
+              alt={
+                isEarth(observation)
+                  ? (language === 'tr' ? 'NASA EPIC tam disk Dünya gözlemi' : 'NASA EPIC full-disc Earth observation')
+                  : (language === 'tr' ? 'NASA SDO AIA 171 Güneş gözlemi' : 'NASA SDO AIA 171 solar observation')
+              }
+              className="aspect-square w-full object-cover"
+            />
           </a>
           <div className="space-y-1.5 px-3 py-3">
             <p className="text-[11px] text-white/80">{observation.source}</p>
@@ -74,7 +82,11 @@ export function ObservationCard({ target }: { target: ObservationTarget }) {
             ) : (
               <>
                 <p className="text-[10px] tabular-nums text-white/45">{t('assetUpdated')} {formatUtc(observation.publishedAt)}</p>
-                <p className="text-[10px] leading-relaxed text-white/35">{observation.timestampNote}</p>
+                <p className="text-[10px] leading-relaxed text-white/35">
+                  {language === 'tr'
+                    ? 'NASA SDO bu en son görüntü dosyasının yayın zaman damgasını verir; pozlama anı olarak sunulmaz.'
+                    : observation.timestampNote}
+                </p>
               </>
             )}
           </div>
