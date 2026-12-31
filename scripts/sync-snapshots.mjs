@@ -201,19 +201,47 @@ async function syncHorizons() {
 // ---------------------------------------------------------------------------
 // 3. NASA SDO & NASA EPIC Observations
 // ---------------------------------------------------------------------------
+const SDO_CHANNELS = [
+  {
+    id: 'hmi',
+    label: 'HMI Continuum · 6173 Å',
+    imageUrl: 'https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_HMIIF.jpg'
+  },
+  {
+    id: 'aia171',
+    label: 'AIA 171 Å · EUV Corona',
+    imageUrl: 'https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_0171.jpg'
+  },
+  {
+    id: 'aia304',
+    label: 'AIA 304 Å · Chromosphere',
+    imageUrl: 'https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_0304.jpg'
+  }
+];
+
 async function syncSolarObservation() {
-  const imageUrl = 'https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_0171.jpg';
-  const res = await fetchWithTimeout(imageUrl, { method: 'HEAD' });
-  if (!res.ok) throw new Error(`SDO HEAD HTTP ${res.status}`);
-  const lastModified = res.headers.get('last-modified');
-  const publishedAt = lastModified ? new Date(lastModified) : new Date();
-  if (Number.isNaN(publishedAt.getTime())) throw new Error(`Invalid SDO Last-Modified: ${lastModified}`);
+  const channels = [];
+  for (const ch of SDO_CHANNELS) {
+    try {
+      const res = await fetchWithTimeout(ch.imageUrl, { method: 'HEAD' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const lastModified = res.headers.get('last-modified');
+      const publishedAt = lastModified ? new Date(lastModified) : new Date();
+      if (Number.isNaN(publishedAt.getTime())) throw new Error(`Invalid Last-Modified: ${lastModified}`);
+      channels.push({ ...ch, publishedAt: publishedAt.toISOString() });
+    } catch (err) {
+      console.warn(`[sync-snapshots] SDO ${ch.id}: ${err.message}`);
+    }
+  }
+  const primary = channels.find((c) => c.id === 'aia171') ?? channels[0];
+  if (!primary) throw new Error('No SDO channels succeeded.');
 
   await writeSnapshot('solar-observation.json', {
     source: 'NASA SDO · AIA 171 Å',
     sourceUrl: 'https://sdo.gsfc.nasa.gov/data/aiahmi/',
-    imageUrl,
-    publishedAt: publishedAt.toISOString(),
+    imageUrl: primary.imageUrl,
+    publishedAt: primary.publishedAt,
+    channels,
     fetchedAt: new Date().toISOString(),
     timestampNote: 'NASA SDO publishes this latest-image asset timestamp; it is not presented as the exposure time.'
   });

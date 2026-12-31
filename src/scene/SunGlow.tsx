@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSolarActivity } from './solarActivity';
+import { useViewSettings } from './viewSettings';
 
 const CORONA_VERTEX = /* glsl */ `
   varying vec2 vUv;
@@ -13,14 +14,20 @@ const CORONA_VERTEX = /* glsl */ `
 `;
 
 /**
- * Continuous HDR analytic corona & radial plasma streamers. Replaces banded 8-bit
- * canvas rings with smooth floating-point exponential falloff and gentle living
- * streamer motion synced to solar activity.
+ * Physically inspired HDR solar K-corona & optical diffraction glare.
+ *
+ * In visible light, the solar K-corona arises from Thomson scattering of
+ * photospheric white light off free electrons — a wavelength-independent
+ * (achromatic) process that gives the true solar corona its pearly silver-white
+ * veil and radial helmet streamers, never neon orange. In optional SDO EUV
+ * 171 Å mode (`uEuvMix = 1`), the halo shifts to false-color EUV gold.
  */
 const CORONA_FRAGMENT = /* glsl */ `
   uniform float uTime;
   uniform float uActivity;
   uniform float uFarFade;
+  uniform float uEuvMix;
+  uniform float uLimbRadius;
 
   varying vec2 vUv;
 
@@ -46,41 +53,70 @@ const CORONA_FRAGMENT = /* glsl */ `
     float r = length(p);
     if (r >= 1.0) discard;
 
-    // Seamless circular noise along the corona azimuth.
     vec2 dir = p / max(r, 1e-4);
-    float t = uTime * 0.12;
-    float s1 = vnoise(dir * 3.8 + vec2(t, -t * 0.6));
-    float s2 = vnoise(dir * 8.5 + vec2(-t * 1.4, t * 0.9));
-    float rays = 0.72 + 0.42 * s1 + 0.28 * s2;
+    float dLimb = max(r - uLimbRadius, 0.0);
 
-    // Smooth boundary taper prevents any visible quad edge or outer halo ring.
+    // Seamless azimuthal K-corona helmet streamers + polar plumes.
+    float t = uTime * 0.055;
+    float s1 = vnoise(dir * 3.6 + vec2(t, -t * 0.55));
+    float s2 = vnoise(dir * 9.0 + vec2(-t * 0.85, t * 0.7));
+    float s3 = vnoise(dir * 18.0 + vec2(t * 0.4, t * 0.35));
+    // Dipole helmet streamer bias near the solar equator at quiet activity,
+    // becoming more isotropic at solar maximum.
+    float equatorial = mix(0.68 + 0.38 * pow(abs(dir.x), 1.4), 1.0, uActivity);
+    float streamers = (0.66 + 0.38 * s1 + 0.22 * s2 + 0.10 * s3) * equatorial;
+
     float edgeFade = smoothstep(1.0, 0.62, r);
-    float pulse = 1.0 + sin(uTime * 0.35) * (0.04 + uActivity * 0.05);
+    float pulse = 1.0 + sin(uTime * 0.28) * (0.015 + uActivity * 0.025);
 
-    // Three seamless radial energy regimes: fiery inner limb, warm middle, soft outer veil.
-    float innerLimb = exp(-r * 8.2) * 1.65;
-    float midCorona = exp(-r * 3.5) * 0.62 * mix(0.85, 1.25, rays);
-    float outerVeil = exp(-r * 1.75) * 0.14 * rays * uFarFade;
+    // Three radial regimes measured outward from the photosphere limb:
+    // tight inner K-corona, structured streamer mid-corona, faint F-corona veil.
+    float innerLimb = exp(-dLimb * 21.0) * 1.45;
+    float midCorona = exp(-dLimb * 6.8) * 0.42 * streamers;
+    float outerVeil = exp(-dLimb * 2.4) * 0.11 * mix(0.75, 1.15, streamers) * uFarFade;
 
-    float intensity = (innerLimb + midCorona + outerVeil) * edgeFade * pulse * (1.0 + uActivity * 0.35);
+    // Subtle 6-ray camera/aperture optical diffraction glare from afar; fades
+    // away during close-up solar inspection so the true corona stays crisp.
+    float ax = abs(dir.x);
+    float ay = abs(dir.y);
+    float diag1 = abs(dir.x * 0.5 + dir.y * 0.8660254);
+    float diag2 = abs(dir.x * 0.5 - dir.y * 0.8660254);
+    float ray1 = exp(-ay * 44.0);
+    float ray2 = exp(-diag1 * 56.0) * 0.55;
+    float ray3 = exp(-diag2 * 56.0) * 0.55;
+    float starGlare = (ray1 + ray2 + ray3) * exp(-dLimb * 4.2) * 0.28 * uFarFade;
 
-    vec3 hotCore = vec3(1.0, 0.94, 0.76);
-    vec3 goldCorona = vec3(1.0, 0.62, 0.2);
-    vec3 amberOuter = vec3(0.95, 0.38, 0.1);
+    float intensity = (innerLimb + midCorona + outerVeil + starGlare) * edgeFade * pulse * (1.0 + uActivity * 0.28);
 
-    vec3 col = mix(goldCorona, hotCore, exp(-r * 6.5));
-    col = mix(amberOuter, col, exp(-r * 2.4));
+    // True visible K-corona (achromatic pearly silver-white) & F-corona (neutral white).
+    vec3 kCoronaCore = vec3(1.0, 0.995, 0.985);
+    vec3 kCoronaMid = vec3(0.92, 0.96, 1.0);
+    vec3 fCoronaOuter = vec3(0.84, 0.89, 0.97);
+    vec3 visibleCol = mix(kCoronaMid, kCoronaCore, exp(-dLimb * 12.0));
+    visibleCol = mix(fCoronaOuter, visibleCol, exp(-dLimb * 3.4));
 
+    // Optional SDO AIA 171 Å false-color coronal palette.
+    vec3 euvCore = vec3(1.0, 0.94, 0.74);
+    vec3 euvMid = vec3(1.0, 0.64, 0.18);
+    vec3 euvOuter = vec3(0.88, 0.36, 0.08);
+    vec3 euvCol = mix(euvMid, euvCore, exp(-dLimb * 10.0));
+    euvCol = mix(euvOuter, euvCol, exp(-dLimb * 3.0));
+
+    vec3 col = mix(visibleCol, euvCol, uEuvMix);
     gl_FragColor = vec4(col * intensity, clamp(intensity, 0.0, 1.0));
   }
 `;
 
-/** Live billboarded HDR solar corona with radial plasma streamers. */
+const QUAD_SCALE = 12.0;
+
+/** Live billboarded HDR solar K-corona with radial streamers and distance-aware glare. */
 export function SunGlow({ radius }: { radius: number }) {
   const activity = useSolarActivity((state) => state.level);
+  const sunSpectrum = useViewSettings((state) => state.sunSpectrum);
   const meshRef = useRef<THREE.Mesh>(null);
   const scratch = useMemo(() => new THREE.Vector3(), []);
   const response = useRef(0);
+  const euvCurrent = useRef(sunSpectrum === 'euv171' ? 1 : 0);
 
   const material = useMemo(
     () =>
@@ -90,7 +126,9 @@ export function SunGlow({ radius }: { radius: number }) {
         uniforms: {
           uTime: { value: 0 },
           uActivity: { value: 0 },
-          uFarFade: { value: 1 }
+          uFarFade: { value: 1 },
+          uEuvMix: { value: 0 },
+          uLimbRadius: { value: 2 / QUAD_SCALE }
         },
         transparent: true,
         blending: THREE.AdditiveBlending,
@@ -105,19 +143,21 @@ export function SunGlow({ radius }: { radius: number }) {
   useFrame(({ clock, camera }, delta) => {
     const t = clock.elapsedTime;
     response.current = THREE.MathUtils.damp(response.current, activity, 1.4, delta);
+    euvCurrent.current = THREE.MathUtils.damp(euvCurrent.current, sunSpectrum === 'euv171' ? 1 : 0, 4.5, delta);
 
     if (meshRef.current) {
       meshRef.current.quaternion.copy(camera.quaternion);
       const distance = camera.position.distanceTo(meshRef.current.getWorldPosition(scratch));
-      const farField = THREE.MathUtils.smoothstep(distance / radius, 2.2, 8.0);
-      material.uniforms.uFarFade.value = 0.45 + farField * 0.55;
+      const farField = THREE.MathUtils.smoothstep(distance / radius, 3.5, 16.0);
+      material.uniforms.uFarFade.value = farField;
     }
 
     material.uniforms.uTime.value = t;
     material.uniforms.uActivity.value = response.current;
+    material.uniforms.uEuvMix.value = euvCurrent.current;
   });
 
-  const quadSize = radius * 9.5;
+  const quadSize = radius * QUAD_SCALE;
 
   return (
     <mesh ref={meshRef} material={material} renderOrder={2}>

@@ -3,6 +3,26 @@
   "sourceUrl": "https://sdo.gsfc.nasa.gov/data/aiahmi/",
   "imageUrl": "https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_0171.jpg",
   "publishedAt": "2026-12-31T06:02:06.000Z",
-  "fetchedAt": "2026-12-31T06:04:51.968Z",
+  "channels": [
+    {
+      "id": "hmi",
+      "label": "HMI Continuum · 6173 Å",
+      "imageUrl": "https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_HMIIF.jpg",
+      "publishedAt": "2026-12-31T06:00:10.000Z"
+    },
+    {
+      "id": "aia171",
+      "label": "AIA 171 Å · EUV Corona",
+      "imageUrl": "https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_0171.jpg",
+      "publishedAt": "2026-12-31T06:02:06.000Z"
+    },
+    {
+      "id": "aia304",
+      "label": "AIA 304 Å · Chromosphere",
+      "imageUrl": "https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_0304.jpg",
+      "publishedAt": "2026-12-31T06:04:05.000Z"
+    }
+  ],
+  "fetchedAt": "2026-12-31T06:09:14.015Z",
   "timestampNote": "NASA SDO publishes this latest-image asset timestamp; it is not presented as the exposure time."
 }

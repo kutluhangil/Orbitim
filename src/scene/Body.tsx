@@ -228,7 +228,7 @@ export function Body({ id, registry, onSelect }: BodyProps) {
             <mesh scale={shapeScale}>
               <sphereGeometry args={[radius, segments, segments / 2]} />
               {isStar ? (
-                <SunSurface map={textures.map} />
+                <SunSurface map={textures.map} radius={radius} />
               ) : (
                 <meshStandardMaterial
                   key={`${id}-${surfaceMaterial.customProgramCacheKey()}-${Boolean(textures.map)}-${Boolean(textures.normalMap)}-${Boolean(textures.emissiveMap)}-${Boolean(textures.roughnessMap)}-${Boolean(textures.heightMap)}`}

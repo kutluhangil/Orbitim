@@ -52,7 +52,7 @@ export interface BodyRecord {
 }
 
 const RECORDS: BodyRecord[] = [
-  { id: 'sun', name: 'Sun', kind: 'star', engineBody: Body.Sun, radiusKm: 695700, axialTiltDeg: 7.25, rotationHours: 609.12, color: '#ffd27a' },
+  { id: 'sun', name: 'Sun', kind: 'star', engineBody: Body.Sun, radiusKm: 695700, axialTiltDeg: 7.25, rotationHours: 609.12, color: '#fff8ef' },
   { id: 'mercury', name: 'Mercury', kind: 'planet', engineBody: Body.Mercury, radiusKm: 2439.7, axialTiltDeg: 0.034, rotationHours: 1407.6, color: '#a8a29e' },
   { id: 'venus', name: 'Venus', kind: 'planet', engineBody: Body.Venus, radiusKm: 6051.8, axialTiltDeg: 177.36, rotationHours: -5832.5, color: '#e7c68a' },
   { id: 'earth', name: 'Earth', kind: 'planet', engineBody: Body.Earth, radiusKm: 6378.1, polarRadiusKm: 6356.8, axialTiltDeg: 23.44, rotationHours: 23.9345, color: '#6fb3e0' },

@@ -9,11 +9,19 @@ export interface EarthObservation {
   fetchedAt: Date;
 }
 
+export interface SolarObservationChannel {
+  id: 'hmi' | 'aia171' | 'aia304';
+  label: string;
+  imageUrl: string;
+  publishedAt: Date;
+}
+
 export interface SolarObservation {
   source: 'NASA SDO · AIA 171 Å';
   sourceUrl: string;
   imageUrl: string;
   publishedAt: Date;
+  channels: SolarObservationChannel[];
   fetchedAt: Date;
   timestampNote: string;
 }
@@ -25,6 +33,7 @@ interface ObservationPayload {
   imageUrl?: unknown;
   caption?: unknown;
   publishedAt?: unknown;
+  channels?: unknown;
   fetchedAt?: unknown;
   timestampNote?: unknown;
 }
@@ -106,16 +115,42 @@ export async function fetchEarthObservation(signal?: AbortSignal): Promise<Earth
   }
 }
 
-/** Reads the SDO latest AIA 171 Å metadata snapshot while preserving publisher timestamp semantics. */
+/** Reads the SDO latest observation metadata snapshot (HMI white-light + AIA EUV channels). */
 export async function fetchSolarObservation(signal?: AbortSignal): Promise<SolarObservation> {
   const payload = await fetchStaticSnapshot<ObservationPayload>('solar-observation.json', signal);
   if (payload.source !== 'NASA SDO · AIA 171 Å') throw new Error('NASA SDO snapshot has an unexpected source label.');
   if (typeof payload.timestampNote !== 'string') throw new Error('NASA SDO snapshot is missing timestampNote.');
+  const fallbackUrl = parseUrl(payload.imageUrl, 'imageUrl');
+  const fallbackPublished = parseDate(payload.publishedAt, 'publishedAt');
+  const channels: SolarObservationChannel[] = [];
+  if (Array.isArray(payload.channels)) {
+    for (const raw of payload.channels) {
+      if (!raw || typeof raw !== 'object') continue;
+      const item = raw as Record<string, unknown>;
+      if (item.id !== 'hmi' && item.id !== 'aia171' && item.id !== 'aia304') continue;
+      if (typeof item.label !== 'string') continue;
+      channels.push({
+        id: item.id,
+        label: item.label,
+        imageUrl: parseUrl(item.imageUrl, `channels.${item.id}.imageUrl`),
+        publishedAt: parseDate(item.publishedAt, `channels.${item.id}.publishedAt`)
+      });
+    }
+  }
+  if (channels.length === 0) {
+    channels.push({
+      id: 'aia171',
+      label: 'AIA 171 Å · EUV Corona',
+      imageUrl: fallbackUrl,
+      publishedAt: fallbackPublished
+    });
+  }
   return {
     source: payload.source,
     sourceUrl: parseUrl(payload.sourceUrl, 'sourceUrl'),
-    imageUrl: parseUrl(payload.imageUrl, 'imageUrl'),
-    publishedAt: parseDate(payload.publishedAt, 'publishedAt'),
+    imageUrl: fallbackUrl,
+    publishedAt: fallbackPublished,
+    channels,
     fetchedAt: parseDate(payload.fetchedAt, 'fetchedAt'),
     timestampNote: payload.timestampNote
   };

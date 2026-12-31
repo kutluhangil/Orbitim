@@ -64,19 +64,15 @@ export function SolarSystem() {
           it with a plain field, so it is dropped rather than drawn over. */}
       {!light && <Starfield />}
 
-      {/* The Sun is the only light source. Its falloff is deliberately not the
-          physical inverse square: orbital radius is already log-compressed by
-          the scale layer, so a true square law on top of a compressed distance
-          would put Saturn a hundred times darker than Earth on screen instead
-          of the nine times it actually is. The exponent below preserves the
-          ordering — inner worlds are brighter, outer ones dimmer — at a
-          contrast the eye can still read. */}
-      <pointLight position={[0, 0, 0]} intensity={scientific ? 14 : 13} decay={0.55} color="#fff4e0" />
-      {/* On the light field there is no star glow to lift the night sides, so a
-          body lit by the Sun alone reads as a black disc against white. A raised
-          fill turns the far side to shaded grey instead — enough to see the body
-          by, without flattening the terminator the point light draws. */}
-      <ambientLight intensity={light ? 0.55 : scientific ? 0.018 : 0.08} />
+      {/* The Sun is a 5772 K G2V star: in space its light is pure neutral white
+          (#fffdf9), keeping clouds, ice rings and lunar regolith free of any
+          artificial yellow atmospheric tint. Falloff uses a compressed exponent
+          matched to log-compressed orbital distances, calibrated for AgX. */}
+      <pointLight position={[0, 0, 0]} intensity={scientific ? 20 : 18.5} decay={0.55} color="#fffdf9" />
+      {/* Deep-space night sides stay dark so terminators read with real Apollo/
+          Cassini contrast (subtle secondary planetshine on moons is added in
+          surfaceShading.ts). Light theme lifts fill for legibility on white. */}
+      <ambientLight intensity={light ? 0.55 : scientific ? 0.005 : 0.015} />
 
       {orbitsVisible &&
         ORBIT_WORLDS.map((world) => (

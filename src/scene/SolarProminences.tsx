@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useSolarActivity } from './solarActivity';
+import { useViewSettings } from './viewSettings';
 
 const SOURCE_LOCATION = /^([NS])(\d+(?:\.\d+)?)([EW])(\d+(?:\.\d+)?)$/i;
 
@@ -25,12 +26,15 @@ interface Prominence {
 }
 
 /**
- * Magnetic loops rising from NASA DONKI's latest reported flare region. They
- * are restrained at quiet activity levels: this is corona plasma, not flames.
+ * Magnetic loops rising from NASA DONKI's latest reported flare region.
+ * In visible white light they appear as faint, delicate H-alpha pearly-rose
+ * chromospheric filaments only near the solar limb; in SDO EUV 171 Å mode
+ * they glow in classic golden false-color.
  */
 export function SolarProminences({ radius }: { radius: number }) {
   const activity = useSolarActivity((state) => state.level);
   const sourceLocation = useSolarActivity((state) => state.sourceLocation);
+  const sunSpectrum = useViewSettings((state) => state.sunSpectrum);
   const materials = useRef<THREE.MeshBasicMaterial[]>([]);
 
   const prominences = useMemo<Prominence[]>(() => {
@@ -52,7 +56,7 @@ export function SolarProminences({ radius }: { radius: number }) {
         surface.clone().addScaledVector(direction, span)
       ]);
       return {
-        geometry: new THREE.TubeGeometry(curve, 28, radius * (0.0022 + index * 0.0005), 6, false),
+        geometry: new THREE.TubeGeometry(curve, 28, radius * (0.002 + index * 0.00045), 6, false),
         phase: index * 1.73
       };
     });
@@ -64,15 +68,24 @@ export function SolarProminences({ radius }: { radius: number }) {
     };
   }, [prominences]);
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock, camera }) => {
     const intensity = THREE.MathUtils.smoothstep(activity, 0.035, 0.85);
+    const isEuv = sunSpectrum === 'euv171';
+    // In true visible light, delicate chromospheric loops are overwhelmed by the
+    // photosphere from afar and only read cleanly on close solar inspection.
+    const distRatio = camera.position.length() / Math.max(radius, 1);
+    const closeFade = isEuv ? 1 : 1 - THREE.MathUtils.smoothstep(distRatio, 5.5, 14.0);
+
     for (let index = 0; index < materials.current.length; index++) {
       const material = materials.current[index];
       if (!material) continue;
-      const flicker = 0.82 + Math.sin(clock.elapsedTime * (2.3 + index * 0.41) + prominences[index].phase) * 0.18;
-      material.opacity = (0.24 + intensity * 0.72) * flicker;
+      const flicker = 0.86 + Math.sin(clock.elapsedTime * (2.1 + index * 0.37) + prominences[index].phase) * 0.14;
+      const baseOpacity = isEuv ? 0.26 + intensity * 0.72 : 0.14 + intensity * 0.42;
+      material.opacity = baseOpacity * flicker * closeFade;
     }
   });
+
+  const isEuv = sunSpectrum === 'euv171';
 
   return (
     <group>
@@ -82,7 +95,11 @@ export function SolarProminences({ radius }: { radius: number }) {
             ref={(material) => {
               if (material) materials.current[index] = material;
             }}
-            color={index === 1 ? '#fff2b4' : '#ff6a28'}
+            color={
+              isEuv
+                ? (index === 1 ? '#fff2b4' : '#ff8c28')
+                : (index === 1 ? '#ffffff' : '#ffdfe8')
+            }
             transparent
             opacity={0}
             blending={THREE.AdditiveBlending}

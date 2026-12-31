@@ -54,6 +54,8 @@ export function InfoPanel() {
   const nowMode = useViewSettings((s) => s.mode === 'now');
   const venusRadar = useViewSettings((s) => s.venusRadar);
   const toggleVenusRadar = useViewSettings((s) => s.toggleVenusRadar);
+  const sunSpectrum = useViewSettings((s) => s.sunSpectrum);
+  const toggleSunSpectrum = useViewSettings((s) => s.toggleSunSpectrum);
   const [open, setOpen] = useState(!compact);
   const [, setTick] = useState(0);
   const { language, t } = useTranslation();
@@ -115,6 +117,23 @@ export function InfoPanel() {
         </header>
 
         <p className="mb-4 text-[12.5px] leading-relaxed text-white/60 md:hidden">{facts.tagline}</p>
+
+        {target === 'sun' && (
+          <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-white/15 bg-white/[0.06] px-3 py-2.5">
+            <span className="text-[11px] text-white/90">
+              {sunSpectrum === 'visible' ? t('sunVisibleWhite') : t('sunEuv171')}
+            </span>
+            <button
+              type="button"
+              onClick={toggleSunSpectrum}
+              aria-pressed={sunSpectrum === 'euv171'}
+              aria-label={t('toggleSunSpectrum')}
+              className="shrink-0 rounded-full border border-white/25 bg-white/12 px-3 py-1 text-[10px] font-medium tracking-wide text-white transition-colors hover:bg-white/22"
+            >
+              {sunSpectrum === 'visible' ? 'EUV 171 Å' : '5 772 K'}
+            </button>
+          </div>
+        )}
 
         {target === 'venus' && (
           <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-amber-300/20 bg-amber-300/[0.08] px-3 py-2.5">
