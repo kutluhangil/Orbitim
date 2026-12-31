@@ -65,13 +65,16 @@ const RECORDS: BodyRecord[] = [
 
   // Juno radio occultations published in February 2026 refined Jupiter's
   // 1-bar ellipsoid to 71,488 km equatorial (−4 km) and 66,842 km polar (−12 km).
-  { id: 'jupiter', name: 'Jupiter', kind: 'planet', engineBody: Body.Jupiter, radiusKm: 71488, polarRadiusKm: 66842, axialTiltDeg: 3.13, rotationHours: 9.925, color: '#d9a066' },
-  { id: 'saturn', name: 'Saturn', kind: 'planet', engineBody: Body.Saturn, radiusKm: 60268, polarRadiusKm: 54364, axialTiltDeg: 26.73, rotationHours: 10.656, rings: { innerRadii: 1.24, outerRadii: 2.27 }, color: '#e3d1a0' },
+  // Rings span the faint dusty Halo, Main and Amalthea Gossamer structure.
+  { id: 'jupiter', name: 'Jupiter', kind: 'planet', engineBody: Body.Jupiter, radiusKm: 71488, polarRadiusKm: 66842, axialTiltDeg: 3.13, rotationHours: 9.925, rings: { innerRadii: 1.40, outerRadii: 2.26 }, color: '#d9a066' },
+  // Saturn rings span from the faint inner D ring (1.11 R_S) through C/B/A to the narrow braided F ring (2.33 R_S).
+  { id: 'saturn', name: 'Saturn', kind: 'planet', engineBody: Body.Saturn, radiusKm: 60268, polarRadiusKm: 54364, axialTiltDeg: 26.73, rotationHours: 10.656, rings: { innerRadii: 1.11, outerRadii: 2.34 }, color: '#e3d1a0' },
   // NASA's named system runs from the diffuse Zeta ring to the faint outer Mu
   // ring. The renderer resolves each named structure rather than filling the
   // whole span with a solid disc.
   { id: 'uranus', name: 'Uranus', kind: 'planet', engineBody: Body.Uranus, radiusKm: 25559, polarRadiusKm: 24973, axialTiltDeg: 97.77, rotationHours: -17.24, rings: { innerRadii: 1.40, outerRadii: 3.98 }, color: '#9fd8e0' },
-  { id: 'neptune', name: 'Neptune', kind: 'planet', engineBody: Body.Neptune, radiusKm: 24764, polarRadiusKm: 24341, axialTiltDeg: 28.32, rotationHours: 16.11, color: '#5b7fe0' },
+  // Neptune's faint dusty ring system runs from Galle (1.69 R_N) to Adams and its clumped arcs (2.54 R_N).
+  { id: 'neptune', name: 'Neptune', kind: 'planet', engineBody: Body.Neptune, radiusKm: 24764, polarRadiusKm: 24341, axialTiltDeg: 28.32, rotationHours: 16.11, rings: { innerRadii: 1.69, outerRadii: 2.55 }, color: '#5b7fe0' },
 
   // Pluto has an astronomy-engine theory; its moon Charon follows in the moon
   // block below (parent must precede child for the position update).

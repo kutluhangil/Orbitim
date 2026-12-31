@@ -54,6 +54,7 @@ export const TEXTURES: Partial<Record<BodyId, BodyTextureSet>> = {
   },
   mars: {
     map: { far: `${T}/2k_mars.jpg`, near: `${T}/8k_mars.jpg` },
+    normalMap: `${T}/mars_normal.webp`,
     heightMap: `${T}/mars_mola_topography.png`
   },
   jupiter: { map: { far: `${T}/2k_jupiter.jpg`, near: `${T}/8k_jupiter.jpg` } },

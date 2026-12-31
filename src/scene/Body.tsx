@@ -30,6 +30,7 @@ import { SolarProminences } from './SolarProminences';
 import { EnceladusPlume } from './EnceladusPlume';
 import { Atmosphere } from './Atmosphere';
 import { ATMOSPHERES } from './atmospheres';
+import { AuroraLayer } from './AuroraLayer';
 import { useViewSettings, type RenderQuality } from './viewSettings';
 import { SurfaceSites } from './SurfaceSites';
 import { NasaMoonModel } from './NasaMoonModel';
@@ -68,7 +69,8 @@ const SURFACE_ROUGHNESS: Partial<Record<BodyId, number>> = {
 /** Gentle physical normal-map scale per body (tangent-space relief). */
 const NORMAL_SCALE: Partial<Record<BodyId, [number, number]>> = {
   moon: [0.85, 0.85],
-  earth: [1.0, 1.0]
+  earth: [1.0, 1.0],
+  mars: [0.95, 0.95]
 };
 
 /**
@@ -102,6 +104,7 @@ export function Body({ id, registry, onSelect }: BodyProps) {
   const target = useFlight((s) => s.target);
   const renderQuality = useViewSettings((s) => s.renderQuality);
   const venusRadar = useViewSettings((s) => s.venusRadar);
+  const lightTheme = useViewSettings((s) => s.theme === 'light');
   const lod = lodFor(id, phase, target);
   const segments = SEGMENTS[renderQuality][lod];
   // NASA GLB assets are the close-inspection representation. Keeping each one
@@ -119,10 +122,15 @@ export function Body({ id, registry, onSelect }: BodyProps) {
     if (!record.rings) return null;
     const scale = sceneRadiusOf(id);
     const axis = getSpinAxis(id, useSimTime.getState().date);
+    // Saturn's 8K radial opacity strip spans C/B/A (1.24–2.27 R_S); keep the
+    // surface shadow lookup aligned to the strip bounds while the ring mesh
+    // extends outward to the faint inner D and outer F rings.
+    const innerR = id === 'saturn' ? 1.24 : record.rings.innerRadii;
+    const outerR = id === 'saturn' ? 2.27 : record.rings.outerRadii;
     return {
       normal: new THREE.Vector3(axis.x, axis.z, -axis.y).normalize(),
-      inner: scale * record.rings.innerRadii,
-      outer: scale * record.rings.outerRadii,
+      inner: scale * innerR,
+      outer: scale * outerR,
       map: textures.ringMap
     };
   }, [id, record.rings, textures.ringMap]);
@@ -147,6 +155,7 @@ export function Body({ id, registry, onSelect }: BodyProps) {
     id,
     registry,
     ATMOSPHERES[id]?.color ?? null,
+    ATMOSPHERES[id]?.sunsetColor ?? null,
     textures.cloudMap,
     ringShadow,
     Boolean(textures.normalMap),
@@ -328,6 +337,14 @@ export function Body({ id, registry, onSelect }: BodyProps) {
             customProgramCacheKey={shading.clouds.customProgramCacheKey}
           />
         </mesh>
+      )}
+
+      {id === 'earth' && !lightTheme && lod === 'near' && (
+        <AuroraLayer
+          radius={radius}
+          polarRatio={record.polarRadiusKm ? record.polarRadiusKm / record.radiusKm : 1}
+          worldPosition={worldPosition}
+        />
       )}
 
       {atmosphere && (

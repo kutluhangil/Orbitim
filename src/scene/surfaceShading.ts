@@ -16,28 +16,17 @@ import { useSimTime } from './useSimTime';
 import { useViewSettings } from './viewSettings';
 
 /**
- * Surface shading that the stock materials cannot express: eclipse shadows cast
- * by one body onto another, city lights that only burn on the night side, and
- * the zonal jets of the gas giants.
- *
- * All of it is injected into `meshStandardMaterial` and `meshBasicMaterial`
- * rather than replacing them, so the bodies keep three's own lighting, tone
- * mapping and texture handling.
- *
- * Eclipse discs are evaluated in physical AU coordinates. The separate scene
- * layer may compress distance and exaggerate radii for navigation, but neither
- * transformation is permitted to change an umbra's angular geometry.
+ * Physical surface shading injected into Three's `MeshStandardMaterial`:
+ * - Exact physical-AU angular-disc eclipses (umbra + penumbra + annular cap).
+ * - Lommel-Seeliger + opposition-surge regolith photometry on airless worlds.
+ * - Secondary planetshine (Earthshine, Jupitershine, Saturnshine) on moons and
+ *   warm ringshine onto Saturn's night hemisphere.
+ * - Twilight Rayleigh sunset reddening across atmospheric terminators (surface + clouds).
+ * - Night-masked Earth city lights, cloud shadows, ring shadows and gas-giant zonal jets.
  */
 
-/** The most occluders any one body has: Jupiter, with the four Galilean moons. */
 const MAX_OCCLUDERS = MAX_SOLAR_OCCLUDERS;
 
-/**
- * Equatorial jet speed relative to the body's bulk rotation, expressed as the
- * fraction of a full turn the jet gains per simulated hour. The gas giants have
- * no solid surface to rotate with, so their cloud bands genuinely slide past
- * one another; the drift is small at real time and obvious at a day a second.
- */
 const ZONAL_DRIFT: Partial<Record<BodyId, number>> = {
   jupiter: 0.0008,
   saturn: 0.0032,
@@ -45,10 +34,47 @@ const ZONAL_DRIFT: Partial<Record<BodyId, number>> = {
 };
 
 /**
+ * Lommel-Seeliger regolith photometry blend (0 = standard Lambert/PBR,
+ * 1 = porous airless regolith with limb brightness & opposition surge).
+ */
+const REGOLITH_FACTOR: Partial<Record<BodyId, number>> = {
+  mercury: 0.92,
+  moon: 0.95,
+  ceres: 0.92,
+  pluto: 0.65,
+  charon: 0.85,
+  io: 0.55,
+  europa: 0.45,
+  ganymede: 0.72,
+  callisto: 0.92,
+  phobos: 0.95,
+  deimos: 0.95,
+  triton: 0.55,
+  mimas: 0.85,
+  enceladus: 0.35,
+  tethys: 0.78,
+  dione: 0.8,
+  rhea: 0.85,
+  iapetus: 0.88,
+  titania: 0.82,
+  oberon: 0.88,
+  miranda: 0.82
+};
+
+/** Subtle parent planetshine albedo and base intensity on orbiting moons. */
+const PLANETSHINE_BASE: Partial<Record<BodyId, { color: string; intensity: number }>> = {
+  earth: { color: '#69a6e8', intensity: 0.048 },
+  mars: { color: '#c8734d', intensity: 0.032 },
+  jupiter: { color: '#d8b48c', intensity: 0.056 },
+  saturn: { color: '#e4d2a6', intensity: 0.044 },
+  uranus: { color: '#9ad8e0', intensity: 0.034 },
+  neptune: { color: '#6992e8', intensity: 0.032 },
+  pluto: { color: '#c4ab92', intensity: 0.024 }
+};
+
+/**
  * Luminance-derived screen-space micro-relief strength for rocky and icy
- * worlds, so craters, scarps and tectonic ridges catch low-angle terminator
- * sunlight cleanly in 4K/8K close-ups without inventing unseen topography.
- * Disabled automatically whenever a genuine elevation normalMap is bound.
+ * worlds, disabled automatically whenever a genuine elevation normalMap is bound.
  */
 const SOLID_RELIEF_STRENGTH: Partial<Record<BodyId, number>> = {
   mercury: 0.32,
@@ -76,13 +102,6 @@ const VERTEX_UNIFORMS = /* glsl */ `
   uniform vec3 uInvShapeScaleSq;
 `;
 
-/**
- * World position and world normal, carried by hand because three only emits
- * them for materials that use an environment map or a shadow map, and neither
- * is in play here. Multiplying by uInvShapeScaleSq before mat3(modelMatrix)
- * equals the exact inverse-transpose (R * S^-1) for oblate/irregular meshes
- * without needing a matrix inverse in the vertex shader.
- */
 const VERTEX_ASSIGN = /* glsl */ `
   vOrbitimWorld = ( modelMatrix * vec4( position, 1.0 ) ).xyz;
   vOrbitimNormal = mat3( modelMatrix ) * ( normal * uInvShapeScaleSq );
@@ -91,19 +110,19 @@ const VERTEX_ASSIGN = /* glsl */ `
 const FRAGMENT_DECLARATIONS = /* glsl */ `
   ${VARYINGS}
 
-  // All eclipse values live in physical J2000/AU coordinates. The visible
-  // scene is deliberately compressed and must never alter their angular ratios.
   uniform vec3 uBodyHeliocentric;
   uniform float uBodyRadiusAU;
-  // xyz: heliocentric occluder centre in AU, w: measured radius in AU.
   uniform vec4 uOccluders[ ${MAX_OCCLUDERS} ];
   uniform int uOccluderCount;
   uniform float uSunRadiusAU;
   uniform float uUmbraFloor;
+  uniform float uRegolithFactor;
+  uniform vec3 uPlanetshineDir;
+  uniform vec3 uPlanetshineColor;
+  uniform float uRingshine;
 
   vec3 orbitimEqjNormal() {
     vec3 sceneNormal = normalize( vOrbitimNormal );
-    // Orbitim scene axes are EQJ x, z, -y. This restores the physical frame.
     return vec3( sceneNormal.x, -sceneNormal.z, sceneNormal.y );
   }
 
@@ -127,16 +146,7 @@ const FRAGMENT_DECLARATIONS = /* glsl */ `
     return dot( orbitimEqjNormal(), orbitimSunDirectionEQJ() );
   }
 
-  /**
-   * Fraction of the Sun still visible from this fragment, 0 in full umbra.
-   *
-   * The Sun is not a point, so an eclipse is a question of how much of its disc
-   * an occluder covers. Both are reduced to angular radii as seen from the
-   * fragment and the discs are overlapped: a smooth ramp from first to last
-   * contact, capped at the area ratio. That cap is what gives an annular
-   * eclipse — a moon too small or too distant to cover the disc never takes the
-   * ground fully dark, however exactly it lines up.
-  */
+  /** Fraction of the Sun still visible from this fragment, 0 in full umbra. */
   float orbitimSunlight() {
     vec3 surfacePoint = orbitimSurfaceAU();
     float sunDistance = length( surfacePoint );
@@ -157,7 +167,6 @@ const FRAGMENT_DECLARATIONS = /* glsl */ `
 
       vec3 occluderDirection = toOccluder / occluderDistance;
       float alignment = dot( occluderDirection, toSun );
-      // The occluder is behind this fragment, so it shadows the far side.
       if ( alignment <= 0.0 ) continue;
 
       float occluderAngle = asin( clamp( uOccluders[ i ].w / occluderDistance, 0.0, 1.0 ) );
@@ -182,13 +191,8 @@ const DRIFT_DECLARATIONS = /* glsl */ `
   uniform float uZonalRate;
 `;
 
-/**
- * Sampling the albedo map with a latitude-dependent longitude offset, in place
- * of three's straight lookup.
- */
 const DRIFT_MAP_FRAGMENT = /* glsl */ `
   #ifdef USE_MAP
-    // The jet is fastest at the equator and dies away at the poles.
     float latitude = vMapUv.y * 2.0 - 1.0;
     float zonal = ( 1.0 - latitude * latitude ) * uZonalRate * uDriftHours;
     vec4 sampledDiffuseColor = texture2D( map, vec2( fract( vMapUv.x + zonal ), vMapUv.y ) );
@@ -197,42 +201,54 @@ const DRIFT_MAP_FRAGMENT = /* glsl */ `
 `;
 
 /**
- * Light still reaching a fully eclipsed surface. Not zero: an umbra is lit by
- * the ring of atmosphere around the occluder and by the rest of the sky, and a
- * black disc on a planet reads as a hole rather than a shadow.
+ * Physical regolith photometry + secondary planetshine/ringshine bounce,
+ * injected right after Three's direct/indirect lighting accumulation.
  */
-const CINEMATIC_UMBRA_FLOOR = 0.06;
-const SCIENTIFIC_UMBRA_FLOOR = 0.018;
+const PHOTOMETRY_END_FRAGMENT = /* glsl */ `
+  {
+    vec3 surfN = normalize( vOrbitimNormal );
+    vec3 sunDir = orbitimSunDirectionScene();
+    vec3 viewDir = normalize( cameraPosition - vOrbitimWorld );
 
-/**
- * How far the surface is hazed toward its own atmosphere colour at the limb,
- * where the line of sight grazes the most air. Aerial perspective: the ground
- * near the horizon is seen through kilometres of lit atmosphere and washes out
- * into it. Confined to the daylit side, since it is scattered sunlight.
- */
-const AERIAL_STRENGTH = 0.55;
+    if ( uRegolithFactor > 0.001 ) {
+      float dotNL = max( dot( surfN, sunDir ), 0.0 );
+      float dotNV = max( dot( surfN, viewDir ), 0.0 );
+      // Lommel-Seeliger ratio over Lambertian diffuse keeps lunar/mercurian limbs
+      // bright and crisp rather than falling off like a smooth matte plastic ball.
+      float lsRatio = clamp( 2.0 / ( dotNL + dotNV + 0.24 ), 0.84, 2.02 );
+      float cosPhase = max( dot( sunDir, viewDir ), 0.0 );
+      float opposition = 1.0 + 0.16 * pow( cosPhase, 10.0 );
+      reflectedLight.directDiffuse *= mix( 1.0, lsRatio * opposition, uRegolithFactor );
+      // Suppress glossy GGX highlights on powdery porous regolith.
+      reflectedLight.directSpecular *= ( 1.0 - uRegolithFactor * 0.88 );
+    }
 
-/** How dark a fragment gets under the thickest cloud directly up-sun of it. */
-const CLOUD_SHADOW_STRENGTH = 0.6;
+    // Secondary reflected light from a host planet (Earthshine / Jupitershine / Saturnshine).
+    float pDot = max( dot( surfN, uPlanetshineDir ), 0.0 );
+    if ( pDot > 0.0 ) {
+      reflectedLight.indirectDiffuse += diffuseColor.rgb * uPlanetshineColor * pDot;
+    }
 
-/**
- * Earth cloud-shell height as fractions of the equatorial radius.
- *
- * The base shell sits at roughly 9.5 km and dense cloud tops can displace to
- * about 20 km. That keeps the layer physically separate without turning it into
- * a second atmosphere several hundred kilometres above the surface.
- */
+    // Warm ring-reflected scatter onto Saturn's night hemisphere.
+    if ( uRingshine > 0.001 ) {
+      float nightHem = smoothstep( 0.05, -0.35, dot( surfN, sunDir ) );
+      float ringElev = abs( dot( surfN, uRingNormal ) );
+      float midLat = smoothstep( 0.04, 0.28, ringElev ) * ( 1.0 - smoothstep( 0.72, 0.98, ringElev ) );
+      reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3( 0.95, 0.90, 0.80 ) * ( uRingshine * nightHem * midLat );
+    }
+  }
+`;
+
+const CINEMATIC_UMBRA_FLOOR = 0.045;
+const SCIENTIFIC_UMBRA_FLOOR = 0.012;
+const AERIAL_STRENGTH = 0.52;
+const CLOUD_SHADOW_STRENGTH = 0.62;
+
 export const EARTH_CLOUD_BASE_ALTITUDE_RATIO = 0.0015;
 export const EARTH_CLOUD_RELIEF_RATIO = 0.00165;
 
-/** How dark the ring shadow falls across the planet under the densest bands. */
-const RING_SHADOW_STRENGTH = 0.8;
+const RING_SHADOW_STRENGTH = 0.82;
 
-/**
- * Bound to the cloud-shadow sampler before the cloud map has loaded — a single
- * black texel reads as no cloud, so the surface stays unshadowed rather than
- * sampling a stale or undefined texture.
- */
 const NO_CLOUD = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
 NO_CLOUD.needsUpdate = true;
 
@@ -241,10 +257,6 @@ export interface MaterialPatch {
   customProgramCacheKey: () => string;
 }
 
-/**
- * Runs several patches over one material. Each is written to leave the chunks
- * the others hook into intact, so they compose by being applied in order.
- */
 export function mergePatches(patches: MaterialPatch[]): MaterialPatch {
   return {
     onBeforeCompile: (shader) => {
@@ -255,28 +267,14 @@ export function mergePatches(patches: MaterialPatch[]): MaterialPatch {
 }
 
 export interface BodyShading {
-  /** Patch for the body's own surface material. */
   surface: MaterialPatch;
-  /** Patch for the separate cloud shell, where a body has one. */
   clouds: MaterialPatch;
 }
 
-/**
- * Builds the material patches for one body and keeps their uniforms current.
- * Owns its own frame callback, so a caller only has to hand the patches to the
- * materials.
- *
- * A body with an atmosphere hazes its own surface toward the given colour at the
- * limb (aerial perspective); bodies without one pass `null` and keep a hard
- * edge.
- */
 export interface RingShadow {
-  /** Unit normal of the ring plane in world space (the planet's spin axis). */
   normal: THREE.Vector3;
-  /** Inner and outer ring radii, scene units. */
   inner: number;
   outer: number;
-  /** Radial opacity strip, sampled the way the ring itself is. */
   map: THREE.Texture | null;
 }
 
@@ -284,48 +282,57 @@ export function useBodyShading(
   id: BodyId,
   registry: PositionRegistry,
   atmosphereColor?: string | null,
+  sunsetColor?: string | null,
   cloudShadowMap?: THREE.Texture | null,
   ringShadow?: RingShadow | null,
   hasNormalMap?: boolean,
   shapeScale?: readonly [number, number, number]
 ): BodyShading {
+  const record = getBodyRecord(id);
   const casters = useMemo(() => solarOccludersFor(id), [id]);
   const drifts = ZONAL_DRIFT[id] !== undefined;
   const hasAerial = !!atmosphereColor;
+  const hasTwilight = !!sunsetColor;
   const scientificContrast = useViewSettings((state) => state.mode === 'scientific');
-  // Compiled in for any body the registry gives a cloud shell, whether or not
-  // its map has loaded yet — the sampler binds the black fallback until it does,
-  // so the program never has to recompile when the texture arrives.
   const hasCloudShadow = !!getTextureSet(id)?.cloudMap;
-  const hasRingShadow = !!getBodyRecord(id).rings;
+  const hasRingShadow = !!record.rings;
   const reliefStrength = SOLID_RELIEF_STRENGTH[id] ?? 0;
   const hasRelief = reliefStrength > 0 && !!getTextureSet(id);
+  const regolithFactor = REGOLITH_FACTOR[id] ?? 0;
+  const parentShineBase = record.parent ? PLANETSHINE_BASE[record.parent] : undefined;
+  const parentShineColor = useMemo(
+    () => (parentShineBase ? new THREE.Color(parentShineBase.color) : null),
+    [parentShineBase]
+  );
+  const scratchParentDir = useMemo(() => new THREE.Vector3(), []);
+  const scratchSunFromParent = useMemo(() => new THREE.Vector3(), []);
 
   const uniforms = useMemo(
     () => ({
       uInvShapeScaleSq: { value: new THREE.Vector3(1, 1, 1) },
       uBodyHeliocentric: { value: new THREE.Vector3() },
-      uBodyRadiusAU: { value: getBodyRecord(id).radiusKm / AU_KM },
+      uBodyRadiusAU: { value: record.radiusKm / AU_KM },
       uOccluders: { value: Array.from({ length: MAX_OCCLUDERS }, () => new THREE.Vector4()) },
       uOccluderCount: { value: casters.length },
       uSunRadiusAU: { value: SUN_RADIUS_KM / AU_KM },
       uUmbraFloor: { value: CINEMATIC_UMBRA_FLOOR },
+      uRegolithFactor: { value: regolithFactor },
+      uPlanetshineDir: { value: new THREE.Vector3(0, 1, 0) },
+      uPlanetshineColor: { value: new THREE.Color(0, 0, 0) },
+      uRingshine: { value: id === 'saturn' ? 0.024 : 0 },
       uDriftHours: { value: 0 },
       uZonalRate: { value: ZONAL_DRIFT[id] ?? 0 },
       uReliefStrength: { value: reliefStrength },
       uReliefRoughnessMask: { value: id === 'earth' ? 1.0 : 0.0 },
       uAerialColor: { value: new THREE.Color(atmosphereColor ?? '#000000') },
+      uSunsetColor: { value: new THREE.Color(sunsetColor ?? '#ff7b3b') },
       uCloudShadow: { value: NO_CLOUD as THREE.Texture },
       uCloudDriftTurns: { value: 0 },
-      // Cloud shell altitude in scene units: the horizontal throw of a shadow is
-      // this times the tangent of the sun's zenith angle.
       uCloudReach: {
         value:
           sceneRadiusOf(id) *
           (EARTH_CLOUD_BASE_ALTITUDE_RATIO + EARTH_CLOUD_RELIEF_RATIO * 0.6)
       },
-      // Ring geometry is written in each render below, so these are only
-      // placeholders — the memo does not depend on the ring inputs.
       uRingCenter: { value: new THREE.Vector3() },
       uRingNormal: { value: new THREE.Vector3(0, 1, 0) },
       uRingInner: { value: 0 },
@@ -333,10 +340,9 @@ export function useBodyShading(
       uRingMap: { value: NO_CLOUD as THREE.Texture },
       uHasRingMap: { value: false }
     }),
-    [id, casters, atmosphereColor, reliefStrength]
+    [id, record.radiusKm, casters, atmosphereColor, sunsetColor, reliefStrength, regolithFactor]
   );
 
-  // Exact inverse-transpose scale factors for oblate/irregular bodies.
   if (shapeScale) {
     uniforms.uInvShapeScaleSq.value.set(
       1 / (shapeScale[0] * shapeScale[0]),
@@ -346,11 +352,7 @@ export function useBodyShading(
   } else {
     uniforms.uInvShapeScaleSq.value.set(1, 1, 1);
   }
-  // The cloud map is shared with the shell and only resident at the near level,
-  // so the sampler follows it in and out rather than being fixed at compile.
   uniforms.uCloudShadow.value = cloudShadowMap ?? NO_CLOUD;
-  // Genuine elevation normal maps (Moon LOLA, Earth) replace albedo-derived
-  // micro-relief cleanly without recompiling the surface shader.
   uniforms.uReliefStrength.value = hasNormalMap ? 0 : reliefStrength;
   if (ringShadow) {
     uniforms.uRingNormal.value.copy(ringShadow.normal);
@@ -384,11 +386,35 @@ export function useBodyShading(
       const elapsedDays = (date.getTime() - J2000_MS) / 86_400_000;
       uniforms.uCloudDriftTurns.value = (elapsedDays / EARTH_CLOUD_DRIFT_DAYS) % 1;
     }
-    // The ring plane passes through the planet's centre, which the shadow trace
-    // measures the crossing radius from. Sync normal live as the spin axis updates.
     if (hasRingShadow) {
-      uniforms.uRingCenter.value.copy(registry.get(id)!);
+      const bodyPos = registry.get(id)!;
+      uniforms.uRingCenter.value.copy(bodyPos);
       if (ringShadow) uniforms.uRingNormal.value.copy(ringShadow.normal);
+      if (id === 'saturn') {
+        // Ringshine peaks when sunlight hits the rings at high solar elevation.
+        const sunElev = Math.abs(
+          (-bodyPos.x * uniforms.uRingNormal.value.x -
+            bodyPos.y * uniforms.uRingNormal.value.y -
+            bodyPos.z * uniforms.uRingNormal.value.z) /
+            Math.max(bodyPos.length(), 1e-4)
+        );
+        uniforms.uRingshine.value = (scientificContrast ? 0.015 : 0.026) * (0.35 + 0.65 * sunElev);
+      }
+    }
+
+    // Physical phase-dependent planetshine onto moons (brightest when host is "full" as seen from the moon).
+    if (record.parent && parentShineBase && parentShineColor) {
+      const selfPos = registry.get(id);
+      const parentPos = registry.get(record.parent);
+      if (selfPos && parentPos) {
+        scratchParentDir.subVectors(parentPos, selfPos).normalize();
+        uniforms.uPlanetshineDir.value.copy(scratchParentDir);
+        scratchSunFromParent.copy(parentPos).negate().normalize();
+        // Phase of host as seen from moon: +1 when moon is between Sun and host ("Full Earth" from Moon).
+        const hostPhase = Math.max(0, 0.5 - 0.5 * scratchSunFromParent.dot(scratchParentDir));
+        const gain = parentShineBase.intensity * (scientificContrast ? 0.6 : 1.0) * (0.15 + 0.85 * hostPhase);
+        uniforms.uPlanetshineColor.value.copy(parentShineColor).multiplyScalar(gain);
+      }
     }
   });
 
@@ -400,28 +426,25 @@ export function useBodyShading(
         .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERTEX_ASSIGN}`);
     };
 
-    // Aerial perspective: a grazing line of sight near the limb crosses far more
-    // lit air than one looking straight down, so the ground there fades into the
-    // atmosphere's own colour. `cameraPosition` is a built-in three uniform.
-    const AERIAL_DECLARATIONS = /* glsl */ `uniform vec3 uAerialColor;`;
+    const AERIAL_DECLARATIONS = /* glsl */ `
+      uniform vec3 uAerialColor;
+      uniform vec3 uSunsetColor;
+    `;
     const AERIAL_FRAGMENT = /* glsl */ `
       vec3 orbitimView = normalize( cameraPosition - vOrbitimWorld );
       float orbitimRim = 1.0 - abs( dot( orbitimView, normalize( vOrbitimNormal ) ) );
-      float orbitimLit = smoothstep( -0.05, 0.35, orbitimDaylight() );
+      float orbitimDayVal = orbitimDaylight();
+      float orbitimLit = smoothstep( -0.05, 0.35, orbitimDayVal );
+      float orbitimTwilight = exp( -pow( ( orbitimDayVal - 0.02 ) / 0.14, 2.0 ) );
+      vec3 orbitimHazeHue = mix( uAerialColor, uSunsetColor, orbitimTwilight * 0.52 );
       diffuseColor.rgb = mix(
         diffuseColor.rgb,
-        uAerialColor,
-        clamp( pow( orbitimRim, 3.2 ) * orbitimLit * ${AERIAL_STRENGTH.toFixed(2)}, 0.0, 1.0 )
+        orbitimHazeHue,
+        clamp( pow( orbitimRim, 3.0 ) * ( orbitimLit + orbitimTwilight * 0.25 ) * ${AERIAL_STRENGTH.toFixed(2)}, 0.0, 1.0 )
       );
+      ${hasTwilight ? `diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * mix( vec3( 1.0 ), uSunsetColor * 1.15, 0.45 ), orbitimTwilight * 0.42 );` : ''}
     `;
 
-    // Cloud shadows. The cloud shell floats above the surface, so the cloud that
-    // shadows a point is the one up-sun of it — sampled by stepping the map's UV
-    // toward the Sun. The step is built without a tangent basis on the mesh: the
-    // screen-space derivatives of the world position and the map UV give the
-    // world-to-UV mapping at this pixel, and the sun-ward world tangent is
-    // resolved through it. The throw lengthens as the Sun sinks, which is why the
-    // shadows only read near the terminator, as they do from orbit.
     const CLOUD_DECLARATIONS = /* glsl */ `
       uniform sampler2D uCloudShadow;
       uniform float uCloudReach;
@@ -449,7 +472,6 @@ export function useBodyShading(
             float ca = ( a22 * bx - a12 * by ) / det;
             float cb = ( a11 * by - a12 * bx ) / det;
             vec2 cloudStep = ca * duvx + cb * duvy;
-            // altitude * tan(zenith): the horizontal distance the shadow is cast.
             float throwDist = uCloudReach * sqrt( 1.0 - cloudElev * cloudElev ) / max( cloudElev, 0.15 );
             vec2 cloudUv = vMapUv + cloudStep * throwDist;
             vec2 shiftedCloudUv = vec2( fract( cloudUv.x - uCloudDriftTurns ), clamp( cloudUv.y, 0.0, 1.0 ) );
@@ -462,13 +484,6 @@ export function useBodyShading(
       #endif
     `;
 
-    // Ring shadow on the planet. The band a ring casts across the globe is the
-    // set of surface points whose line to the Sun crosses the ring plane between
-    // the inner and outer edge. The ray from this fragment towards the Sun is
-    // intersected with that plane and the crossing radius sampled against the
-    // ring's own opacity strip — the same strip the ring is drawn from, so the
-    // shadow carries the Cassini division and the fading edges rather than a
-    // hard disc.
     const RING_DECLARATIONS = /* glsl */ `
       uniform vec3 uRingCenter;
       uniform vec3 uRingNormal;
@@ -487,10 +502,6 @@ export function useBodyShading(
             float ringR = length( vOrbitimWorld + ringSun * ringT - uRingCenter );
             if ( ringR > uRingInner && ringR < uRingOuter ) {
               float ringStrip = ( ringR - uRingInner ) / ( uRingOuter - uRingInner );
-              // A missing opacity strip must not turn the entire geometric
-              // ring span into one broad, fictitious shadow. Uranus's named
-              // rings are rendered procedurally on the plane and are too narrow
-              // for this coarse surface-shadow pass.
               float ringAlpha = uHasRingMap ? texture2D( uRingMap, vec2( ringStrip, 0.5 ) ).a : 0.0;
               diffuseColor.rgb *= 1.0 - ringAlpha * ${RING_SHADOW_STRENGTH.toFixed(2)};
             }
@@ -503,9 +514,6 @@ export function useBodyShading(
       uniform float uReliefStrength;
       uniform float uReliefRoughnessMask;
     `;
-    // Scale-invariant screen-space bump mapping (Mikkelsen / Three.js
-    // perturbNormalArb): normalizing the view-space derivatives prevents
-    // albedo noise and JPEG edges from blowing up at orbital distances.
     const RELIEF_NORMAL_FRAGMENT = /* glsl */ `
       if ( uReliefStrength > 0.0 ) {
         vec3 dpx = dFdx( - vViewPosition );
@@ -542,17 +550,10 @@ export function useBodyShading(
               `${FRAGMENT_DECLARATIONS}\n${drifts ? DRIFT_DECLARATIONS : ''}\n${
                 hasAerial ? AERIAL_DECLARATIONS : ''
               }\n${hasCloudShadow ? CLOUD_DECLARATIONS : ''}\n${
-                hasRingShadow ? RING_DECLARATIONS : ''
+                hasRingShadow ? RING_DECLARATIONS : 'uniform vec3 uRingNormal;'
               }\n${hasRelief ? RELIEF_DECLARATIONS : ''}\nvoid main() {`
             )
             .replace('#include <map_fragment>', drifts ? DRIFT_MAP_FRAGMENT : '#include <map_fragment>')
-            // Eclipse shadows scale the albedo rather than the light itself:
-            // the Sun is the one light in the scene and the ambient term is a
-            // twentieth of it, so the difference is below the noise floor and
-            // this hooks into stock three without rewriting its light loop.
-            // The ring shadow bands the planet, cloud shadows fall on the raw
-            // ground, then the aerial haze washes the shadowed albedo toward the
-            // sky colour rather than the raw one.
             .replace(
               '#include <color_fragment>',
               `#include <color_fragment>
@@ -566,41 +567,42 @@ export function useBodyShading(
               `#include <normal_fragment_maps>
                ${hasRelief ? RELIEF_NORMAL_FRAGMENT : ''}`
             )
-            // City lights belong to the night side. Left unmasked they burn
-            // through the daylit hemisphere, which is the single most common
-            // giveaway of a textured Earth.
+            .replace(
+              '#include <lights_fragment_end>',
+              `#include <lights_fragment_end>
+               ${PHOTOMETRY_END_FRAGMENT}`
+            )
             .replace(
               '#include <emissivemap_fragment>',
               `#include <emissivemap_fragment>
-               totalEmissiveRadiance *= smoothstep( 0.12, -0.22, orbitimDaylight() );`
+               totalEmissiveRadiance *= smoothstep( 0.10, -0.22, orbitimDaylight() );`
             );
         },
-        /* three caches compiled programs by material parameters alone, so a
-           patched and an unpatched material with otherwise identical settings
-           would share one program. The key keeps the variants apart. */
         customProgramCacheKey: () =>
-          `orbitim-surface${drifts ? '-drift' : ''}${hasAerial ? '-aerial' : ''}${
-            hasCloudShadow ? '-cloudshadow' : ''
-          }${hasRingShadow ? '-ringshadow' : ''}${hasRelief ? '-relief' : ''}`
+          `orbitim-surface-v2${drifts ? '-drift' : ''}${hasAerial ? '-aerial' : ''}${
+            hasTwilight ? '-twilight' : ''
+          }${hasCloudShadow ? '-cloudshadow' : ''}${hasRingShadow ? '-ringshadow' : ''}${
+            hasRelief ? '-relief' : ''
+          }`
       },
 
       clouds: {
         onBeforeCompile: (shader) => {
           patchVertex(shader);
           shader.fragmentShader = shader.fragmentShader
-            .replace('void main() {', `${FRAGMENT_DECLARATIONS}\nvoid main() {`)
-            // The cloud shell is added on top of the surface, so without a sun
-            // term it lights the night side as brightly as noon. Clouds are lit
-            // by the Sun like everything else, and go out at the terminator.
+            .replace('void main() {', `${FRAGMENT_DECLARATIONS}\nuniform vec3 uSunsetColor;\nvoid main() {`)
             .replace(
               '#include <color_fragment>',
               `#include <color_fragment>
-               float orbitimDay = smoothstep( -0.14, 0.30, orbitimDaylight() );
-               diffuseColor.rgb *= orbitimDay * mix( uUmbraFloor, 1.0, orbitimSunlight() );`
+               float orbitimDayVal = orbitimDaylight();
+               float orbitimDay = smoothstep( -0.14, 0.28, orbitimDayVal );
+               float cloudTwilight = exp( -pow( ( orbitimDayVal - 0.01 ) / 0.13, 2.0 ) );
+               vec3 cloudHue = mix( vec3( 1.0 ), uSunsetColor * 1.12, cloudTwilight * 0.45 );
+               diffuseColor.rgb *= cloudHue * orbitimDay * mix( uUmbraFloor, 1.0, orbitimSunlight() );`
             );
         },
-        customProgramCacheKey: () => 'orbitim-clouds'
+        customProgramCacheKey: () => 'orbitim-clouds-v2'
       }
     };
-  }, [uniforms, drifts, hasAerial, hasCloudShadow, hasRingShadow, hasRelief]);
+  }, [uniforms, drifts, hasAerial, hasTwilight, hasCloudShadow, hasRingShadow, hasRelief]);
 }

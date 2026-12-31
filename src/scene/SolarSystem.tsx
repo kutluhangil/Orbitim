@@ -62,7 +62,7 @@ export function SolarSystem() {
     <>
       {/* The star field is the space the scene sits in; the light theme replaces
           it with a plain field, so it is dropped rather than drawn over. */}
-      {!light && <Starfield />}
+      {!light && <Starfield registry={registry} />}
 
       {/* The Sun is a 5772 K G2V star: in space its light is pure neutral white
           (#fffdf9), keeping clouds, ice rings and lunar regolith free of any

@@ -112,6 +112,15 @@ test('static GitHub Pages data snapshots exist and parse cleanly', async () => {
     const parsed = JSON.parse(raw);
     assert.ok(parsed && typeof parsed === 'object', `${file} should parse as JSON object`);
   }
+
+  // Verify precompiled binary Hipparcos star & 88-IAU constellation catalogues
+  const starsBuf = await fs.readFile(path.join(ROOT, 'public', 'data', 'stars.bin'));
+  const starsView = new DataView(starsBuf.buffer, starsBuf.byteOffset, starsBuf.byteLength);
+  assert.equal(starsView.getUint32(0, true), 0x53545231, 'stars.bin magic header');
+  assert.ok(starsView.getUint32(4, true) > 15000, 'stars.bin should hold >15,000 Hipparcos stars');
+
+  const constBuf = await fs.readFile(path.join(ROOT, 'public', 'data', 'constellations.bin'));
+  assert.ok(constBuf.byteLength % 24 === 0 && constBuf.byteLength / 24 > 600, 'constellations.bin should hold 88 IAU figures');
 });
 
 test('horizons.json spacecraft vectors align in EQJ with astronomy-engine', async () => {

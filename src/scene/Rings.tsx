@@ -30,17 +30,17 @@ const VERTEX = /* glsl */ `
 `;
 
 /**
- * Ring material.
+ * Physically based planetary ring shader for all four giant planets:
+ * - Saturn (kind 0): 8K Cassini radial strip (C/B/Cassini/A/Encke) plus inner D
+ *   ring (1.11–1.24 R_S) and narrow shepherd-braided F ring (2.326 R_S).
+ * - Uranus (kind 1): 13 narrow, low-albedo observed rings (Zeta..Mu).
+ * - Jupiter (kind 2): tenuous dusty Halo, Main (1.72–1.81 R_J), and Gossamer
+ *   rings that catch forward-scattered sunlight.
+ * - Neptune (kind 3): dark dusty Galle, Le Verrier, Lassell, Arago and clumped
+ *   Adams ring arcs (Liberté, Égalité, Fraternité).
  *
- * The published strip is a single radial slice of opacity and colour. What
- * makes a ring plane read as a swarm of ice rather than a printed disc is
- * everything that slice cannot carry: it thickens as it is seen closer to
- * edge-on, because the sight line then crosses far more of the layer; it flips
- * from reflecting to transmitting as the Sun crosses to the far side, at which
- * point the dense bands go dark and the gaps between them light up; it takes
- * the planet's shadow across it; and it resolves into ringlets finer than any
- * texture, which have to be faded out as soon as they are smaller than a pixel
- * or they boil.
+ * Uses true oblate-spheroid ray intersection for the planet's shadow across the
+ * ring plane (important for Saturn's ~10% polar flattening).
  */
 const FRAGMENT = /* glsl */ `
   uniform sampler2D uMap;
@@ -49,9 +49,10 @@ const FRAGMENT = /* glsl */ `
   uniform float uInner;
   uniform float uOuter;
   uniform float uPlanetRadius;
+  uniform float uPolarRatio;
   uniform vec3 uSunDirection;
   uniform float uSimDays;
-  uniform bool uIsUranus;
+  uniform int uRingKind; // 0=saturn, 1=uranus, 2=jupiter, 3=neptune
 
   varying vec3 vLocalPosition;
   varying vec3 vViewPosition;
@@ -67,17 +68,13 @@ const FRAGMENT = /* glsl */ `
 
   void main() {
     float r = length(vLocalPosition.xy);
-    float t = clamp((r - uInner) / (uOuter - uInner), 0.0, 1.0);
-
-    vec4 sampled = uHasMap ? texture2D(uMap, vec2(t, 0.5)) : vec4(uColor, 0.55);
-    vec3 color = uHasMap ? sampled.rgb : uColor;
-    float opacity = uHasMap ? sampled.a : 0.45;
     float radiusRatio = max(r / uPlanetRadius, 1.0);
+    float azimuth = atan(vLocalPosition.y, vLocalPosition.x);
+    vec3 color = uColor;
+    float opacity = 0.0;
 
-    if (uIsUranus) {
-      // The 13 observed Uranian rings are mostly narrow and dark, not a broad
-      // bright sheet. Ratios are ring radii divided by Uranus's equatorial
-      // radius; the broad Nu and Mu dust rings remain deliberately faint.
+    if (uRingKind == 1) {
+      // Uranus: 13 narrow dark rings (Zeta through Mu).
       float zeta = narrowBand(radiusRatio, 1.49, 0.055) * 0.003;
       float six = narrowBand(radiusRatio, 1.637, 0.004) * 0.11;
       float five = narrowBand(radiusRatio, 1.652, 0.003) * 0.075;
@@ -103,92 +100,122 @@ const FRAGMENT = /* glsl */ `
       color = mix(color, dustyRed, clamp(nu / max(opacity, 0.0001), 0.0, 1.0));
       color = mix(color, dustyBlue, clamp(muRing / max(opacity, 0.0001), 0.0, 1.0));
       color += vec3(0.05) * clamp(innerOpacity * 2.0, 0.0, 1.0);
+    } else if (uRingKind == 2) {
+      // Jupiter: gossamer/dusty Halo (1.40–1.71), Main (1.72–1.81) & Amalthea Gossamer (1.81–2.26 R_J).
+      float halo = narrowBand(radiusRatio, 1.56, 0.15) * 0.012;
+      float mainRing = narrowBand(radiusRatio, 1.765, 0.048) * 0.045;
+      float mainEdge = narrowBand(radiusRatio, 1.805, 0.008) * 0.025;
+      float gossamer = narrowBand(radiusRatio, 2.04, 0.22) * 0.008;
+      opacity = halo + mainRing + mainEdge + gossamer;
+      color = vec3(0.62, 0.52, 0.44);
+    } else if (uRingKind == 3) {
+      // Neptune: dark dusty rings + Adams ring arcs (Liberté, Égalité, Fraternité).
+      float galle = narrowBand(radiusRatio, 1.69, 0.045) * 0.008;
+      float leVerrier = narrowBand(radiusRatio, 2.15, 0.006) * 0.042;
+      float lassell = narrowBand(radiusRatio, 2.24, 0.065) * 0.006;
+      float arago = narrowBand(radiusRatio, 2.31, 0.005) * 0.022;
+      float adamsBase = narrowBand(radiusRatio, 2.54, 0.006) * 0.036;
+      // Clumpy azimuthal arcs along the Adams ring, rotating at Keplerian period (~0.62 d).
+      float arcPhase = azimuth - uSimDays * 10.1;
+      float arcs = smoothstep(0.55, 0.96, cos(arcPhase) * 0.5 + 0.5) * 0.055;
+      float adams = adamsBase + narrowBand(radiusRatio, 2.54, 0.005) * arcs;
+      opacity = galle + leVerrier + lassell + arago + adams;
+      color = vec3(0.26, 0.29, 0.34);
     } else {
-      // Ringlets, faded out as they approach the size of a pixel: fine radial
-      // structure that is detail up close and nothing but aliasing at distance.
-      float resolved = 1.0 - smoothstep(0.0, 1.0, fwidth(r) * 420.0);
-      float ringlets = mix(1.0, hash(floor(r * 900.0)) * 0.35 + 0.65, resolved);
-      // Ring particles orbit differentially rather than as a solid record. A
-      // Keplerian period grows with radius; sparse azimuthal density structure
-      // therefore shears around the planet, with inner ringlets moving faster.
-      float orbitDays = 0.24 * pow(radiusRatio, 1.5);
-      float orbitPhase = uSimDays * 6.28318530718 / orbitDays;
-      float azimuth = atan(vLocalPosition.y, vLocalPosition.x);
-      float densityWave = 0.965 + 0.035 * sin(azimuth * 7.0 + orbitPhase + r * 18.0);
-      float wave = mix(1.0, densityWave, resolved);
-      opacity *= ringlets * wave;
+      // Saturn: main texture covers 1.24..2.27 R_S (C, B, Cassini, A, Encke);
+      // inner D ring (1.11..1.24) and narrow outer F ring (2.326) extend procedurally.
+      float mainT = (radiusRatio - 1.24) / (2.27 - 1.24);
+      if (mainT >= 0.0 && mainT <= 1.0) {
+        vec4 sampled = uHasMap ? texture2D(uMap, vec2(mainT, 0.5)) : vec4(uColor, 0.55);
+        color = uHasMap ? sampled.rgb : uColor;
+        opacity = uHasMap ? sampled.a : 0.45;
+
+        float resolved = 1.0 - smoothstep(0.0, 1.0, fwidth(r) * 420.0);
+        float ringlets = mix(1.0, hash(floor(r * 900.0)) * 0.35 + 0.65, resolved);
+        float orbitDays = 0.24 * pow(radiusRatio, 1.5);
+        float orbitPhase = uSimDays * 6.28318530718 / orbitDays;
+        float densityWave = 0.965 + 0.035 * sin(azimuth * 7.0 + orbitPhase + r * 18.0);
+        float wave = mix(1.0, densityWave, resolved);
+        opacity *= ringlets * wave;
+      } else if (radiusRatio < 1.24) {
+        // Faint inner D ring with subtle 3-ringlet structure (D68, D72, D73).
+        float dSheet = smoothstep(1.11, 1.16, radiusRatio) * (1.0 - smoothstep(1.22, 1.24, radiusRatio)) * 0.035;
+        float d72 = narrowBand(radiusRatio, 1.19, 0.008) * 0.03;
+        opacity = dSheet + d72;
+        color = vec3(0.72, 0.68, 0.62);
+      } else {
+        // Narrow braided F ring outside the A ring (~2.326 R_S).
+        float fWobble = 0.0022 * sin(azimuth * 3.0 - uSimDays * 10.1);
+        opacity = narrowBand(radiusRatio, 2.326 + fWobble, 0.0055) * 0.28;
+        color = vec3(0.86, 0.83, 0.78);
+      }
     }
 
-    // How obliquely this pixel's sight line crosses the layer. Signed, because
-    // which face is being looked at decides whether the Sun is on this side.
     float signedMu = dot(normalize(vViewNormal), normalize(-vViewPosition));
     float mu = clamp(abs(signedMu), 0.07, 1.0);
-    // Beer-Lambert through a slab: the same particles block more light along a
-    // grazing path, so the plane closes up as it turns edge-on.
     float alpha = 1.0 - pow(clamp(1.0 - opacity, 0.0, 1.0), 1.0 / mu);
 
-    // Saturn's own shadow. The ray from this point towards the Sun is blocked
-    // when it passes within the planet's radius of the centre.
+    // Oblate-spheroid planet shadow test: stretch local Z (polar axis) by 1/polarRatio
+    // so the spheroid maps to a unit sphere of radius uPlanetRadius.
     vec3 point = vec3(vLocalPosition.xy, 0.0);
-    float along = -dot(point, uSunDirection);
+    vec3 sunOblate = vec3(uSunDirection.x, uSunDirection.y, uSunDirection.z / max(uPolarRatio, 0.5));
+    float sunOblateLen = length(sunOblate);
+    vec3 sunOblateDir = sunOblate / max(sunOblateLen, 1e-6);
+    float along = -dot(point, sunOblateDir);
     float shadow = 1.0;
     if (along > 0.0) {
-      float miss = length(point + uSunDirection * along);
-      shadow = smoothstep(uPlanetRadius * 0.96, uPlanetRadius * 1.06, miss);
+      float miss = length(point + sunOblateDir * along);
+      shadow = smoothstep(uPlanetRadius * 0.985, uPlanetRadius * 1.025, miss);
     }
 
-    // Elevation of the Sun above the ring plane. Near zero the light rakes
-    // along the layer and the whole plane dims; high up, every grain is lit.
     float sunElevation = uSunDirection.z;
-    float lit = mix(0.8, 1.45, clamp(abs(sunElevation), 0.0, 1.0));
+    float lit = mix(0.82, 1.42, clamp(abs(sunElevation), 0.0, 1.0));
 
     if (signedMu * sunElevation < 0.0) {
-      // Sun behind the plane: what reaches the eye is light that came through.
-      // The dense bands go dark and the gaps between them glow, which is why
-      // the Cassini division is the brightest thing in a backlit ring.
-      if (uIsUranus) {
-        // Voyager's dark Uranian ring particles do not form Saturn's luminous
-        // backlit veil; retain the named ring opacity and dim their reflected
-        // face instead of lighting every empty gap in the geometric plane.
+      if (uRingKind == 1 || uRingKind == 3) {
         color *= 0.45;
         alpha *= 0.85;
+      } else if (uRingKind == 2) {
+        // Micron-sized Jovian ring dust strongly forward-scatters sunlight!
+        color *= 1.85;
+        alpha = clamp(alpha * 1.5, 0.0, 0.45);
       } else {
         float transmitted = pow(clamp(1.0 - opacity, 0.0, 1.0), 0.6);
-        color = mix(color * 0.3, color * 1.5 + vec3(0.16, 0.14, 0.10), transmitted);
-        alpha = mix(alpha, alpha * 0.8 + 0.18 * transmitted, 0.75);
+        color = mix(color * 0.3, color * 1.45 + vec3(0.14, 0.14, 0.13), transmitted);
+        alpha = mix(alpha, alpha * 0.8 + 0.16 * transmitted, 0.72);
       }
     } else {
-      // Sun on this side: straight reflection, plus the opposition surge that
-      // brightens a particle swarm looked at from alongside its own light.
       float opposition = pow(clamp(signedMu * sunElevation, 0.0, 1.0), 6.0);
-      color *= lit * (1.0 + 0.35 * opposition);
+      color *= lit * (1.0 + 0.32 * opposition);
     }
 
-    color *= mix(0.16, 1.0, shadow);
-    // Ice, not dust: a touch of cold in the highlights keeps the plane from
-    // reading as the same tan as the planet behind it.
-    color *= vec3(1.0, 0.99, 0.97);
+    // In true space, Saturn's shadow cuts the rings sharply black (~0.02 residual scatter).
+    color *= mix(0.025, 1.0, shadow);
+    color *= vec3(1.0, 0.995, 0.99);
 
     alpha = clamp(alpha, 0.0, 1.0);
-    if (alpha <= 0.004) discard;
+    if (alpha <= 0.003) discard;
     gl_FragColor = vec4(color, alpha);
   }
 `;
 
+function ringKindFor(id: BodyRecord['id']): number {
+  if (id === 'uranus') return 1;
+  if (id === 'jupiter') return 2;
+  if (id === 'neptune') return 3;
+  return 0;
+}
+
 /**
- * Ring plane for Saturn and Uranus. The published ring texture is a radial
- * strip, so it is sampled by radius in the shader rather than by the mesh UVs.
+ * Planetary ring plane for Saturn, Uranus, Jupiter and Neptune.
  */
 export function Rings({ record, radius, map, worldPosition }: RingsProps) {
   const material = useRef<THREE.ShaderMaterial>(null);
   const inner = radius * record.rings!.innerRadii;
   const outer = radius * record.rings!.outerRadii;
+  const polarRatio = record.polarRadiusKm ? record.polarRadiusKm / record.radiusKm : 1;
 
-  // Radial structure is the shader's job, so the mesh only needs enough segments
-  // around that the rim never reads as a polygon at the closest approach.
   const geometry = useMemo(() => new THREE.RingGeometry(inner, outer, 512, 1), [inner, outer]);
-  // The geometry is created here rather than declaratively, so releasing it is
-  // this component's job too.
   useEffect(() => () => geometry.dispose(), [geometry]);
   const scratch = useMemo(() => new THREE.Vector3(), []);
   const rotation = useMemo(() => new THREE.Quaternion(), []);
@@ -201,11 +228,12 @@ export function Rings({ record, radius, map, worldPosition }: RingsProps) {
       uInner: { value: inner },
       uOuter: { value: outer },
       uPlanetRadius: { value: radius },
+      uPolarRatio: { value: polarRatio },
       uSunDirection: { value: new THREE.Vector3(1, 0, 0) },
       uSimDays: { value: 0 },
-      uIsUranus: { value: record.id === 'uranus' }
+      uRingKind: { value: ringKindFor(record.id) }
     }),
-    [map, record.color, record.id, inner, outer, radius]
+    [map, record.color, record.id, inner, outer, radius, polarRatio]
   );
 
   const mesh = useRef<THREE.Mesh>(null);
@@ -214,8 +242,6 @@ export function Rings({ record, radius, map, worldPosition }: RingsProps) {
     if (!material.current || !mesh.current) return;
     material.current.uniforms.uSimDays.value =
       (useSimTime.getState().date.getTime() - J2000_MS) / 86_400_000;
-    // The Sun is at the world origin; carry the direction to it into the ring's
-    // own frame, which is tilted with the planet.
     mesh.current.getWorldQuaternion(rotation).invert();
     scratch.copy(worldPosition).negate().normalize().applyQuaternion(rotation);
     material.current.uniforms.uSunDirection.value.copy(scratch);

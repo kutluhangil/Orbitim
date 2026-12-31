@@ -22,21 +22,19 @@ const VERTEX = /* glsl */ `
 `;
 
 /**
- * Limb glow, integrated the way the real one is seen rather than painted onto
- * the silhouette.
- *
- * Back faces are the only ones drawn, so the planet's own depth clips this to
- * the annulus outside its disc. For each pixel of that annulus the view ray is
- * traced past the body and its closest approach gives the altitude the line of
- * sight grazes at; the air's density falls off exponentially with that
- * altitude, exactly as an atmosphere's does. The result thins outward into
- * nothing on its own, so there is no shell edge to see — where a Fresnel term
- * on a fixed-radius shell would leave a hard-edged band of colour ringing the
- * planet.
+ * Physically inspired atmospheric limb scattering:
+ * - Exponential scale-height density integration around the oblate spheroid.
+ * - Rayleigh daytime limb colour transitioning into warm optical-path sunset
+ *   scattering across the terminator (and Mars's famous blue dust sunset!).
+ * - Forward Mie aureole when backlit near solar eclipse / crescent geometry.
+ * - Delicate 557.7 nm upper-atmosphere night airglow rim on Earth.
  */
 const FRAGMENT = /* glsl */ `
   uniform vec3 uColor;
   uniform vec3 uMieColor;
+  uniform vec3 uSunsetColor;
+  uniform vec3 uAirglowColor;
+  uniform float uHasAirglow;
   uniform float uStrength;
   uniform float uPlanetRadius;
   uniform float uPolarRatio;
@@ -48,8 +46,6 @@ const FRAGMENT = /* glsl */ `
   varying vec3 vPolarAxisView;
 
   void main() {
-    // The camera is the origin in view space, so the ray to this fragment is
-    // just its direction.
     vec3 ray = normalize(vPositionView);
     float along = dot(uCenterView, ray);
     vec3 closest = ray * along;
@@ -57,26 +53,35 @@ const FRAGMENT = /* glsl */ `
     vec3 radialDirection = normalize(radial);
     float polar = dot(radialDirection, normalize(vPolarAxisView));
     float polarWeight = polar * polar;
-    // Radius of an oblate spheroid in this direction. It reduces to the
-    // spherical radius when uPolarRatio is 1.
     float surfaceRadius = uPlanetRadius / sqrt(
       max(1.0 - polarWeight + polarWeight / (uPolarRatio * uPolarRatio), 1e-6)
     );
     float altitude = max(length(radial) - surfaceRadius, 0.0);
     float density = exp(-altitude / uScaleHeight);
 
-    // Lit at the altitude the sight line grazes, not at the shell's own surface:
-    // the terminator then cuts the glow where it cuts the ground beneath it.
     vec3 limbNormal = normalize(closest - uCenterView);
     float sunDot = dot(limbNormal, uSunDirectionView);
-    float daylight = smoothstep(-0.34, 0.32, sunDot);
+    float daylight = smoothstep(-0.28, 0.34, sunDot);
+
+    // Long optical-path Rayleigh extinction along the twilight terminator.
+    float twilight = exp(-pow((sunDot - 0.01) / 0.16, 2.0));
     // Forward Mie scattering concentrates sunlight around the limb when backlit.
     float forwardScatter = pow(max(dot(ray, uSunDirectionView), 0.0), 6.0);
-    vec3 scatterColor = mix(uColor, uMieColor, forwardScatter * 0.55);
 
-    float alpha = density * uStrength * (mix(0.04, 1.0, daylight) + forwardScatter * 0.48);
+    vec3 scatterColor = mix(uColor, uSunsetColor, twilight * 0.65);
+    scatterColor = mix(scatterColor, uMieColor, forwardScatter * 0.58);
+
+    float litAlpha = density * uStrength * (daylight + twilight * 0.24 + forwardScatter * 0.52);
+
+    // Faint thin green oxygen airglow ribbon (~95 km) along Earth's dark limb.
+    float nightMask = smoothstep(-0.08, -0.32, sunDot);
+    float airglowBand = exp(-pow((altitude / uScaleHeight - 1.35) / 0.55, 2.0));
+    float airglowAlpha = uHasAirglow * airglowBand * nightMask * 0.095;
+
+    vec3 finalRgb = scatterColor * litAlpha + uAirglowColor * airglowAlpha;
+    float alpha = clamp(litAlpha + airglowAlpha, 0.0, 1.0);
     if (alpha <= 0.002) discard;
-    gl_FragColor = vec4(scatterColor, clamp(alpha, 0.0, 1.0));
+    gl_FragColor = vec4(finalRgb / max(alpha, 1e-4), alpha);
   }
 `;
 
@@ -95,14 +100,15 @@ export function Atmosphere({ profile, radius, polarRatio = 1, worldPosition }: A
   const center = useMemo(() => new THREE.Vector3(), []);
   const scaleHeight = radius * profile.scaleHeight;
   const shellRadius = radius + scaleHeight * SHELL_EXTENT;
-  // Preserve the same atmospheric height in kilometres above equator and pole
-  // while fitting the shell to the body's measured ellipsoid.
   const shellPolarRatio = (radius * polarRatio + scaleHeight * SHELL_EXTENT) / shellRadius;
 
   const uniforms = useMemo(
     () => ({
       uColor: { value: new THREE.Color(profile.color) },
       uMieColor: { value: new THREE.Color(profile.mieColor) },
+      uSunsetColor: { value: new THREE.Color(profile.sunsetColor) },
+      uAirglowColor: { value: new THREE.Color(profile.airglowColor ?? '#000000') },
+      uHasAirglow: { value: profile.airglowColor ? 1 : 0 },
       uStrength: { value: profile.strength },
       uPlanetRadius: { value: radius },
       uPolarRatio: { value: polarRatio },
@@ -115,9 +121,6 @@ export function Atmosphere({ profile, radius, polarRatio = 1, worldPosition }: A
 
   useFrame(({ camera }) => {
     if (!material.current) return;
-    // The Sun sits at the world origin, so the direction to it is simply the
-    // body's own position negated. Both it and the body's centre are carried
-    // into view space, which is the frame the shader traces its rays in.
     sunDirection.copy(worldPosition).negate().normalize().transformDirection(camera.matrixWorldInverse);
     material.current.uniforms.uSunDirectionView.value.copy(sunDirection);
     center.copy(worldPosition).applyMatrix4(camera.matrixWorldInverse);
