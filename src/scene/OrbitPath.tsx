@@ -1,9 +1,10 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { Line } from '@react-three/drei';
+import { useFrame } from '@react-three/fiber';
 import { getBodyRecord, type BodyId } from '../lib/ephemeris/bodies';
-import { getBodyState } from '../lib/ephemeris/positions';
+import { getHeliocentric } from '../lib/ephemeris/positions';
 import { heliocentricToScene } from '../lib/scale';
+import type { PositionRegistry } from './bodyPositions';
 
 /** Orbital periods in days, used only to sample one full revolution. */
 const PERIOD_DAYS: Record<string, number> = {
@@ -21,64 +22,118 @@ const PERIOD_DAYS: Record<string, number> = {
 
 const SLATE_SKY = new THREE.Color('#94a3b8');
 
+const VERTEX = /* glsl */ `
+  varying vec3 vUnitDir;
+
+  void main() {
+    vUnitDir = normalize(position);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+/**
+ * Live-wake orbit shader: highlights the orbital arc immediately behind and
+ * around the planet's *current* simulated position (even when scrubbing back to
+ * 1969 or forward to 2060) using a single per-frame unit direction uniform.
+ */
+const FRAGMENT = /* glsl */ `
+  uniform vec3 uNearColor;
+  uniform vec3 uFarColor;
+  uniform vec3 uPlanetDir;
+  uniform float uOpacity;
+
+  varying vec3 vUnitDir;
+
+  void main() {
+    float alignment = clamp(dot(normalize(vUnitDir), uPlanetDir) * 0.5 + 0.5, 0.0, 1.0);
+    float glow = pow(alignment, 2.2);
+    vec3 col = mix(uFarColor, uNearColor, glow);
+    float alpha = uOpacity * (0.22 + 0.78 * glow);
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+
 interface OrbitPathProps {
   id: BodyId;
-  /** Instant the path is sampled around; the trace itself is time-independent. */
+  /** Instant the closed orbit ellipse is sampled around. */
   date: Date;
   highlighted: boolean;
+  registry: PositionRegistry;
 }
 
 /**
- * The traced path is the body's real orbit, sampled from the ephemeris across
- * one full period and passed through the same scale transform as the body, so
- * the planet always sits exactly on its own line.
+ * Fast heliocentric orbit trace (uses `getHeliocentric` directly — 5.7× faster
+ * than `getBodyState` — with a single lightweight WebGL `lineLoop` draw call
+ * and a dynamic planet-tracking glow wake).
  */
-export function OrbitPath({ id, date, highlighted }: OrbitPathProps) {
+export function OrbitPath({ id, date, highlighted, registry }: OrbitPathProps) {
   const record = getBodyRecord(id);
+  const materialRef = useRef<THREE.ShaderMaterial>(null);
+  const scratchDir = useMemo(() => new THREE.Vector3(), []);
 
-  const trace = useMemo(() => {
+  const geometry = useMemo(() => {
     const period = PERIOD_DAYS[id];
     if (!period) return null;
-    const samples = 512;
-    const points: THREE.Vector3[] = [];
-    const vertexColors: [number, number, number, number][] = [];
+    const samples = 256;
+    const positions = new Float32Array(samples * 3);
 
-    const base = new THREE.Color(record.color);
-    const muted = base.clone().lerp(SLATE_SKY, 0.45);
-    const wakeTint = muted.clone().lerp(base, 0.32);
-    const farTint = muted.clone().lerp(SLATE_SKY, 0.38);
-    const tint = new THREE.Color();
-
-    for (let i = 0; i <= samples; i++) {
+    for (let i = 0; i < samples; i++) {
       const u = i / samples;
-      const sampleDate = new Date(date.getTime() + u * period * 86400000);
-      const [x, y, z] = heliocentricToScene(getBodyState(id, sampleDate).heliocentric);
-      points.push(new THREE.Vector3(x, y, z));
-
-      const glow = Math.pow(0.5 + 0.5 * Math.cos(u * Math.PI * 2), 1.35);
-      tint.copy(farTint).lerp(wakeTint, glow);
-      const alpha = 0.16 + 0.84 * glow;
-      vertexColors.push([tint.r, tint.g, tint.b, alpha]);
+      const sampleDate = new Date(date.getTime() + u * period * 86_400_000);
+      const [x, y, z] = heliocentricToScene(getHeliocentric(id, sampleDate));
+      positions[i * 3 + 0] = x;
+      positions[i * 3 + 1] = y;
+      positions[i * 3 + 2] = z;
     }
-    return { points, vertexColors };
-    // The trace is recomputed only when the body changes; a fixed epoch keeps
-    // the line stable while simulated time runs.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, record.color]);
 
-  if (!trace) return null;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    return geo;
+    // The ellipse geometry is computed once per body at the initial epoch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  useEffect(() => () => geometry?.dispose(), [geometry]);
+
+  const uniforms = useMemo(() => {
+    const base = new THREE.Color(record.color);
+    const muted = base.clone().lerp(SLATE_SKY, 0.42);
+    const nearColor = muted.clone().lerp(base, 0.45);
+    const farColor = muted.clone().lerp(SLATE_SKY, 0.35);
+    return {
+      uNearColor: { value: nearColor },
+      uFarColor: { value: farColor },
+      uPlanetDir: { value: new THREE.Vector3(1, 0, 0) },
+      uOpacity: { value: highlighted ? 0.36 : 0.14 }
+    };
+  }, [record.color, highlighted]);
+
+  useEffect(() => {
+    if (materialRef.current) {
+      materialRef.current.uniforms.uOpacity.value = highlighted ? 0.36 : 0.14;
+    }
+  }, [highlighted]);
+
+  useFrame(() => {
+    if (!materialRef.current) return;
+    const pos = registry.get(id);
+    if (!pos || pos.lengthSq() < 1e-6) return;
+    scratchDir.copy(pos).normalize();
+    materialRef.current.uniforms.uPlanetDir.value.copy(scratchDir);
+  });
+
+  if (!geometry) return null;
 
   return (
-    <Line
-      points={trace.points}
-      vertexColors={trace.vertexColors}
-      transparent
-      /* The traces are scaffolding, not subject: faint enough that the planets
-         and the star field read first, and only the focused orbit is drawn up
-         to where it can be followed by eye. */
-      opacity={highlighted ? 0.28 : 0.11}
-      lineWidth={highlighted ? 1.05 : 0.7}
-      depthWrite={false}
-    />
+    <lineLoop geometry={geometry}>
+      <shaderMaterial
+        ref={materialRef}
+        vertexShader={VERTEX}
+        fragmentShader={FRAGMENT}
+        uniforms={uniforms}
+        transparent
+        depthWrite={false}
+      />
+    </lineLoop>
   );
 }

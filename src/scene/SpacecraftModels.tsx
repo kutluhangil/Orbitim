@@ -11,6 +11,10 @@ interface DeepSpaceCraftModelProps {
    * display radius; their position always remains the ephemeris position.
    */
   displayRadius: number;
+  /** Load the full NASA GLB only during inspection; use a tiny 3D beacon in overview. */
+  detailed?: boolean;
+  /** Accent tint for the lightweight overview beacon. */
+  color?: string;
 }
 
 interface NasaSpacecraftModelProps {
@@ -19,13 +23,28 @@ interface NasaSpacecraftModelProps {
   rotation: [number, number, number];
 }
 
+function OverviewBeacon({ displayRadius, color }: { displayRadius: number; color: string }) {
+  return (
+    <group>
+      <mesh rotation={[0, Math.PI / 4, Math.PI / 4]}>
+        <octahedronGeometry args={[displayRadius * 0.48, 0]} />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.45} roughness={0.35} metalness={0.6} />
+      </mesh>
+      <mesh rotation={[Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[displayRadius * 0.72, displayRadius * 0.88, 24]} />
+        <meshBasicMaterial color={color} transparent opacity={0.55} side={THREE.DoubleSide} depthWrite={false} />
+      </mesh>
+    </group>
+  );
+}
+
 /**
  * NASA VTAD spacecraft sources are centred and scaled from their own bounds,
  * so a changed authoring unit in a later source file cannot make a vehicle
  * vanish or overwhelm the scene.
  */
 function NasaSpacecraftModel({ url, displayRadius, rotation }: NasaSpacecraftModelProps) {
-  const { scene } = useGLTF(url);
+  const { scene } = useGLTF(url, false, true);
 
   const model = useMemo(() => {
     const clone = scene.clone(true);
@@ -142,8 +161,11 @@ function JamesWebbModel({ displayRadius }: { displayRadius: number }) {
   );
 }
 
-/** The source-backed Parker asset and Webb's documented deployed structure. */
-export function DeepSpaceCraftModel({ id, displayRadius }: DeepSpaceCraftModelProps) {
+/** The source-backed NASA spacecraft assets and Webb's deployed structure (loaded on demand). */
+export function DeepSpaceCraftModel({ id, displayRadius, detailed = true, color = '#dbeafe' }: DeepSpaceCraftModelProps) {
+  if (!detailed) {
+    return <OverviewBeacon displayRadius={displayRadius} color={color} />;
+  }
   if (id === 'parker') {
     return <NasaSpacecraftModel url={assetUrl('/models/parker-solar-probe.glb')} displayRadius={displayRadius} rotation={[0.18, -0.42, 0.08]} />;
   }
@@ -156,7 +178,3 @@ export function DeepSpaceCraftModel({ id, displayRadius }: DeepSpaceCraftModelPr
   if (id === 'jwst') return <JamesWebbModel displayRadius={displayRadius} />;
   return null;
 }
-
-useGLTF.preload(assetUrl('/models/parker-solar-probe.glb'));
-useGLTF.preload(assetUrl('/models/voyager.glb'));
-useGLTF.preload(assetUrl('/models/new-horizons.glb'));

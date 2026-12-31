@@ -4,6 +4,7 @@ import { NoToneMapping } from 'three';
 import { SolarSystem } from './SolarSystem';
 import { Effects } from './Effects';
 import { maxPixelRatio } from '../lib/device';
+import { initKtx2Loader } from '../lib/textures/ktx2';
 import { useViewSettings, type RenderQuality } from './viewSettings';
 import { useCaptureFrame } from './captureFrame';
 import { SceneErrorBoundary } from './SceneErrorBoundary';
@@ -182,11 +183,36 @@ function SceneStatusNotice({ status, reducedDpr }: { status: SceneStatus; reduce
   );
 }
 
+/** Pre-compiles scene shader programs asynchronously once mounted to eliminate first-flight stalls. */
+function ShaderWarmup({ active }: { active: boolean }) {
+  const { gl, scene, camera, invalidate } = useThree();
+  const compiled = useRef(false);
+
+  useEffect(() => {
+    if (!active) {
+      // Draw a single warm-up frame under the landing curtain so entry is instant,
+      // without running two full-screen 60fps WebGL2 contexts simultaneously.
+      invalidate();
+      return;
+    }
+    if (compiled.current) return;
+    compiled.current = true;
+    const maybeAsync = (gl as unknown as { compileAsync?: (s: typeof scene, c: typeof camera) => Promise<void> }).compileAsync;
+    if (typeof maybeAsync === 'function') {
+      void maybeAsync.call(gl, scene, camera).catch(() => {
+        // Shaders will compile normally on demand if parallel compile is unsupported.
+      });
+    }
+  }, [active, camera, gl, invalidate, scene]);
+
+  return null;
+}
+
 /**
  * WebGL host. Nothing above this component knows about three.js; nothing below
  * it touches the DOM.
  */
-export function SceneRoot() {
+export function SceneRoot({ active = true }: { active?: boolean }) {
   const theme = useViewSettings((s) => s.theme);
   const renderQuality = useViewSettings((s) => s.renderQuality);
   const visible = usePageVisibility();
@@ -208,18 +234,20 @@ export function SceneRoot() {
         camera={{ position: [0, 340, 720], fov: 45, near: 0.01, far: 80000 }}
         gl={{ antialias: false, powerPreference: 'high-performance' }}
         dpr={[1, targetMaxDpr]}
-        frameloop={visible ? 'always' : 'never'}
+        frameloop={!visible ? 'never' : active ? 'always' : 'demand'}
         onCreated={({ gl }) => {
           // Tone mapping (AgX) runs inside EffectComposer (<ToneMapping />) so
           // the renderer itself stays linear until the final post-process pass.
           gl.toneMapping = NoToneMapping;
           gl.toneMappingExposure = 1.0;
+          initKtx2Loader(gl);
           setStatus('ready');
         }}
       >
         <ContextMonitor onLost={() => setStatus('recovering')} onRestored={() => setStatus('ready')} />
         <AdaptivePixelRatio quality={renderQuality} onReduced={setReducedDpr} />
         <CaptureBridge quality={renderQuality} />
+        <ShaderWarmup active={active} />
         <color attach="background" args={[BACKGROUND[theme]]} />
         <Suspense fallback={null}>
           <SolarSystem />

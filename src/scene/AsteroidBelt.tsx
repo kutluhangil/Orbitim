@@ -7,31 +7,20 @@ import { graphicsTier } from '../lib/device';
 import { useSimTime } from './useSimTime';
 
 /**
- * The main asteroid belt, between Mars and Jupiter.
+ * 100% GPU-propagated main asteroid belt between Mars and Jupiter.
  *
- * It is drawn as one instanced mesh whose bodies each follow their own circular
- * orbit at the Keplerian rate for their semi-major axis, so the belt shears as
- * it turns — the inner edge laps the outer one — instead of rotating rigidly
- * like a texture on a ring.
+ * Each asteroid's orbital parameters are uploaded once as instanced vertex
+ * attributes (`aOrbitA`, `aOrbitB`). Every frame only updates a single scalar
+ * uniform (`uSimDays`), eliminating the former per-frame 8,000-element CPU trig
+ * loop and 512 KB/frame instance-matrix PCIe upload while scaling smoothly to
+ * 14,000 bodies on desktop.
  */
-
-/**
- * Enough bodies to read as a belt rather than a scattering of rocks. The belt
- * is drawn with many small bodies rather than few large ones on purpose: from
- * Earth not one of these is visible to the naked eye, so anything big enough to
- * resolve from a neighbouring planet is already a lie.
- */
-const COUNT = graphicsTier === 'low' ? 1800 : 8000;
+const COUNT = graphicsTier === 'low' ? 3200 : 14000;
 
 const INNER_AU = 2.05;
 const OUTER_AU = 3.4;
 
-/**
- * Kirkwood gaps: semi-major axes in mean-motion resonance with Jupiter, which
- * Jupiter has swept nearly empty over the age of the system. They are the
- * belt's defining structure, and a belt drawn without them reads as a uniform
- * band of noise.
- */
+/** Kirkwood mean-motion resonance gaps swept clear by Jupiter. */
 const KIRKWOOD_GAPS: { au: number; width: number }[] = [
   { au: 2.065, width: 0.02 }, // 4:1
   { au: 2.502, width: 0.04 }, // 3:1
@@ -40,26 +29,18 @@ const KIRKWOOD_GAPS: { au: number; width: number }[] = [
   { au: 3.279, width: 0.045 } // 2:1
 ];
 
-/** Days in a Gaussian sidereal year, for the period-from-distance relation. */
 const YEAR_DAYS = 365.256898326;
-/** Obliquity of the J2000 ecliptic, radians — rotates belt from ecliptic into EQJ. */
 const OBLIQUITY = (23.439291 * Math.PI) / 180;
 const COS_OBLIQUITY = Math.cos(OBLIQUITY);
 const SIN_OBLIQUITY = Math.sin(OBLIQUITY);
-
-/** Reused by the frame loop so reading the drawing buffer allocates nothing. */
+const MIN_PIXEL_RADIUS = 0.6;
 const SCRATCH_SIZE = new THREE.Vector2();
 
-/** Reproducible hash in place of Math.random, so the belt is the same on every load. */
 function hash(index: number, salt: number): number {
   const value = Math.sin(index * 12.9898 + salt * 78.233) * 43758.5453;
   return value - Math.floor(value);
 }
 
-/**
- * Fraction of the belt population surviving at a given semi-major axis: a broad
- * hump centred near 2.7 AU, punched through by the resonance gaps.
- */
 function density(au: number): number {
   const centred = (au - 2.68) / 0.62;
   let value = Math.exp(-centred * centred);
@@ -70,74 +51,57 @@ function density(au: number): number {
   return value;
 }
 
-interface BeltOrbits {
-  /** Orbital radius in scene units. */
-  radius: Float32Array;
-  /** Mean angular rate, radians per day. */
-  rate: Float32Array;
-  /** Angle at J2000, radians. */
-  phase: Float32Array;
-  /** Sine of the orbital inclination. */
-  tilt: Float32Array;
-  /** Longitude of the ascending node, radians. */
-  node: Float32Array;
-  size: Float32Array;
+interface BeltAttributes {
+  /** vec4(radiusScene, rateRadPerDay, phaseRad, sinTilt) */
+  orbitA: Float32Array;
+  /** vec2(nodeRad, sizeScene) */
+  orbitB: Float32Array;
 }
 
-function createOrbits(): BeltOrbits {
-  const orbits: BeltOrbits = {
-    radius: new Float32Array(COUNT),
-    rate: new Float32Array(COUNT),
-    phase: new Float32Array(COUNT),
-    tilt: new Float32Array(COUNT),
-    node: new Float32Array(COUNT),
-    size: new Float32Array(COUNT)
-  };
+function createBeltAttributes(): BeltAttributes {
+  const orbitA = new Float32Array(COUNT * 4);
+  const orbitB = new Float32Array(COUNT * 2);
 
   let placed = 0;
-  // Rejection sampling against the density curve. The attempt counter is a
-  // separate stream so a rejected draw does not shift the accepted ones.
   for (let attempt = 0; placed < COUNT; attempt++) {
     const au = INNER_AU + hash(attempt, 1) * (OUTER_AU - INNER_AU);
     if (hash(attempt, 2) > density(au)) continue;
 
-    orbits.radius[placed] = auToScene(au);
-    // Kepler's third law: the period grows as the three-halves power of the
-    // semi-major axis, which is what makes the belt shear.
-    orbits.rate[placed] = (2 * Math.PI) / (YEAR_DAYS * Math.pow(au, 1.5));
-    orbits.phase[placed] = hash(placed, 3) * Math.PI * 2;
-    // Inclinations run to about twenty degrees, most of the population well
-    // under ten, so the belt is a thick torus rather than a flat annulus.
-    orbits.tilt[placed] = Math.sin(Math.pow(hash(placed, 4), 2) * 0.35);
-    orbits.node[placed] = hash(placed, 5) * Math.PI * 2;
-    // A steep size curve, as the real population is: three or four bodies that
-    // resolve into a shape, and thousands that never will. The largest here is
-    // about the scene size of Ceres.
-    orbits.size[placed] = 0.012 + Math.pow(hash(placed, 6), 7) * 0.55;
+    orbitA[placed * 4 + 0] = auToScene(au);
+    orbitA[placed * 4 + 1] = (2 * Math.PI) / (YEAR_DAYS * Math.pow(au, 1.5));
+    orbitA[placed * 4 + 2] = hash(placed, 3) * Math.PI * 2;
+    orbitA[placed * 4 + 3] = Math.sin(Math.pow(hash(placed, 4), 2) * 0.35);
+
+    orbitB[placed * 2 + 0] = hash(placed, 5) * Math.PI * 2;
+    orbitB[placed * 2 + 1] = 0.012 + Math.pow(hash(placed, 6), 7) * 0.55;
     placed++;
   }
 
-  return orbits;
+  return { orbitA, orbitB };
 }
 
-/**
- * Smallest radius, in pixels, an asteroid is drawn at. At true size almost the
- * whole belt is far below one pixel from anywhere in the scene, which is honest
- * and also invisible: a raster display cannot draw a tenth of a pixel, it can
- * only drop it. Holding the floor at rather less than a pixel keeps the belt on
- * screen without inflating the bodies that are genuinely large enough to see.
- */
-const MIN_PIXEL_RADIUS = 0.6;
+const VERTEX_DECLARATIONS = /* glsl */ `
+  attribute vec4 aOrbitA;
+  attribute vec2 aOrbitB;
+  uniform float uSimDays;
+  uniform float uPixelScale;
+  uniform float uCosObliq;
+  uniform float uSinObliq;
+`;
 
-/**
- * Replacement for three's `project_vertex`, enforcing the pixel floor. The
- * instance is scaled about its own centre, so its position and its lighting are
- * untouched — only its silhouette grows, and only when it would otherwise
- * vanish.
- */
 const PROJECT_VERTEX = /* glsl */ `
-  vec4 orbitimCentreView = modelViewMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );
-  vec4 orbitimPointView = modelViewMatrix * instanceMatrix * vec4( transformed, 1.0 );
+  float orbAngle = aOrbitA.z + aOrbitA.y * uSimDays;
+  float orbR = aOrbitA.x;
+  float xEc = orbR * cos( orbAngle );
+  float yEc = orbR * sin( orbAngle );
+  float zEc = orbR * aOrbitA.w * sin( orbAngle - aOrbitB.x );
+  float yEqj = yEc * uCosObliq - zEc * uSinObliq;
+  float zEqj = yEc * uSinObliq + zEc * uCosObliq;
+  vec3 orbWorldCenter = vec3( xEc, zEqj, -yEqj );
+
+  vec4 orbitimCentreView = viewMatrix * modelMatrix * vec4( orbWorldCenter, 1.0 );
+  vec3 rotatedLocal = ( instanceMatrix * vec4( transformed, 0.0 ) ).xyz;
+  vec4 orbitimPointView = viewMatrix * modelMatrix * vec4( orbWorldCenter + rotatedLocal, 1.0 );
   vec3 orbitimOffset = orbitimPointView.xyz - orbitimCentreView.xyz;
 
   float orbitimRadius = length( orbitimOffset );
@@ -152,36 +116,41 @@ const PROJECT_VERTEX = /* glsl */ `
 
 export function AsteroidBelt() {
   const mesh = useRef<THREE.InstancedMesh>(null);
-  const orbits = useMemo(createOrbits, []);
-  const geometry = useMemo(() => new THREE.IcosahedronGeometry(1, 0), []);
-  const pixelScale = useMemo(() => ({ value: 0 }), []);
+  const attrs = useMemo(createBeltAttributes, []);
+
+  const geometry = useMemo(() => {
+    const geo = new THREE.IcosahedronGeometry(1, 0);
+    geo.setAttribute('aOrbitA', new THREE.InstancedBufferAttribute(attrs.orbitA, 4));
+    geo.setAttribute('aOrbitB', new THREE.InstancedBufferAttribute(attrs.orbitB, 2));
+    return geo;
+  }, [attrs]);
+
+  const uniforms = useMemo(
+    () => ({
+      uSimDays: { value: 0 },
+      uPixelScale: { value: 0 },
+      uCosObliq: { value: COS_OBLIQUITY },
+      uSinObliq: { value: SIN_OBLIQUITY }
+    }),
+    []
+  );
 
   const material = useMemo(() => {
     const created = new THREE.MeshStandardMaterial({
-      color: '#8b8175',
+      color: '#8e867c',
       roughness: 1,
       metalness: 0,
       flatShading: true
     });
     created.onBeforeCompile = (shader) => {
-      shader.uniforms.uPixelScale = pixelScale;
+      Object.assign(shader.uniforms, uniforms);
       shader.vertexShader = shader.vertexShader
-        .replace('void main() {', 'uniform float uPixelScale;\nvoid main() {')
+        .replace('void main() {', `${VERTEX_DECLARATIONS}\nvoid main() {`)
         .replace('#include <project_vertex>', PROJECT_VERTEX);
     };
-    created.customProgramCacheKey = () => 'orbitim-asteroid';
+    created.customProgramCacheKey = () => 'orbitim-asteroid-gpu-v2';
     return created;
-  }, [pixelScale]);
-
-  // World units per pixel at unit depth, times the floor. Depends on the
-  // camera's field of view and on the drawing buffer, both of which change when
-  // the window is resized, so it is refreshed every frame rather than cached.
-  useFrame(({ camera, gl }) => {
-    const perspective = camera as THREE.PerspectiveCamera;
-    const height = gl.getDrawingBufferSize(SCRATCH_SIZE).y;
-    const perPixel = (2 * Math.tan((perspective.fov * Math.PI) / 360)) / height;
-    pixelScale.value = perPixel * MIN_PIXEL_RADIUS;
-  });
+  }, [uniforms]);
 
   useEffect(() => {
     return () => {
@@ -190,9 +159,7 @@ export function AsteroidBelt() {
     };
   }, [geometry, material]);
 
-  // The rotation and scale of each body never change, so they are written into
-  // the upper 3x3 of the instance matrix once and the frame loop then touches
-  // nothing but the three translation components.
+  // Write static per-asteroid shape rotation & irregular scale once into the upper 3x3.
   useLayoutEffect(() => {
     if (!mesh.current) return;
     const basis = new THREE.Matrix4();
@@ -204,48 +171,21 @@ export function AsteroidBelt() {
     for (let i = 0; i < COUNT; i++) {
       euler.set(hash(i, 7) * Math.PI * 2, hash(i, 8) * Math.PI * 2, hash(i, 9) * Math.PI * 2);
       rotation.setFromEuler(euler);
-      // Asteroids are not spheres. Unequal axes on an already irregular solid
-      // give each one a distinct silhouette.
-      const size = orbits.size[i];
+      const size = attrs.orbitB[i * 2 + 1];
       scale.set(size, size * (0.55 + hash(i, 10) * 0.55), size * (0.55 + hash(i, 11) * 0.55));
       basis.compose(origin, rotation, scale);
       mesh.current.setMatrixAt(i, basis);
     }
     mesh.current.instanceMatrix.needsUpdate = true;
-  }, [orbits]);
+  }, [attrs]);
 
-  useFrame(() => {
-    if (!mesh.current) return;
-    const days = (useSimTime.getState().date.getTime() - J2000_MS) / 86400000;
-    const matrices = mesh.current.instanceMatrix.array;
-
-    for (let i = 0; i < COUNT; i++) {
-      const angle = orbits.phase[i] + orbits.rate[i] * days;
-      const radius = orbits.radius[i];
-      // Prograde heliocentric ecliptic coordinates, then rotated by J2000
-      // obliquity (+23.44° around X) into EQJ and mapped to scene (x, z, -y)
-      // so the belt lies in the same plane and orbits the same way as planets.
-      const xEc = radius * Math.cos(angle);
-      const yEc = radius * Math.sin(angle);
-      const zEc = radius * orbits.tilt[i] * Math.sin(angle - orbits.node[i]);
-      const yEqj = yEc * COS_OBLIQUITY - zEc * SIN_OBLIQUITY;
-      const zEqj = yEc * SIN_OBLIQUITY + zEc * COS_OBLIQUITY;
-      const offset = i * 16;
-      matrices[offset + 12] = xEc;
-      matrices[offset + 13] = zEqj;
-      matrices[offset + 14] = -yEqj;
-    }
-    mesh.current.instanceMatrix.needsUpdate = true;
+  // Single scalar uniform update per frame — zero CPU loop, zero GPU buffer re-upload.
+  useFrame(({ camera, gl }) => {
+    const perspective = camera as THREE.PerspectiveCamera;
+    const height = gl.getDrawingBufferSize(SCRATCH_SIZE).y;
+    uniforms.uPixelScale.value = ((2 * Math.tan((perspective.fov * Math.PI) / 360)) / height) * MIN_PIXEL_RADIUS;
+    uniforms.uSimDays.value = (useSimTime.getState().date.getTime() - J2000_MS) / 86_400_000;
   });
 
-  return (
-    <instancedMesh
-      ref={mesh}
-      args={[geometry, material, COUNT]}
-      /* The belt spans the middle of the scene and is almost never wholly out
-         of frame, so the bounding sphere three would have to keep recomputing
-         from moving instances buys nothing. */
-      frustumCulled={false}
-    />
-  );
+  return <instancedMesh ref={mesh} args={[geometry, material, COUNT]} frustumCulled={false} />;
 }

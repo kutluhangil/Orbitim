@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import * as THREE from 'three';
 import { getTextureSet } from './registry';
+import { loadKtx2Texture } from './ktx2';
 import { graphicsTier } from '../device';
 import type { BodyId } from '../ephemeris/bodies';
 import type { BodyTextureSet, Lod } from './registry';
@@ -19,32 +20,49 @@ function load(url: string, colorSpace: THREE.ColorSpace): Promise<THREE.Texture>
   const inFlight = pending.get(url);
   if (inFlight) return inFlight;
 
-  const request = new Promise<THREE.Texture>((resolve, reject) => {
-    loader.load(
-      url,
-      (texture) => {
-        pending.delete(url);
-        if (releasedWhilePending.delete(url)) {
-          texture.dispose();
-          reject(new Error(`Texture released before arrival: ${url}`));
-          return;
-        }
-        texture.colorSpace = colorSpace;
-        texture.anisotropy = 16;
-        texture.minFilter = THREE.LinearMipmapLinearFilter;
-        texture.magFilter = THREE.LinearFilter;
-        texture.generateMipmaps = true;
-        cache.set(url, texture);
-        resolve(texture);
-      },
-      undefined,
-      () => {
-        pending.delete(url);
-        releasedWhilePending.delete(url);
-        reject(new Error(`Texture failed to load: ${url}`));
-      }
-    );
-  });
+  const isKtx2 = url.endsWith('.ktx2');
+  const request = isKtx2
+    ? loadKtx2Texture(url, colorSpace)
+        .then((texture) => {
+          pending.delete(url);
+          if (releasedWhilePending.delete(url)) {
+            texture.dispose();
+            throw new Error(`Texture released before arrival: ${url}`);
+          }
+          cache.set(url, texture);
+          return texture;
+        })
+        .catch((err) => {
+          pending.delete(url);
+          releasedWhilePending.delete(url);
+          throw err;
+        })
+    : new Promise<THREE.Texture>((resolve, reject) => {
+        loader.load(
+          url,
+          (texture) => {
+            pending.delete(url);
+            if (releasedWhilePending.delete(url)) {
+              texture.dispose();
+              reject(new Error(`Texture released before arrival: ${url}`));
+              return;
+            }
+            texture.colorSpace = colorSpace;
+            texture.anisotropy = 16;
+            texture.minFilter = THREE.LinearMipmapLinearFilter;
+            texture.magFilter = THREE.LinearFilter;
+            texture.generateMipmaps = true;
+            cache.set(url, texture);
+            resolve(texture);
+          },
+          undefined,
+          () => {
+            pending.delete(url);
+            releasedWhilePending.delete(url);
+            reject(new Error(`Texture failed to load: ${url}`));
+          }
+        );
+      });
   pending.set(url, request);
   return request;
 }

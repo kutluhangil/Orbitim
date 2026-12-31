@@ -36,37 +36,37 @@ const T = assetUrl('/textures');
  * tinted by their registry colour rather than to a wrong texture.
  */
 export const TEXTURES: Partial<Record<BodyId, BodyTextureSet>> = {
-  sun: { map: { far: `${T}/2k_sun.jpg`, near: `${T}/8k_sun.jpg` } },
-  mercury: { map: { far: `${T}/2k_mercury.jpg`, near: `${T}/8k_mercury.jpg` } },
+  sun: { map: { far: `${T}/2k_sun.jpg`, near: `${T}/8k_sun.ktx2` } },
+  mercury: { map: { far: `${T}/2k_mercury.jpg`, near: `${T}/8k_mercury.ktx2` } },
   // The cloud deck, not the radar-mapped ground under it: from space Venus is a
   // featureless sulphuric-yellow ball, and the surface is never seen through it.
   // Magellan's 8K radar surface plate is wired separately for radar inspection.
   venus: {
-    map: { far: `${T}/2k_venus_atmosphere.webp`, near: `${T}/4k_venus_atmosphere.webp` },
-    surfaceMap: `${T}/8k_venus_surface.jpg`
+    map: { far: `${T}/2k_venus_atmosphere.webp`, near: `${T}/4k_venus_atmosphere.ktx2` },
+    surfaceMap: `${T}/8k_venus_surface.ktx2`
   },
   earth: {
-    map: { far: `${T}/2k_earth_daymap.jpg`, near: `${T}/8k_earth_daymap.jpg` },
-    normalMap: `${T}/4k_earth_normal.webp`,
-    emissiveMap: `${T}/8k_earth_nightmap.jpg`,
-    roughnessMap: `${T}/earth_roughness.webp`,
-    cloudMap: `${T}/8k_earth_clouds.jpg`
+    map: { far: `${T}/2k_earth_daymap.jpg`, near: `${T}/8k_earth_daymap.ktx2` },
+    normalMap: `${T}/4k_earth_normal.ktx2`,
+    emissiveMap: `${T}/8k_earth_nightmap.ktx2`,
+    roughnessMap: `${T}/earth_roughness.ktx2`,
+    cloudMap: `${T}/8k_earth_clouds.ktx2`
   },
   mars: {
-    map: { far: `${T}/2k_mars.jpg`, near: `${T}/8k_mars.jpg` },
-    normalMap: `${T}/mars_normal.webp`,
+    map: { far: `${T}/2k_mars.jpg`, near: `${T}/8k_mars.ktx2` },
+    normalMap: `${T}/mars_normal.ktx2`,
     heightMap: `${T}/mars_mola_topography.png`
   },
-  jupiter: { map: { far: `${T}/2k_jupiter.jpg`, near: `${T}/8k_jupiter.jpg` } },
+  jupiter: { map: { far: `${T}/2k_jupiter.jpg`, near: `${T}/8k_jupiter.ktx2` } },
   saturn: {
-    map: { far: `${T}/2k_saturn.jpg`, near: `${T}/8k_saturn.jpg` },
+    map: { far: `${T}/2k_saturn.jpg`, near: `${T}/8k_saturn.ktx2` },
     ringMap: `${T}/8k_saturn_ring_alpha.png`
   },
   uranus: { map: { far: `${T}/2k_uranus.jpg`, near: `${T}/2k_uranus.jpg` } },
   neptune: { map: { far: `${T}/2k_neptune.jpg`, near: `${T}/2k_neptune.jpg` } },
   moon: {
-    map: { far: `${T}/2k_moon.jpg`, near: `${T}/8k_moon.jpg` },
-    normalMap: `${T}/moon_normal.webp`
+    map: { far: `${T}/2k_moon.jpg`, near: `${T}/8k_moon.ktx2` },
+    normalMap: `${T}/moon_normal.ktx2`
   },
   // NASA 3D Resources equirectangular maps, built from Galileo/Voyager imaging.
   // These are the published global mosaics; partial-coverage products are not
@@ -92,15 +92,14 @@ export const TEXTURES: Partial<Record<BodyId, BodyTextureSet>> = {
 };
 
 /**
- * The sky plate. The full 8K Milky Way is worth its weight on a machine that can
- * hold it — the band resolves into real star clouds rather than a blur — but a
- * phone keeps the 2K, which is all the background asks for at that size.
+ * The sky plate. GPU-compressed 8K Basis Universal KTX2 resolves real star
+ * clouds at ~1/8th the VRAM of RGBA8; phones keep the lightweight 2K plate.
  */
 export const STARFIELD_TEXTURE =
-  graphicsTier === 'high' ? `${T}/8k_stars_milky_way.webp` : `${T}/2k_stars_milky_way.jpg`;
+  graphicsTier === 'high' ? `${T}/8k_stars_milky_way.ktx2` : `${T}/2k_stars_milky_way.jpg`;
 
 export function getStarfieldTexture(quality: RenderQuality): string {
-  if (quality === '4k' || quality === '8k') return `${T}/8k_stars_milky_way.webp`;
+  if (quality === '4k' || quality === '8k') return `${T}/8k_stars_milky_way.ktx2`;
   return STARFIELD_TEXTURE;
 }
 

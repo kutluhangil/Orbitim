@@ -16,7 +16,15 @@ export default defineConfig({
     format: 'es'
   },
   build: {
+    chunkSizeWarningLimit: 1500,
     rollupOptions: {
+      onwarn(warning, warn) {
+        // satellite.js v7 bundles optional Node WASM glue beside its pure-JS browser entry.
+        if (warning.code === 'UNRESOLVED_IMPORT' || (warning.message && warning.message.includes('satellite.js/wasm-build'))) {
+          return
+        }
+        warn(warning)
+      },
       output: {
         // Split the three heavy, independently versioned libraries out of the
         // app bundle: they change far less often than the scene code, so a

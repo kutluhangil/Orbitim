@@ -194,10 +194,12 @@ function CraftMarker({ craft }: { craft: Craft }) {
           </mesh>
         )}
 
-        <Suspense fallback={null}>
+        <Suspense fallback={<DeepSpaceCraftModel id={craft.id} displayRadius={craft.id === 'jwst' ? 0.36 : 0.42} detailed={false} color={craft.color} />}>
           <DeepSpaceCraftModel
             id={craft.id}
             displayRadius={craft.id === 'jwst' ? 0.36 : 0.42}
+            detailed={selectedId === craft.id}
+            color={craft.color}
           />
         </Suspense>
 

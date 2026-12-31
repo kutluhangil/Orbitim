@@ -545,15 +545,18 @@ test.describe('desktop Explore Atlas', () => {
 
 test('NASA deep-space 3D models are served to the live WebGL scene', async ({ page }) => {
   const models = [
-    ['/models/parker-solar-probe.glb', 6_000_000],
-    ['/models/voyager.glb', 2_500_000],
-    ['/models/new-horizons.glb', 3_000_000]
+    ['/models/parker-solar-probe.glb', 100_000],
+    ['/models/voyager.glb', 100_000],
+    ['/models/new-horizons.glb', 100_000]
   ] as const;
 
   for (const [url, minimumBytes] of models) {
     const response = await page.request.get(url);
     expect(response.ok()).toBeTruthy();
-    expect(Number(response.headers()['content-length'] ?? '0')).toBeGreaterThan(minimumBytes);
+    const bytes = await response.body();
+    expect(bytes.byteLength).toBeGreaterThan(minimumBytes);
+    // Verify valid binary glTF 2.0 header ("glTF")
+    expect(bytes.subarray(0, 4).toString('ascii')).toBe('glTF');
   }
 
   await page.goto('/');

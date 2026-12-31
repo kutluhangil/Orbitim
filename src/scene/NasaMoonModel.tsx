@@ -17,7 +17,7 @@ interface NasaMoonModelProps {
  * from its measured bounds rather than being assigned a hand-tuned scale.
  */
 export function NasaMoonModel({ url, radius, shading }: NasaMoonModelProps) {
-  const { scene } = useGLTF(assetUrl(url));
+  const { scene } = useGLTF(assetUrl(url), false, true);
 
   const { model, clonedMaterials } = useMemo(() => {
     const clone = scene.clone(true);

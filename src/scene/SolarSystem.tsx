@@ -76,7 +76,7 @@ export function SolarSystem() {
 
       {orbitsVisible &&
         ORBIT_WORLDS.map((world) => (
-          <OrbitPath key={world.id} id={world.id} date={epoch.current} highlighted={target === world.id} />
+          <OrbitPath key={world.id} id={world.id} date={epoch.current} highlighted={target === world.id} registry={registry} />
         ))}
 
       <AsteroidBelt />

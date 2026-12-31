@@ -18,17 +18,50 @@ import { graphicsTier, isTouchPrimary } from '../lib/device';
 import type { PositionRegistry } from './bodyPositions';
 
 /**
- * Frames a full pass over the loaded element sets is spread across. A phone CPU
- * gets twice the slack: at low orbital speed a satellite still moves well under
- * a pixel between its turns.
+ * Shared off-main-thread SGP4 propagator worker for all active Earth satellite
+ * constellations. Positions arrive via Transferable Float32Arrays so the main
+ * WebGL thread never runs thousands of SGP4 evaluations per frame.
  */
-const PROPAGATION_SLICES = graphicsTier === 'low' ? 8 : 4;
+interface WorkerPositionsEvent {
+  type: 'positions';
+  groupId: string;
+  positions: Float32Array;
+}
 
-/**
- * Pick radius as a fraction of the camera's height above the surface. A thumb
- * covers far more screen than a cursor, so it gets a wider net; both shrink as
- * the camera closes in, or picking near a satellite would grab its neighbours.
- */
+const workerListeners = new Map<string, (positions: Float32Array) => void>();
+let sharedPropagator: Worker | null = null;
+let workerUnavailable = false;
+
+function getPropagatorWorker(): Worker | null {
+  if (workerUnavailable || typeof Worker === 'undefined') return null;
+  if (!sharedPropagator) {
+    try {
+      sharedPropagator = new Worker(
+        new URL('../workers/satellitePropagator.worker.ts', import.meta.url),
+        { type: 'module' }
+      );
+      sharedPropagator.onmessage = ({ data }: MessageEvent<WorkerPositionsEvent>) => {
+        if (data?.type !== 'positions') return;
+        workerListeners.get(data.groupId)?.(data.positions);
+      };
+      sharedPropagator.onerror = () => {
+        workerUnavailable = true;
+        sharedPropagator?.terminate();
+        sharedPropagator = null;
+      };
+    } catch {
+      workerUnavailable = true;
+      return null;
+    }
+  }
+  return sharedPropagator;
+}
+
+/** Fallback slicing only if Web Workers are unavailable in the environment. */
+const FALLBACK_SLICES = graphicsTier === 'low' ? 8 : 4;
+/** Minimum interval between worker propagation dispatches per group (ms). */
+const WORKER_STEP_MS = graphicsTier === 'low' ? 90 : 32;
+
 const PICK_FRACTION = isTouchPrimary ? 0.016 : 0.007;
 
 const SATELLITE_VERTEX_DECLARATIONS = /* glsl */ `
@@ -75,12 +108,6 @@ interface HoveredSatellite {
   attribute: THREE.BufferAttribute;
 }
 
-/**
- * Real satellites around Earth. Positions come from SGP4 propagation of
- * CelesTrak TLEs in the Earth-centred inertial frame, which is the same frame
- * Earth's own spin is rendered in, so a satellite over Istanbul is drawn over
- * Istanbul. The layer only exists while Earth is the flight target.
- */
 export function SatelliteLayer({ registry }: SatelliteLayerProps) {
   const target = useFlight((s) => s.target);
   const phase = useFlight((s) => s.phase);
@@ -107,8 +134,6 @@ export function SatelliteLayer({ registry }: SatelliteLayerProps) {
     setHovered(null);
   }, []);
 
-  // Leaving Earth takes the satellite panel and the followed object with it,
-  // rather than leaving a dossier on screen for something no longer drawn.
   useEffect(() => {
     if (!engaged) {
       useSatelliteSelection.getState().clear();
@@ -131,8 +156,6 @@ export function SatelliteLayer({ registry }: SatelliteLayerProps) {
     const earth = registry.get('earth')!;
     group.current.position.copy(earth);
     const axis = getSpinAxis('earth', useSimTime.getState().date);
-    // SGP4 positions are equatorial. Give the satellite frame the same real
-    // Earth pole as the globe instead of the former ecliptic 23.44° tilt.
     pole.set(axis.x, axis.z, -axis.y).normalize();
     group.current.quaternion.setFromUnitVectors(north, pole);
 
@@ -148,11 +171,6 @@ export function SatelliteLayer({ registry }: SatelliteLayerProps) {
       }
     }
 
-    // Points are picked by proximity to the ray, not by any surface, so the
-    // threshold is what makes a satellite tappable at all. It is set from the
-    // camera's height above the surface rather than its distance to the centre,
-    // so riding alongside one object does not put its whole neighbourhood
-    // inside the net.
     const height = Math.max(0.02, camera.position.distanceTo(earth) - EARTH_SCENE_RADIUS);
     raycaster.params.Points.threshold = height * PICK_FRACTION;
   });
@@ -224,9 +242,8 @@ function useSatelliteSprite(glyph: string): THREE.Texture | null {
 }
 
 /**
- * One constellation. Element sets are fetched once per group and propagated
- * every frame into a single points buffer, so adding a group costs one draw
- * call regardless of how many objects it carries.
+ * One constellation propagated off the main thread in `satellitePropagator.worker.ts`.
+ * Falls back transparently to sliced main-thread propagation if Workers are unavailable.
  */
 function SatelliteGroupPoints({
   groupId,
@@ -257,13 +274,54 @@ function SatelliteGroupPoints({
     [count]
   );
   const cursor = useRef(0);
+  const inFlight = useRef(false);
+  const lastDispatchMs = useRef(0);
+  const lastSimTimeMs = useRef<number | null>(null);
   const glowUniforms = useMemo(() => ({ uTime: { value: 0 } }), []);
   const glowPatch = useMemo(() => satelliteGlowPatch(glowUniforms), [glowUniforms]);
 
-  // Points are raycast against the geometry's bounding sphere first, and the
-  // position buffer is written straight into the GPU attribute without three
-  // ever recomputing one. The sphere is derived from the element sets instead:
-  // the highest apogee in the group bounds every position it can produce.
+  // Register this group's TLEs with the background SGP4 worker and bind its position receiver.
+  useEffect(() => {
+    if (!satellites || satellites.length === 0) return;
+    const worker = getPropagatorWorker();
+    if (!worker) return;
+
+    inFlight.current = false;
+    lastSimTimeMs.current = null;
+
+    workerListeners.set(groupId, (incoming) => {
+      inFlight.current = false;
+      const geometry = points.current?.geometry;
+      if (!geometry) return;
+      const attribute = geometry.getAttribute('position') as THREE.BufferAttribute | undefined;
+      if (!attribute || attribute.array.length !== incoming.length) return;
+      (attribute.array as Float32Array).set(incoming);
+      attribute.needsUpdate = true;
+    });
+
+    worker.postMessage({
+      type: 'setGroup',
+      groupId,
+      tles: satellites.map((s) => ({ line1: s.tleLine1, line2: s.tleLine2 }))
+    });
+
+    // Request an immediate first propagation so satellites appear on frame 1.
+    inFlight.current = true;
+    lastDispatchMs.current = performance.now();
+    lastSimTimeMs.current = useSimTime.getState().date.getTime();
+    worker.postMessage({
+      type: 'propagate',
+      groupId,
+      timeMs: lastSimTimeMs.current,
+      kmToScene: KM_TO_SCENE
+    });
+
+    return () => {
+      workerListeners.delete(groupId);
+      worker.postMessage({ type: 'removeGroup', groupId });
+    };
+  }, [groupId, satellites]);
+
   useEffect(() => {
     const geometry = points.current?.geometry;
     if (!geometry || !satellites || satellites.length === 0) return;
@@ -280,13 +338,28 @@ function SatelliteGroupPoints({
     glowUniforms.uTime.value = clock.elapsedTime;
 
     const date = useSimTime.getState().date;
-    const attribute = points.current.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const simMs = date.getTime();
+    const worker = getPropagatorWorker();
 
-    // SGP4 for eleven thousand objects every frame is the single most expensive
-    // thing in the scene. The set is propagated in slices instead: a satellite
-    // in low orbit moves under a kilometre in the few frames before its turn
-    // comes round again, which is far below one pixel at this scale.
-    const slice = Math.ceil(satellites.length / PROPAGATION_SLICES);
+    if (worker) {
+      const now = performance.now();
+      if (!inFlight.current && simMs !== lastSimTimeMs.current && now - lastDispatchMs.current >= WORKER_STEP_MS) {
+        inFlight.current = true;
+        lastDispatchMs.current = now;
+        lastSimTimeMs.current = simMs;
+        worker.postMessage({
+          type: 'propagate',
+          groupId,
+          timeMs: simMs,
+          kmToScene: KM_TO_SCENE
+        });
+      }
+      return;
+    }
+
+    // Main-thread fallback only when Workers are unsupported.
+    const attribute = points.current.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const slice = Math.ceil(satellites.length / FALLBACK_SLICES);
     const start = cursor.current;
     const end = Math.min(start + slice, satellites.length);
     cursor.current = end >= satellites.length ? 0 : end;
@@ -294,12 +367,9 @@ function SatelliteGroupPoints({
     for (let i = start; i < end; i++) {
       const eci = propagate(satellites[i].satrec, date)?.position;
       if (!eci) {
-        // A decayed or unpropagatable element set is parked at the origin of the
-        // layer, which sits inside the planet and is therefore never drawn.
         attribute.setXYZ(i, 0, 0, 0);
         continue;
       }
-      // Equatorial frame (z along the spin axis) into scene axes (y up).
       attribute.setXYZ(i, eci.x * KM_TO_SCENE, eci.z * KM_TO_SCENE, -eci.y * KM_TO_SCENE);
     }
     attribute.needsUpdate = true;
@@ -311,13 +381,9 @@ function SatelliteGroupPoints({
     if (event.index === undefined) return;
     const data = satellites[event.index];
     if (!data) return;
-    // The parked placeholders all sit at the origin, where they would otherwise
-    // answer for every tap aimed at the middle of the planet.
     if (!propagate(data.satrec, useSimTime.getState().date)) return;
 
     event.stopPropagation();
-    // One dossier at a time: a satellite and a landing site are read in the same
-    // panel, so picking one has to let go of the other.
     useSiteSelection.getState().clear();
     select({ groupId, data });
   };

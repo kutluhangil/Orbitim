@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { assetUrl } from '../lib/assets';
 import { getStarfieldTexture } from '../lib/textures/registry';
+import { loadKtx2Texture } from '../lib/textures/ktx2';
 import { graphicsTier } from '../lib/device';
 import { BRIGHT_STARS, CONSTELLATIONS, NORTH_GALACTIC_POLE } from '../data/constellations';
 import { useFlight } from '../flight/useFlight';
@@ -381,7 +382,7 @@ export function Starfield({ registry }: { registry?: PositionRegistry }) {
 
   useEffect(() => {
     let cancelled = false;
-    new THREE.TextureLoader().load(skyTextureUrl, (loaded) => {
+    const onLoaded = (loaded: THREE.Texture) => {
       if (cancelled) {
         loaded.dispose();
         return;
@@ -392,7 +393,15 @@ export function Starfield({ registry }: { registry?: PositionRegistry }) {
         textureRef.current = loaded;
         return loaded;
       });
-    });
+    };
+
+    if (skyTextureUrl.endsWith('.ktx2')) {
+      void loadKtx2Texture(skyTextureUrl, THREE.SRGBColorSpace).then(onLoaded).catch(() => {
+        // Deep black vacuum & 19,054 Hipparcos stars remain visible without the sky plate.
+      });
+    } else {
+      new THREE.TextureLoader().load(skyTextureUrl, onLoaded);
+    }
     return () => {
       cancelled = true;
     };

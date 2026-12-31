@@ -194,7 +194,7 @@ function App() {
        chrome ever gets, which leaves the scene cropped under the address bar. */
     <div className="relative h-[100dvh] w-screen overflow-hidden bg-black text-white antialiased">
       <div id="simulation-shell" className="contents" aria-hidden={modalActive || undefined} inert={modalActive || undefined}>
-      <SceneRoot />
+      <SceneRoot active={entered} />
 
       {entered ? (
         <div className="pointer-events-none fixed inset-0 z-20 hud-in">
